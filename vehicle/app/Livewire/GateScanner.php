@@ -38,6 +38,18 @@ class GateScanner extends Component
 
     public function scanVehicle(): void
     {
+        $this->qrToken = trim($this->qrToken);
+
+        if (strlen($this->qrToken) >= 2) {
+            $firstCharacter = $this->qrToken[0];
+            $lastCharacter = $this->qrToken[strlen($this->qrToken) - 1];
+
+            if (($firstCharacter === '"' && $lastCharacter === '"')
+                || ($firstCharacter === "'" && $lastCharacter === "'")) {
+                $this->qrToken = substr($this->qrToken, 1, -1);
+            }
+        }
+
         $vehicle = Vehicle::query()
             ->with('drivers')
             ->where('qr_code_reference', $this->qrToken)
