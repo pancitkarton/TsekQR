@@ -23,8 +23,6 @@ class GateScanner extends Component
 
     public ?string $statusColor = null;
 
-    public string $gate = 'Main Gate';
-
     public string $eventType = 'entry';
 
     public ?int $vehicleID = null;
@@ -84,7 +82,7 @@ class GateScanner extends Component
                 $this->qrToken,
                 User::findOrFail($this->selectedDriverID),
                 auth()->user(),
-                $this->gate,
+                'Main Gate',
                 AccessEventType::from($this->eventType),
             );
 
