@@ -9,7 +9,6 @@
     <body class="min-h-screen bg-slate-100 text-slate-900">
         <main class="mx-auto max-w-5xl px-6 py-12">
             <div class="rounded-2xl bg-white p-8 shadow-xl">
-                <p class="text-sm font-semibold uppercase tracking-wider text-blue-600">Vehicle Registration System</p>
                 <h1 class="mt-2 text-3xl font-bold">Welcome, {{ auth()->user()->name }}</h1>
                 <p class="mt-2 text-slate-600">Your role is {{ auth()->user()->role->value }}.</p>
                 <form method="POST" action="{{ route('logout') }}" class="mt-8">

@@ -9,7 +9,6 @@
     <body class="min-h-screen bg-slate-100 text-slate-900">
         <main class="flex min-h-screen items-center justify-center px-6 py-12">
             <section class="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl">
-                <p class="text-sm font-semibold uppercase tracking-wider text-blue-600">Campus Vehicle System</p>
                 <h1 class="mt-2 text-3xl font-bold">Sign in</h1>
                 <p class="mt-2 text-sm text-slate-500">Use your university account to continue.</p>
 
