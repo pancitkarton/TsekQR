@@ -1,7 +1,5 @@
 <?php
 
-test('returns a successful response', function () {
-    $response = $this->get('/');
-
-    $response->assertOk();
+test('redirects the root page to the dashboard', function () {
+    $this->get('/')->assertRedirect(route('dashboard'));
 });
