@@ -21,14 +21,14 @@ return new class extends Migration
             $table->string('qr_code_reference', 100)->nullable()->unique();
             $table->string('fsm_status', 30)->default('inactive');
             $table->string('registration_status', 30)->default('pending');
-            $table->foreignId('registered_by_user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('registered_by_user_id')->nullable()->constrained('users')->noActionOnDelete();
             $table->string('or_number', 50)->nullable();
             $table->string('cr_number', 50)->nullable();
             $table->date('or_expiry_date')->nullable();
             $table->date('semester_end_date')->nullable();
             $table->text('rejection_reason')->nullable();
             $table->timestamp('approved_at')->nullable();
-            $table->foreignId('approved_by_user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('approved_by_user_id')->nullable()->constrained('users')->noActionOnDelete();
             $table->timestamps();
             $table->softDeletes();
         });

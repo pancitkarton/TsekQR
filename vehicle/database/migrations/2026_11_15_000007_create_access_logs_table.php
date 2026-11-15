@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('access_logs', function (Blueprint $table) {
             $table->id();
             $table->foreignId('vehicle_id')->constrained('vehicles')->cascadeOnDelete();
-            $table->foreignId('driver_user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('driver_user_id')->nullable()->constrained('users')->noActionOnDelete();
             $table->foreignId('scanned_by_user_id')->constrained('users')->noActionOnDelete();
             $table->string('gate', 50);
             $table->string('event_type', 20); // entry, exit

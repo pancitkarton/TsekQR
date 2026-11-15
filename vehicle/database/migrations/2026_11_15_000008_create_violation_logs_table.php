@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('violation_logs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('vehicle_id')->nullable()->constrained('vehicles')->nullOnDelete();
-            $table->foreignId('offending_user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('vehicle_id')->nullable()->constrained('vehicles')->noActionOnDelete();
+            $table->foreignId('offending_user_id')->nullable()->constrained('users')->noActionOnDelete();
             $table->foreignId('reported_by_user_id')->constrained('users')->noActionOnDelete();
             $table->string('incident_gate', 50)->nullable();
             $table->text('violation_details');

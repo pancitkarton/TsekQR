@@ -19,9 +19,9 @@ return new class extends Migration
             $table->string('file_name', 255)->nullable();
             $table->string('mime_type', 100)->nullable();
             $table->unsignedInteger('file_size')->nullable();
-            $table->foreignId('uploaded_by_user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('uploaded_by_user_id')->nullable()->constrained('users')->noActionOnDelete();
             $table->timestamp('verified_at')->nullable();
-            $table->foreignId('verified_by_user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('verified_by_user_id')->nullable()->constrained('users')->noActionOnDelete();
             $table->timestamps();
         });
     }

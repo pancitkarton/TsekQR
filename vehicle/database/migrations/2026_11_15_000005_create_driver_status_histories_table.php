@@ -13,11 +13,11 @@ return new class extends Migration
     {
         Schema::create('driver_status_histories', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('users')->noActionOnDelete();
             $table->string('previous_status', 30);
             $table->string('new_status', 30);
             $table->string('reason', 255)->nullable();
-            $table->foreignId('changed_by_user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('changed_by_user_id')->nullable()->constrained('users')->noActionOnDelete();
             $table->date('effective_date')->nullable();
             $table->timestamp('created_at')->useCurrent();
         });
