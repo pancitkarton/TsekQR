@@ -454,17 +454,19 @@
                     <tbody class="divide-y divide-slate-100">
                         @foreach($fsmHistory as $item)
                             <tr class="hover:bg-slate-50/70">
-                                <td class="px-4 py-3 font-mono text-slate-500">{{ $item['timestamp'] }}</td>
+                                <td class="whitespace-nowrap px-4 py-3 font-mono text-slate-500">{{ $item                   ['timestamp'] }}</td>
                                 <td class="px-4 py-3 font-bold text-slate-900">{{ $item['entity'] }}</td>
-                                <td class="px-4 py-3">
-                                    <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700">{{ $item['from'] }}</span>
-                                    <span class="mx-1 text-slate-400">→</span>
-                                    <span class="rounded-full border px-2.5 py-0.5 font-semibold {{ $item['to'] === 'Suspended' ? 'border-rose-200 bg-rose-50 text-rose-700' : ($item['to'] === 'Inactive' ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700') }}">
-                                        {{ $item['to'] }}
-                                    </span>
+                                <td class="whitespace-nowrap px-4 py-3">
+                                    <div class="inline-flex items-center gap-1.5 whitespace-nowrap">
+                                        <span class="rounded-full border border-emerald-200 bg-emerald-50                   px-2.5 py-0.5 font-semibold text-emerald-700">{{ $item['from'] }}               </span>
+                                        <span class="text-slate-400">→</span>
+                                        <span class="rounded-full border px-2.5 py-0.5 font-semibold {{                     $item['to'] === 'Suspended' ? 'border-rose-200 bg-rose-50                   text-rose-700' : ($item['to'] === 'Inactive' ? 'border-amber-200                bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50             text-emerald-700') }}">
+                                            {{ $item['to'] }}
+                                        </span>
+                                    </div>
                                 </td>
                                 <td class="px-4 py-3 text-slate-600">{{ $item['reason'] }}</td>
-                                <td class="px-4 py-3 font-semibold text-slate-800">{{ $item['actor'] }}</td>
+                                <td class="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">{{                     $item['actor'] }}</td>
                             </tr>
                         @endforeach
                     </tbody>
