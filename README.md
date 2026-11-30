@@ -16,19 +16,3 @@
 </p>
 
 The system allows administrators to approve vehicle registrations, security officers to verify vehicles and authorized drivers, and registered users to manage their vehicle information.
-
-
-## TECH STACK
-
-| Technology | Purpose |
-|---|---|
-| Laravel 13.17 | Main web application framework |
-| PHP 8.5.12 | Backend programming language |
-| Livewire 4.1 | Interactive frontend components |
-| Blade | Server-rendered view templates |
-| Tailwind CSS 4 | User interface styling |
-| Microsoft SQL Server Express | Database management system |
-| Eloquent ORM | Database models and relationships |
-| QR code generation | Vehicle identification and verification |
-| PHPUnit/Pest | Automated testing |
-| Git and GitHub | Version control and team collaboration |
