@@ -1,4 +1,11 @@
-# TsekQR test readme
+# TsekQR - Web-based Vehicle Registration and Monitoring System using QR Code and FSM
+
+![Laravel](https://img.shields.io/badge/Laravel-13.17-FF2D20?logo=laravel&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP-8.5.12-777BB4?logo=php&logoColor=white)
+![Livewire](https://img.shields.io/badge/Livewire-4.1-FB70A9?logo=livewire&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![SQL Server](https://img.shields.io/badge/SQL_Server-Express-CC2927?logo=microsoftsqlserver&logoColor=white)
+![Project Status](https://img.shields.io/badge/Status-In_Development-yellow)
 
 ## Overview
 
@@ -10,20 +17,8 @@
 
 The system allows administrators to approve vehicle registrations, security officers to verify vehicles and authorized drivers, and registered users to manage their vehicle information.
 
-### Core rules
 
-- Vehicles have two statuses: **Active** and **Inactive**.
-- Drivers have three statuses: **Active**, **Inactive**, and **Suspended**.
-- One vehicle can have multiple authorized drivers.
-- Suspending one driver does not suspend the vehicle or other active drivers.
-- QR codes identify vehicles, not individual drivers.
-- Guards visually compare the driver with the displayed information.
-- The system does not use automated AI face recognition.
-
-## Technology stack
-
-![Laravel](https://img.shields.io/badge/Laravel-pink)
-![Laravel](https://img.shields.io/badge/Laravel-13.17-FF2D20?logo=laravel&logoColor=white)
+## TECH STACK
 
 | Technology | Purpose |
 |---|---|
