@@ -1,5 +1,5 @@
 <h1 align="center">
-  Campus Vehicle Registration and Monitoring System
+  TsekQR - Web-based Vehicle Registration and Monitoring System using QR Code and FSM
 </h1>
 
 <p align="center">
@@ -15,8 +15,6 @@
   <img src="https://img.shields.io/badge/SQL_Server-Express-CC2927?logo=microsoftsqlserver&logoColor=white">
   <img src="https://img.shields.io/badge/PHPUnit%20%2F%20Pest-Testing-366488">
 </p>
-
----
 
 ## Overview
 
