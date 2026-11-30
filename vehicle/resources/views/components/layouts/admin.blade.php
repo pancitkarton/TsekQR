@@ -14,7 +14,7 @@
           notifOpen: false,
           activeSection: 'overview'
       }"
-      @section-changed.window="activeSection = $event.detail.section; mobileSidebarOpen = false">
+      x-on:section-changed.window   ="activeSection = $event.detail.section; mobileSidebarOpen = false">
 
     <div class="flex h-screen overflow-hidden">
         <!-- Mobile Backdrop -->
