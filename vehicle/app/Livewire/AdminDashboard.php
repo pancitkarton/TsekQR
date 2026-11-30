@@ -149,8 +149,27 @@ class AdminDashboard extends Component
             ['title' => 'Registration Approved after LTO Code Check', 'detail' => 'Verified Restriction Code B on back of license for plate XYZ-9876.', 'time' => '3h ago', 'tone' => 'emerald'],
         ];
 
+        $temporaryVisitors = [
+            ['pass_id' => 'VP-019', 'visitor_name' => 'Engr. Roberto Villanueva', 'purpose'         => 'Campus Facilities Inspection', 'plate' => 'DAA-8821', 'issued_by' => 'Guard         Pedro Penduko', 'status' => 'On Campus • 09:30 AM'],
+            ['pass_id' => 'VP-020', 'visitor_name' => 'Marites Aquino', 'purpose' =>        'Registrar Document Delivery', 'plate' => 'NBO-3104', 'issued_by' => 'Guard Pedro   Penduko', 'status' => 'Exited • 11:15 AM'],
+        ];
+
+        $auditLogs = [
+            ['timestamp' => 'Nov 30, 2026 • 10:25 AM', 'actor' => 'Juan Dela Cruz (Admin)',         'action' => 'Driver Standing → Suspended', 'entity' => 'Driver: Angela Reyes        (ABC-1234)', 'reason' => 'Confirmed unauthorized parking report #501; vehicle   kept Active.'],
+            ['timestamp' => 'Nov 30, 2026 • 09:50 AM', 'actor' => 'Guard Pedro Penduko      (Security)', 'action' => 'Visitor Pass Edited', 'entity' => 'Pass #VP-019',     'reason' => 'Corrected plate typo from DAA-8812 to DAA-8821.'],
+            ['timestamp' => 'Nov 30, 2026 • 08:15 AM', 'actor' => 'Juan Dela Cruz (Admin)',         'action' => 'Registration Approved', 'entity' => 'Vehicle XYZ-9876 / Carlos         Mendoza', 'reason' => 'Verified OR/CR and LTO Restriction Code B on back of         license.'],
+        ];
+
         $inspectingRegistration = collect($pendingRegistrations)->firstWhere('id', $this->inspectingRegistrationId);
         $reviewingViolation = collect($pendingViolations)->firstWhere('id', $this->reviewingViolationId);
+
+        $registrationTrend = [
+            ['month' => 'Jul', 'val' => 40, 'count' => 24],
+            ['month' => 'Aug', 'val' => 95, 'count' => 68],
+            ['month' => 'Sep', 'val' => 70, 'count' => 46],
+            ['month' => 'Oct', 'val' => 45, 'count' => 20],
+            ['month' => 'Nov', 'val' => 30, 'count' => 12],
+        ];
 
         return view('livewire.admin-dashboard', compact(
             'stats',
@@ -160,7 +179,10 @@ class AdminDashboard extends Component
             'recentGateLogs',
             'recentAlerts',
             'inspectingRegistration',
-            'reviewingViolation'
+            'reviewingViolation',
+            'temporaryVisitors',
+            'auditLogs',
+            'registrationTrend'
         ));
     }
 }
