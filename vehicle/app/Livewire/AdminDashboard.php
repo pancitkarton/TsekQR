@@ -9,131 +9,154 @@ class AdminDashboard extends Component
 {
     public string $activeTab = 'overview';
 
-    public string $search = '';
+    // Modal & search states
+    public ?array $selectedRegistration = null;
+    public ?array $selectedViolation = null;
+    public string $actionRemarks = '';
+    public string $searchQuery = '';
 
-    public string $statusFilter = 'all';
+    // D. Finite State Machine (FSM) Controller state
+    public string $fsmLayer = 'vehicle';
+    public string $selectedEntityId = 'VH-0841';
+    public string $targetTransition = 'ACTIVE → INACTIVE';
+    public string $transitionReason = '';
+    public string $renewalDeadline = '2026-12-15';
+    public string $fsmNotice = '';
 
-    // Modal state for LTO License & Document Verification
-    public ?int $inspectingRegistrationId = null;
+    // I. Reports & Analytics Generator state
+    public string $reportType = '1. Vehicle Registration Report';
+    public string $reportDateFrom = '2026-11-01';
+    public string $reportDateTo = '2026-12-01';
 
-    public string $decisionReason = '';
+    public array $fsmHistory = [
+        [
+            'timestamp' => 'Nov 30, 2026 • 10:14 AM',
+            'entity' => 'Driver: Angela Reyes (ABC-1234)',
+            'from' => 'Active',
+            'to' => 'Suspended',
+            'reason' => 'Repeated unauthorized parking in Faculty Reserved Zone B (Vehicle kept Active)',
+            'actor' => 'Juan Dela Cruz',
+        ],
+        [
+            'timestamp' => 'Nov 29, 2026 • 04:30 PM',
+            'entity' => 'VH-0774 (MNO 5521)',
+            'from' => 'Active',
+            'to' => 'Inactive',
+            'reason' => 'LTO OR/CR renewal grace period lapsed',
+            'actor' => 'System Auto-Policy',
+        ],
+        [
+            'timestamp' => 'Nov 28, 2026 • 09:22 AM',
+            'entity' => 'VH-0841 (NBC 4821)',
+            'from' => 'Pending',
+            'to' => 'Active',
+            'reason' => 'Verified Student COR & LTO OR/CR documents',
+            'actor' => 'Juan Dela Cruz',
+        ],
+    ];
 
-    // Modal state for Enforcing / Lifting Driver Suspension
-    public ?int $reviewingViolationId = null;
-
-    public string $suspensionJustification = '';
-
-    // Expandable co-driver drawer state
-    public ?int $expandedVehicleId = null;
-
-    #[On('switch-tab')]
     public function switchTab(string $tab): void
     {
         $this->activeTab = $tab;
-        $this->reset(['search', 'statusFilter']);
+        $this->fsmNotice = '';
         $this->dispatch('section-changed', section: $tab);
     }
 
-    public function toggleVehicleDrivers(int $vehicleId): void
+    #[On('switch-tab')]
+    public function syncSection(string $tab): void
     {
-        $this->expandedVehicleId = $this->expandedVehicleId === $vehicleId ? null : $vehicleId;
+        $this->activeTab = $tab;
+        $this->fsmNotice = '';
+    }
+    public function updatedFsmLayer(string $value): void
+    {
+        if ($value === 'vehicle') {
+            $this->selectedEntityId = 'VH-0841';
+            $this->targetTransition = 'ACTIVE → INACTIVE';
+        } else {
+            $this->selectedEntityId = 'DR-204';
+            $this->targetTransition = 'ACTIVE → SUSPENDED';
+        }
     }
 
-    public function openRegistrationModal(int $registrationId): void
+    public function commitStateTransition(): void
     {
-        $this->inspectingRegistrationId = $registrationId;
-        $this->decisionReason = '';
+        if (trim($this->transitionReason) === '') {
+            $this->fsmNotice = 'Error: Mandatory justification is required before committing an FSM transition.';
+            return;
+        }
+
+        [$from, $to] = array_map('trim', explode('→', $this->targetTransition));
+
+        array_unshift($this->fsmHistory, [
+            'timestamp' => 'Dec 01, 2026 • Just now',
+            'entity' => $this->selectedEntityId,
+            'from' => ucfirst(strtolower($from)),
+            'to' => ucfirst(strtolower($to)),
+            'reason' => $this->transitionReason,
+            'actor' => 'Juan Dela Cruz',
+        ]);
+
+        $this->transitionReason = '';
+        $this->fsmNotice = 'FSM transition committed and appended to the Immutable Audit Trail.';
+    }
+
+    public function inspectRegistration(array $item): void
+    {
+        $this->selectedRegistration = $item;
+        $this->actionRemarks = '';
     }
 
     public function closeRegistrationModal(): void
     {
-        $this->inspectingRegistrationId = null;
-        $this->decisionReason = '';
+        $this->selectedRegistration = null;
+        $this->actionRemarks = '';
     }
 
-    public function openViolationModal(int $violationId): void
+    public function inspectViolation(array $item): void
     {
-        $this->reviewingViolationId = $violationId;
-        $this->suspensionJustification = '';
+        $this->selectedViolation = $item;
+        $this->actionRemarks = '';
     }
 
     public function closeViolationModal(): void
     {
-        $this->reviewingViolationId = null;
-        $this->suspensionJustification = '';
+        $this->selectedViolation = null;
+        $this->actionRemarks = '';
     }
 
     public function render()
     {
-        // Placeholder datasets structured around TsekQR's Two-Layer FSM.
-        // Replace these arrays with calls to your team's backend services/models.
         $stats = [
             'active_vehicles' => 142,
             'inactive_vehicles' => 28,
             'suspended_drivers' => 4,
             'pending_registrations' => 5,
             'pending_violations' => 3,
-            'todays_scans' => 318,
         ];
 
-        $pendingRegistrations = [
-            [
-                'id' => 101,
-                'plate_number' => 'ABC-1234',
-                'vehicle_type' => 'Motorcycle (2-Wheel)',
-                'required_lto_code' => 'A / A1',
-                'applicant_name' => 'Maria Clara Santos',
-                'role' => 'Student (BSIT 3-1)',
-                'driver_type' => 'Main Driver',
-                'submitted_at' => 'Nov 30, 2026 • 09:15 AM',
-            ],
-            [
-                'id' => 102,
-                'plate_number' => 'XYZ-9876',
-                'vehicle_type' => 'Sedan (4-Wheel)',
-                'required_lto_code' => 'B / B1',
-                'applicant_name' => 'Carlos Mendoza',
-                'role' => 'Faculty',
-                'driver_type' => 'Authorized Co-Driver',
-                'submitted_at' => 'Nov 30, 2026 • 10:42 AM',
-            ],
+        $hourlyTraffic = [
+            ['label' => '7AM', 'in' => 88, 'out' => 18],
+            ['label' => '9AM', 'in' => 72, 'out' => 28],
+            ['label' => '11AM', 'in' => 48, 'out' => 54],
+            ['label' => '1PM', 'in' => 76, 'out' => 42],
+            ['label' => '3PM', 'in' => 38, 'out' => 78],
+            ['label' => '5PM', 'in' => 24, 'out' => 92],
+            ['label' => '7PM', 'in' => 12, 'out' => 60],
         ];
 
-        $vehicles = [
-            [
-                'id' => 1,
-                'plate_number' => 'ABC-1234',
-                'vehicle_type' => 'Sedan',
-                'qr_token' => 'TQ-9F8A-221B',
-                'paperwork_status' => 'Active', // Strictly Active or Inactive
-                'or_expiry' => 'Aug 15, 2027',
-                'drivers' => [
-                    ['name' => 'Rafael Reyes', 'role' => 'Main Driver • Student', 'status' => 'Active'],
-                    ['name' => 'Angela Reyes', 'role' => 'Co-Driver • Student', 'status' => 'Suspended'],
-                ],
-            ],
-            [
-                'id' => 2,
-                'plate_number' => 'NGA-4510',
-                'vehicle_type' => 'Motorcycle',
-                'qr_token' => 'TQ-3C1D-774E',
-                'paperwork_status' => 'Inactive', // Expired semester renewal
-                'or_expiry' => 'Oct 01, 2026',
-                'drivers' => [
-                    ['name' => 'Joshua Lim', 'role' => 'Main Driver • Student', 'status' => 'Inactive'],
-                ],
-            ],
+        $stakeholderStats = [
+            ['role' => 'Students', 'count' => 148, 'pct' => 69, 'color' => 'bg-teal-600'],
+            ['role' => 'Faculty', 'count' => 42, 'pct' => 20, 'color' => 'bg-blue-600'],
+            ['role' => 'Non-Teaching Staff', 'count' => 24, 'pct' => 11, 'color' => 'bg-slate-600'],
         ];
 
-        $pendingViolations = [
-            [
-                'id' => 501,
-                'plate_number' => 'ABC-1234',
-                'offending_driver' => 'Angela Reyes (Co-Driver)',
-                'violation_type' => 'Unauthorized Parking Zone',
-                'reported_by' => 'Guard Pedro Penduko',
-                'reported_at' => 'Nov 30, 2026 • 08:50 AM',
-            ],
+        $registrationTrend = [
+            ['month' => 'Jul', 'val' => 40, 'count' => 24],
+            ['month' => 'Aug', 'val' => 95, 'count' => 68],
+            ['month' => 'Sep', 'val' => 70, 'count' => 46],
+            ['month' => 'Oct', 'val' => 45, 'count' => 20],
+            ['month' => 'Nov', 'val' => 30, 'count' => 12],
         ];
 
         $recentGateLogs = [
@@ -144,45 +167,82 @@ class AdminDashboard extends Component
         ];
 
         $recentAlerts = [
-            ['title' => 'Co-Driver Suspended (Vehicle Remained Active)', 'detail' => 'Driver Angela Reyes suspended on ABC-1234; Main Driver Rafael Reyes unaffected.', 'time' => '18m ago', 'tone' => 'rose'],
-            ['title' => 'Temporary Visitor Record Edited by Security', 'detail' => 'Guard updated plate typo on Visitor Pass #VP-019 (logged in Audit Trail).', 'time' => '1h ago', 'tone' => 'amber'],
-            ['title' => 'Registration Approved after LTO Code Check', 'detail' => 'Verified Restriction Code B on back of license for plate XYZ-9876.', 'time' => '3h ago', 'tone' => 'emerald'],
+            ['title' => 'Co-Driver Suspended (Vehicle Remained Active)', 'detail' => 'Driver Angela Reyes suspended on ABC-1234; Main Driver Rafael Reyes unaffected.', 'time' => '18m ago'],
+            ['title' => 'Temporary Visitor Record Edited by Security', 'detail' => 'Guard updated plate typo on Visitor Pass #VP-019 (logged in Audit Trail).', 'time' => '1h ago'],
+            ['title' => 'Registration Approved after LTO Code Check', 'detail' => 'Verified Restriction Code B on back of license for plate XYZ-9876.', 'time' => '3h ago'],
+        ];
+
+        $pendingRegistrations = [
+            ['id' => 101, 'plate' => 'ABC-1234', 'applicant' => 'Maria Clara Santos', 'role' => 'Main Driver • Student (BSIT 3-1)', 'vehicle_type' => 'Motorcycle (2-Wheel)', 'lto_code' => 'A / A1', 'submitted' => 'Nov 30, 2026 • 09:15 AM'],
+            ['id' => 102, 'plate' => 'XYZ-9876', 'applicant' => 'Carlos Mendoza', 'role' => 'Authorized Co-Driver • Faculty', 'vehicle_type' => 'Sedan (4-Wheel)', 'lto_code' => 'B / B1', 'submitted' => 'Nov 30, 2026 • 10:42 AM'],
+        ];
+
+        $vehiclesWithDrivers = [
+            [
+                'plate' => 'ABC-1234',
+                'vehicle_state' => 'Active',
+                'qr_code' => 'TQ-9F8A-221B',
+                'or_expiry' => 'Aug 15, 2027',
+                'drivers' => [
+                    ['name' => 'Rafael Reyes', 'relation' => 'Main Driver • Student', 'standing' => 'Active'],
+                    ['name' => 'Angela Reyes', 'relation' => 'Co-Driver • Student', 'standing' => 'Suspended'],
+                ],
+            ],
+            [
+                'plate' => 'NGA-4510',
+                'vehicle_state' => 'Inactive',
+                'qr_code' => 'TQ-3C1D-774E',
+                'or_expiry' => 'Oct 01, 2026',
+                'drivers' => [
+                    ['name' => 'Joshua Lim', 'relation' => 'Main Driver • Student', 'standing' => 'Inactive'],
+                ],
+            ],
+        ];
+
+        $pendingViolations = [
+            ['id' => 501, 'plate' => 'ABC-1234', 'driver' => 'Angela Reyes (Co-Driver)', 'violation' => 'Unauthorized Parking Zone', 'reported_by' => 'Guard Pedro Penduko', 'time' => 'Nov 30, 2026 • 08:50 AM'],
         ];
 
         $temporaryVisitors = [
-            ['pass_id' => 'VP-019', 'visitor_name' => 'Engr. Roberto Villanueva', 'purpose'         => 'Campus Facilities Inspection', 'plate' => 'DAA-8821', 'issued_by' => 'Guard         Pedro Penduko', 'status' => 'On Campus • 09:30 AM'],
-            ['pass_id' => 'VP-020', 'visitor_name' => 'Marites Aquino', 'purpose' =>        'Registrar Document Delivery', 'plate' => 'NBO-3104', 'issued_by' => 'Guard Pedro   Penduko', 'status' => 'Exited • 11:15 AM'],
+            ['pass_id' => 'VP-019', 'visitor_name' => 'Engr. Roberto Villanueva', 'purpose' => 'Campus Facilities Inspection', 'plate' => 'DAA-8821', 'issued_by' => 'Guard Pedro Penduko', 'status' => 'On Campus • 09:30 AM'],
+            ['pass_id' => 'VP-020', 'visitor_name' => 'Marites Aquino', 'purpose' => 'Registrar Document Delivery', 'plate' => 'NBO-3104', 'issued_by' => 'Guard Pedro Penduko', 'status' => 'Exited • 11:15 AM'],
         ];
 
-        $auditLogs = [
-            ['timestamp' => 'Nov 30, 2026 • 10:25 AM', 'actor' => 'Juan Dela Cruz (Admin)',         'action' => 'Driver Standing → Suspended', 'entity' => 'Driver: Angela Reyes        (ABC-1234)', 'reason' => 'Confirmed unauthorized parking report #501; vehicle   kept Active.'],
-            ['timestamp' => 'Nov 30, 2026 • 09:50 AM', 'actor' => 'Guard Pedro Penduko      (Security)', 'action' => 'Visitor Pass Edited', 'entity' => 'Pass #VP-019',     'reason' => 'Corrected plate typo from DAA-8812 to DAA-8821.'],
-            ['timestamp' => 'Nov 30, 2026 • 08:15 AM', 'actor' => 'Juan Dela Cruz (Admin)',         'action' => 'Registration Approved', 'entity' => 'Vehicle XYZ-9876 / Carlos         Mendoza', 'reason' => 'Verified OR/CR and LTO Restriction Code B on back of         license.'],
+        $reportTemplates = [
+            '1. Vehicle Registration Report',
+            '2. Active vs. Inactive Vehicle Paperwork Summary',
+            '3. Driver Standing & Suspension Log',
+            '4. Daily Gate Entry & Exit Audit',
+            '5. Stakeholder Distribution Report',
+            '6. Co-Driver & Shared Vehicle Matrix',
+            '7. Temporary Visitor Pass Log',
+            '8. Violation Enforcement & Appeals Report',
+            '9. Semestral Renewal Compliance Report',
+            '10. Immutable System Audit Trail Export',
         ];
 
-        $inspectingRegistration = collect($pendingRegistrations)->firstWhere('id', $this->inspectingRegistrationId);
-        $reviewingViolation = collect($pendingViolations)->firstWhere('id', $this->reviewingViolationId);
-
-        $registrationTrend = [
-            ['month' => 'Jul', 'val' => 40, 'count' => 24],
-            ['month' => 'Aug', 'val' => 95, 'count' => 68],
-            ['month' => 'Sep', 'val' => 70, 'count' => 46],
-            ['month' => 'Oct', 'val' => 45, 'count' => 20],
-            ['month' => 'Nov', 'val' => 30, 'count' => 12],
+        $reportRecords = [
+            ['id' => 'VH-0841', 'plate' => 'NBC 4821', 'owner' => 'Maria Clara Santos (Student)', 'type' => '4-Wheeler (Sedan)', 'vehicle_fsm' => 'Active', 'driver_standing' => 'Active', 'qr' => 'TSEK-VH-2026-0841'],
+            ['id' => 'VH-0842', 'plate' => '412 QWE', 'owner' => 'Maria Clara Santos (Student)', 'type' => '2-Wheeler (Motorcycle)', 'vehicle_fsm' => 'Active', 'driver_standing' => 'Active', 'qr' => 'TSEK-VH-2026-0842'],
+            ['id' => 'VH-0319', 'plate' => 'XYZ 9087', 'owner' => 'Prof. Jose Rizalino (Faculty)', 'type' => '4-Wheeler (Sedan)', 'vehicle_fsm' => 'Active', 'driver_standing' => 'Active', 'qr' => 'TSEK-VH-2026-0319'],
+            ['id' => 'VH-0512', 'plate' => 'ABC 1234', 'owner' => 'Rafael Reyes / Angela Reyes', 'type' => '4-Wheeler (Sedan)', 'vehicle_fsm' => 'Active', 'driver_standing' => 'Co-Driver Suspended', 'qr' => 'TSEK-VH-2026-0512'],
+            ['id' => 'VH-0774', 'plate' => 'MNO 5521', 'owner' => 'Carlo Antonio Mendoza (Student)', 'type' => '2-Wheeler (Motorcycle)', 'vehicle_fsm' => 'Inactive', 'driver_standing' => 'Inactive', 'qr' => 'TSEK-VH-2026-0774'],
+            ['id' => 'VH-1691', 'plate' => 'NGA 8820', 'owner' => 'Gabriela Silang-Cruz (Student)', 'type' => '4-Wheeler (Sedan)', 'vehicle_fsm' => 'Pending', 'driver_standing' => 'Pending', 'qr' => 'TSEK-VH-2026-1691'],
         ];
 
         return view('livewire.admin-dashboard', compact(
             'stats',
-            'pendingRegistrations',
-            'vehicles',
-            'pendingViolations',
+            'hourlyTraffic',
+            'stakeholderStats',
+            'registrationTrend',
             'recentGateLogs',
             'recentAlerts',
-            'inspectingRegistration',
-            'reviewingViolation',
+            'pendingRegistrations',
+            'vehiclesWithDrivers',
+            'pendingViolations',
             'temporaryVisitors',
-            'auditLogs',
-            'registrationTrend'
+            'reportTemplates',
+            'reportRecords'
         ));
     }
 }

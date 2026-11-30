@@ -172,6 +172,28 @@
                                 <span x-show="!desktopSidebarCollapsed" class="truncate">Audit Trail</span>
                             </button>
                         </li>
+                        <li>
+                            <button type="button"
+                                    @click="$dispatch('switch-tab', { tab: 'fsm' }); activeSection = 'fsm'; mobileSidebarOpen = false"
+                                    :class="activeSection === 'fsm' ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'"
+                                    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition">
+                                <svg class="h-5 w-5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                                </svg>
+                                <span x-show="!desktopSidebarCollapsed" class="truncate">FSM Status Control</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button"
+                                    @click="$dispatch('switch-tab', { tab: 'reports' }); activeSection = 'reports'; mobileSidebarOpen = false"
+                                    :class="activeSection === 'reports' ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800/70 hover:text-white'"
+                                    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition">
+                                <svg class="h-5 w-5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                                <span x-show="!desktopSidebarCollapsed" class="truncate">Reports Generator</span>
+                            </button>
+                        </li>
                     </ul>
                 </div>
             </nav>
