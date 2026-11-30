@@ -7,13 +7,13 @@
 </p>
 
 <p align="center"> 
-  <img src="https://img.shields.io/badge/Laravel-13.17-FF2D20?style=for-the-badge&logo=laravel&logoColor=white">
-  <img src="https://img.shields.io/badge/PHP-8.5.12-777BB4?style=for-the-badge&logo=php&logoColor=white">
-  <img src="https://img.shields.io/badge/Livewire-4.1-FB70A9?style=for-the-badge&logo=livewire&logoColor=white">
-  <img src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white">
+  <img src="https://img.shields.io/badge/Laravel-13.17-FF2D20?logo=laravel&logoColor=white">
+  <img src="https://img.shields.io/badge/PHP-8.5.12-777BB4?logo=php&logoColor=white">
+  <img src="https://img.shields.io/badge/Livewire-4.1-FB70A9?logo=livewire&logoColor=white">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white">
   <br>
-  <img src="https://img.shields.io/badge/SQL_Server-Express-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white">
-  <img src="https://img.shields.io/badge/PHPUnit%20%2F%20Pest-Testing-366488?style=for-the-badge">
+  <img src="https://img.shields.io/badge/SQL_Server-Express-CC2927?logo=microsoftsqlserver&logoColor=white">
+  <img src="https://img.shields.io/badge/PHPUnit%20%2F%20Pest-Testing-366488">
 </p>
 
 ---
