@@ -1,4 +1,8 @@
-<h1 align="center"> TsekQR </h1>
+<h1 align="center"> 
+  TsekQR 
+  <br>
+  <sub><em>(/ˈtʃɛk.ər/ (CHEK-er)</em></sub>
+</h1>
 
 <p align="center"> Web-based Vehicle Registration and Monitoring System using QR Code and FSM </p>
 
