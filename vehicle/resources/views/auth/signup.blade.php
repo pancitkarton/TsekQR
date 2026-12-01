@@ -27,7 +27,8 @@
         <p id="step-description" class="mt-3 text-center text-xs text-[#766a6d]">Step 1 of 3 · Account Information</p>
     </div>
 
-    <form id="registration-form" class="space-y-5" novalidate onsubmit="event.preventDefault();">
+    <form id="registration-form" class="space-y-5" method="POST" action="{{ route('signup.store') }}" enctype="multipart/form-data" novalidate>
+    @csrf
         <section data-step-panel="1" class="space-y-4">
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
@@ -67,7 +68,7 @@
 
         <div>
             <label for="confirmpassword" class="mb-2 block text-sm font-medium text-[#3d3033]">Confirm password</label>
-            <input id="confirmpassword" name="confirmpassword" type="password" autocomplete="new-password" placeholder="Confirm password" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+            <input id="confirmpassword" name="password_confirmation" type="password" autocomplete="new-password" placeholder="Confirm password" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
         </div>
 
         <label class="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-5 text-[#766a6d]">
@@ -220,7 +221,7 @@
 
             <div class="flex gap-3 pt-2">
                 <button type="button" onclick="goToStep(2)" class="w-1/3 rounded-xl border border-[#d9b451] px-4 py-3 text-sm font-semibold text-[#5b1725] transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#fff9e8] hover:shadow-sm active:translate-y-0 active:scale-[.98] cursor-pointer">Back</button>
-                <button type="button" onclick="submitApplicationPreview()" class="flex-1 cursor-pointer rounded-xl bg-[var(--red)] px-4 py-3 text-sm font-semibold text-white shadow-md transition duration-200 ease-out hover:-translate-y-0.5 hover:brightness-90 hover:shadow-lg active:translate-y-0 active:scale-[.98] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">Submit application</button>
+                <button type="submit" class="flex-1 cursor-pointer rounded-xl bg-[var(--red)] px-4 py-3 text-sm font-semibold text-white shadow-md transition duration-200 ease-out hover:-translate-y-0.5 hover:brightness-90 hover:shadow-lg active:translate-y-0 active:scale-[.98] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">Submit application</button>
             </div>
         </section>
     </form>

@@ -9,7 +9,8 @@
         <a href="{{ route('signup') }}" class="rounded-lg px-4 py-2.5 text-center font-medium text-[#766a6d] transition hover:bg-[#f3ead3] hover:text-[#5b1725]">Create account</a>
     </div>
 
-    <form class="space-y-5" onsubmit="event.preventDefault(); document.getElementById('login-preview-notice').hidden = false;">
+    <form method="POST" action="{{ route('login.store') }}" class="space-y-5">
+    @csrf
         <div>
             <label for="email" class="mb-2 block text-sm font-medium text-[#3d3033]">Email</label>
             <input id="email" name="email" type="email" autocomplete="email" placeholder="example@gmail.com" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
