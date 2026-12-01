@@ -24,10 +24,10 @@
                 <span>Review</span>
             </li>
         </ol>
-        <p id="step-description" class="mt-3 text-center text-xs text-[#766a6d]">Step 1 of 3 · Account information</p>
+        <p id="step-description" class="mt-3 text-center text-xs text-[#766a6d]">Step 1 of 3 · Account Information</p>
     </div>
 
-    <form id="registration-form" class="space-y-5" onsubmit="event.preventDefault();">
+    <form id="registration-form" class="space-y-5" novalidate onsubmit="event.preventDefault();">
         <section data-step-panel="1" class="space-y-4">
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
@@ -65,15 +65,164 @@
             <input id="password" name="password" type="password" autocomplete="new-password" placeholder="Create a password" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
         </div>
 
+        <div>
+            <label for="confirmpassword" class="mb-2 block text-sm font-medium text-[#3d3033]">Confirm password</label>
+            <input id="confirmpassword" name="confirmpassword" type="password" autocomplete="new-password" placeholder="Confirm password" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+        </div>
+
         <label class="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-5 text-[#766a6d]">
             <input type="checkbox" required class="mt-0.5 h-4 w-4 rounded border-[#cfc3ae] accent-[#5b1725]">
             <span>I confirm that the information I provide is accurate and belongs to me.</span>
         </label>
 
-        <button type="submit" class="group flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--red)] px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
-            Create account
-            <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">→</span>
+        <button type="button" onclick="goToStep(2)" class="group w-full cursor-pointer rounded-xl bg-[var(--red)] px-4 py-3.5 text-sm font-semibold text-white shadow-lg transition duration-200 ease-out hover:-translate-y-0.5 hover:brightness-90 hover:shadow-xl active:translate-y-0 active:scale-[.98] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
+            Continue to vehicle registration
+            <span aria-hidden="true" class="inline-block transition-transform duration-200 group-hover:translate-x-1">&rarr;</span>
         </button>
+        </section>
+
+        <section data-step-panel="2" class="space-y-4" hidden>
+            <div>
+                <h3 id="vehicle-step-heading" tabindex="-1" class="text-xl font-semibold text-[#35101a]">Vehicle Registration</h3>
+                <p class="mt-1 text-sm leading-6 text-[#766a6d]">Add your vehicle details and the documents needed for review.</p>
+            </div>
+
+            <fieldset id="vehicle-fields" class="m-0 min-w-0 space-y-4 border-0 p-0">
+                <legend class="sr-only">Vehicle information and required documents</legend>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="plate_number" class="mb-2 block text-sm font-medium text-[#3d3033]">Plate number</label>
+                        <input id="plate_number" name="plate_number" type="text" placeholder="e.g. ABC-1234" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm uppercase outline-none transition placeholder:normal-case placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                    </div>
+                    <div>
+                        <label for="vehicle_type" class="mb-2 block text-sm font-medium text-[#3d3033]">Vehicle type</label>
+                        <select id="vehicle_type" name="vehicle_type" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm text-[#5a4d50] outline-none transition hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                            <option value="" disabled selected>Select type</option>
+                            <option>Motorcycle</option>
+                            <option>Car</option>
+                            <option>SUV</option>
+                            <option>Van</option>
+                            <option>Pickup</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="vehicle_make" class="mb-2 block text-sm font-medium text-[#3d3033]">Make</label>
+                        <input id="vehicle_make" name="vehicle_make" type="text" placeholder="e.g. Toyota" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                    </div>
+                    <div>
+                        <label for="vehicle_model" class="mb-2 block text-sm font-medium text-[#3d3033]">Model</label>
+                        <input id="vehicle_model" name="vehicle_model" type="text" placeholder="e.g. Vios" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="vehicle_color" class="mb-2 block text-sm font-medium text-[#3d3033]">Color</label>
+                        <input id="vehicle_color" name="vehicle_color" type="text" placeholder="e.g. Pearl white" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                    </div>
+                </div>
+
+                <div class="border-t border-[#e8dfce] pt-4">
+                    <h4 class="font-semibold text-[#35101a]">Required documents</h4>
+                    <p class="mt-1 text-xs leading-5 text-[#766a6d]">Choose a clear image or PDF. Files are only previewed here; they are not uploaded or saved.</p>
+                </div>
+
+                <div class="space-y-3">
+                    <div class="rounded-xl border border-[#e8dfce] bg-white p-4">
+                        <label for="document-or-cr" class="block text-sm font-semibold text-[#3d3033]">OR/CR photocopy</label>
+                        <p class="mt-1 text-xs leading-5 text-[#766a6d]">Upload a clear copy of the vehicle’s Official Receipt and Certificate of Registration.</p>
+                        <div class="mt-3 flex flex-wrap items-center gap-3">
+                            <input id="document-or-cr" name="documents[or_cr]" type="file" accept=".pdf,image/*" required class="sr-only" data-document-input="or_cr" onchange="updateDocumentName('or_cr')">
+                            <label id="document-button-or-cr" for="document-or-cr" class="cursor-pointer rounded-lg border border-[#d9b451] px-3 py-2 text-xs font-semibold text-[#5b1725] transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#fff9e8] hover:shadow-sm active:translate-y-0 active:scale-[.98]">Choose file</label>
+                            <span id="document-name-or-cr" class="text-xs text-[#766a6d]" aria-live="polite">No file selected</span>
+                            <button type="button" data-remove-document="or_cr" onclick="removeDocument('or_cr')" hidden class="text-xs font-semibold text-[#800000] underline underline-offset-2 transition duration-150 hover:-translate-y-0.5 hover:text-[#5b1725] active:scale-[.98]">Remove</button>
+                        </div>
+                    </div>
+
+                    <div class="rounded-xl border border-[#e8dfce] bg-white p-4">
+                        <label for="document-university-id" class="block text-sm font-semibold text-[#3d3033]">Valid university ID</label>
+                        <p class="mt-1 text-xs leading-5 text-[#766a6d]">Upload a clear copy. The name should match the registered vehicle owner.</p>
+                        <div class="mt-3 flex flex-wrap items-center gap-3">
+                            <input id="document-university-id" name="documents[university_id]" type="file" accept=".pdf,image/*" required class="sr-only" data-document-input="university_id" onchange="updateDocumentName('university_id')">
+                            <label id="document-button-university-id" for="document-university-id" class="cursor-pointer rounded-lg border border-[#d9b451] px-3 py-2 text-xs font-semibold text-[#5b1725] transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#fff9e8] hover:shadow-sm active:translate-y-0 active:scale-[.98]">Choose file</label>
+                            <span id="document-name-university-id" class="text-xs text-[#766a6d]" aria-live="polite">No file selected</span>
+                            <button type="button" data-remove-document="university_id" onclick="removeDocument('university_id')" hidden class="text-xs font-semibold text-[#800000] underline underline-offset-2 transition duration-150 hover:-translate-y-0.5 hover:text-[#5b1725] active:scale-[.98]">Remove</button>
+                        </div>
+                    </div>
+
+                    <div id="student-document-card" class="rounded-xl border border-[#e8dfce] bg-white p-4" hidden>
+                        <label for="document-student-id" class="block text-sm font-semibold text-[#3d3033]">Student ID or proof of student number</label>
+                        <p class="mt-1 text-xs leading-5 text-[#766a6d]">Upload a clear student ID or other document confirming your student number.</p>
+                        <div class="mt-3 flex flex-wrap items-center gap-3">
+                            <input id="document-student-id" name="documents[student_id]" type="file" accept=".pdf,image/*" disabled class="sr-only" data-document-input="student_id" onchange="updateDocumentName('student_id')">
+                            <label id="document-button-student-id" for="document-student-id" class="cursor-pointer rounded-lg border border-[#d9b451] px-3 py-2 text-xs font-semibold text-[#5b1725] transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#fff9e8] hover:shadow-sm active:translate-y-0 active:scale-[.98]">Choose file</label>
+                            <span id="document-name-student-id" class="text-xs text-[#766a6d]" aria-live="polite">No file selected</span>
+                            <button type="button" data-remove-document="student_id" onclick="removeDocument('student_id')" hidden class="text-xs font-semibold text-[#800000] underline underline-offset-2 transition duration-150 hover:-translate-y-0.5 hover:text-[#5b1725] active:scale-[.98]">Remove</button>
+                        </div>
+                    </div>
+
+                    <div class="rounded-xl border border-[#e8dfce] bg-white p-4">
+                        <label for="document-photo" class="block text-sm font-semibold text-[#3d3033]">2×2 identification photo</label>
+                        <p class="mt-1 text-xs leading-5 text-[#766a6d]">Upload a recent, clear 2×2 photo of the registered owner.</p>
+                        <div class="mt-3 flex flex-wrap items-center gap-3">
+                            <input id="document-photo" name="documents[photo]" type="file" accept="image/*" required class="sr-only" data-document-input="photo" onchange="updateDocumentName('photo')">
+                            <label id="document-button-photo" for="document-photo" class="cursor-pointer rounded-lg border border-[#d9b451] px-3 py-2 text-xs font-semibold text-[#5b1725] transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#fff9e8] hover:shadow-sm active:translate-y-0 active:scale-[.98]">Choose file</label>
+                            <span id="document-name-photo" class="text-xs text-[#766a6d]" aria-live="polite">No file selected</span>
+                            <button type="button" data-remove-document="photo" onclick="removeDocument('photo')" hidden class="text-xs font-semibold text-[#800000] underline underline-offset-2 transition duration-150 hover:-translate-y-0.5 hover:text-[#5b1725] active:scale-[.98]">Remove</button>
+                        </div>
+                    </div>
+                </div>
+            </fieldset>
+
+            <div class="flex gap-3 pt-2">
+                <button type="button" onclick="goToStep(1)" class="w-1/3 cursor-pointer rounded-xl border border-[#d9b451] px-4 py-3 text-sm font-semibold text-[#5b1725] transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#fff9e8] hover:shadow-sm active:translate-y-0 active:scale-[.98]">Back</button>
+                <button type="button" onclick="goToReview()" class="group flex-1 cursor-pointer rounded-xl bg-[var(--red)] px-4 py-3 text-sm font-semibold text-white shadow-md transition duration-200 ease-out hover:-translate-y-0.5 hover:brightness-90 hover:shadow-lg active:translate-y-0 active:scale-[.98] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
+                    Continue to review
+                    <span aria-hidden="true" class="inline-block transition-transform duration-200 group-hover:translate-x-1">&rarr;</span>
+                </button>
+            </div>
+        </section>
+
+        <section data-step-panel="3" class="space-y-4" hidden>
+            <div>
+                <h3 id="review-step-heading" tabindex="-1" class="text-xl font-semibold text-[#35101a]">Review your application</h3>
+                <p class="mt-1 text-sm leading-6 text-[#766a6d]">Check your details before submitting for account review.</p>
+            </div>
+
+            <div class="rounded-xl border border-[#e8dfce] bg-white p-4">
+                <div class="flex items-center justify-between gap-3">
+                    <h4 class="font-semibold text-[#35101a]">Account information</h4>
+                    <button type="button" onclick="goToStep(1)" class="text-xs font-semibold text-[#800000] underline underline-offset-2 transition duration-150 hover:-translate-y-0.5 hover:text-[#5b1725] active:scale-[.98] cursor-pointer">Edit</button>
+                </div>
+                <dl class="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                    <div><dt class="text-xs text-[#766a6d]">Name</dt><dd id="review-name" class="break-words font-medium text-[#3d3033]">—</dd></div>
+                    <div><dt class="text-xs text-[#766a6d]">Email</dt><dd id="review-email" class="break-words font-medium text-[#3d3033]">—</dd></div>
+                    <div><dt class="text-xs text-[#766a6d]">Affiliation</dt><dd id="review-affiliation" class="font-medium text-[#3d3033]">—</dd></div>
+                    <div id="review-student-number-row" hidden><dt class="text-xs text-[#766a6d]">Student number</dt><dd id="review-student-number" class="font-medium text-[#3d3033]">—</dd></div>
+                </dl>
+            </div>
+
+            <div class="rounded-xl border border-[#e8dfce] bg-white p-4">
+                <div class="flex items-center justify-between gap-3">
+                    <h4 class="font-semibold text-[#35101a]">Vehicle and documents</h4>
+                    <button type="button" onclick="goToStep(2)" class="text-xs font-semibold text-[#800000] underline underline-offset-2 transition duration-150 hover:-translate-y-0.5 hover:text-[#5b1725] active:scale-[.98] cursor-pointer">Edit</button>
+                </div>
+                <dl id="review-vehicle-details" class="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                    <div><dt class="text-xs text-[#766a6d]">Plate number</dt><dd id="review-plate" class="font-medium text-[#3d3033]">—</dd></div>
+                    <div><dt class="text-xs text-[#766a6d]">Vehicle type</dt><dd id="review-type" class="font-medium text-[#3d3033]">—</dd></div>
+                    <div><dt class="text-xs text-[#766a6d]">Make and model</dt><dd id="review-make-model" class="font-medium text-[#3d3033]">—</dd></div>
+                    <div><dt class="text-xs text-[#766a6d]">Color</dt><dd id="review-color" class="font-medium text-[#3d3033]">—</dd></div>
+                </dl>
+                <div id="review-documents-section" class="mt-4 border-t border-[#eee7da] pt-3">
+                    <p class="text-xs font-semibold text-[#3d3033]">Selected documents</p>
+                    <ul id="review-documents" class="mt-2 space-y-1 text-xs text-[#766a6d]"></ul>
+                </div>
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button type="button" onclick="goToStep(2)" class="w-1/3 rounded-xl border border-[#d9b451] px-4 py-3 text-sm font-semibold text-[#5b1725] transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#fff9e8] hover:shadow-sm active:translate-y-0 active:scale-[.98] cursor-pointer">Back</button>
+                <button type="button" onclick="submitApplicationPreview()" class="flex-1 cursor-pointer rounded-xl bg-[var(--red)] px-4 py-3 text-sm font-semibold text-white shadow-md transition duration-200 ease-out hover:-translate-y-0.5 hover:brightness-90 hover:shadow-lg active:translate-y-0 active:scale-[.98] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">Submit application</button>
+            </div>
+        </section>
     </form>
 
     <script>
@@ -81,11 +230,133 @@
             const isStudent = document.getElementById('affiliation').value === 'student';
             const studentNumberSection = document.getElementById('student-number-section');
             const studentNumberInput = document.getElementById('student_number');
+            const studentDocumentCard = document.getElementById('student-document-card');
+            const studentDocumentInput = document.getElementById('document-student-id');
 
             studentNumberSection.hidden = !isStudent;
             studentNumberInput.disabled = !isStudent;
             studentNumberInput.required = isStudent;
+            studentDocumentCard.hidden = !isStudent;
+            studentDocumentInput.disabled = !isStudent;
+            studentDocumentInput.required = isStudent;
         }
+
+        function validatePanel(panel) {
+            const fields = panel.querySelectorAll('input, select, textarea');
+
+            for (const field of fields) {
+                if (!field.matches(':disabled') && !field.checkValidity()) {
+                    field.reportValidity();
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        function goToStep(step) {
+            const targetPanel = document.querySelector(`[data-step-panel="${step}"]`);
+
+            if (step === 2 && !validatePanel(document.querySelector('[data-step-panel="1"]'))) {
+                return;
+            }
+
+            document.querySelectorAll('[data-step-panel]').forEach((panel) => {
+                panel.hidden = panel !== targetPanel;
+            });
+
+            document.querySelectorAll('[data-progress-item]').forEach((item) => {
+                const itemStep = Number(item.dataset.progressItem);
+                const circle = item.querySelector('[data-progress-circle]');
+                const isCurrent = itemStep === step;
+                const isComplete = itemStep < step;
+
+                item.setAttribute('aria-current', isCurrent ? 'step' : 'false');
+                item.classList.toggle('text-[#800000]', isCurrent);
+                item.classList.toggle('text-[#766a6d]', !isCurrent);
+                circle.classList.remove('bg-[#800000]', 'text-white', 'border-[#800000]', 'bg-[#f3ead3]', 'text-[#5b1725]', 'border-[#d9b451]', 'bg-white', 'text-[#766a6d]', 'border-[#e4daca]');
+
+                if (isCurrent) {
+                    circle.classList.add('bg-[#800000]', 'text-white', 'border-[#800000]');
+                } else if (isComplete) {
+                    circle.classList.add('bg-[#f3ead3]', 'text-[#5b1725]', 'border-[#d9b451]');
+                } else {
+                    circle.classList.add('bg-white', 'text-[#766a6d]', 'border-[#e4daca]');
+                }
+            });
+
+            const stepNames = { 1: 'Account information', 2: 'Vehicle registration', 3: 'Review application' };
+            document.getElementById('step-description').textContent = `Step ${step} of 3 · ${stepNames[step]}`;
+            targetPanel.querySelector('h2, h3')?.focus({ preventScroll: true });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateDocumentName(documentKey) {
+            const input = document.querySelector(`[data-document-input="${documentKey}"]`);
+            const fileName = document.getElementById(`document-name-${documentKey.replace('_', '-')}`);
+            const removeButton = document.querySelector(`[data-remove-document="${documentKey}"]`);
+            const replaceLabel = document.getElementById(`document-button-${documentKey.replace('_', '-')}`);
+
+            fileName.textContent = input.files[0]?.name ?? 'No file selected';
+            removeButton.hidden = !input.files.length;
+            replaceLabel.textContent = input.files.length ? 'Replace file' : 'Choose file';
+        }
+
+        function removeDocument(documentKey) {
+            const input = document.querySelector(`[data-document-input="${documentKey}"]`);
+            input.value = '';
+            updateDocumentName(documentKey);
+        }
+
+        function setReviewValue(elementId, value) {
+            document.getElementById(elementId).textContent = value || 'Not provided';
+        }
+
+        function renderReview() {
+            const affiliation = document.getElementById('affiliation');
+            const isStudent = affiliation.value === 'student';
+            setReviewValue('review-name', `${document.getElementById('first_name').value} ${document.getElementById('last_name').value}`.trim());
+            setReviewValue('review-email', document.getElementById('email').value);
+            setReviewValue('review-affiliation', affiliation.selectedOptions[0]?.textContent);
+            document.getElementById('review-student-number-row').hidden = !isStudent;
+            if (isStudent) setReviewValue('review-student-number', document.getElementById('student_number').value);
+
+            setReviewValue('review-plate', document.getElementById('plate_number').value);
+            setReviewValue('review-type', document.getElementById('vehicle_type').value);
+            setReviewValue('review-make-model', `${document.getElementById('vehicle_make').value} ${document.getElementById('vehicle_model').value}`.trim());
+            setReviewValue('review-color', document.getElementById('vehicle_color').value);
+
+            const documentNames = [
+                ['or_cr', 'OR/CR photocopy'],
+                ['university_id', 'University ID'],
+                ...(isStudent ? [['student_id', 'Student ID / student number proof']] : []),
+                ['photo', '2×2 identification photo'],
+            ];
+            const documentList = document.getElementById('review-documents');
+            documentList.replaceChildren();
+
+            documentNames.forEach(([key, label]) => {
+                const file = document.querySelector(`[data-document-input="${key}"]`).files[0];
+                const item = document.createElement('li');
+                item.textContent = `${label}: ${file?.name ?? 'No file selected'}`;
+                documentList.append(item);
+            });
+        }
+
+        function goToReview() {
+            if (!validatePanel(document.querySelector('[data-step-panel="2"]'))) {
+                return;
+            }
+
+            renderReview();
+            goToStep(3);
+        }
+
+        function submitApplicationPreview() {
+            document.getElementById('approval-modal').showModal();
+        }
+
+        toggleStudentNumber();
     </script>
 
     <dialog id="approval-modal" aria-labelledby="approval-modal-title" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-[#e8dfce] bg-white p-0 text-[#241a1d] shadow-2xl backdrop:bg-[#241a1d]/60">
@@ -99,7 +370,7 @@
             <p class="text-xs font-semibold tracking-[.16em] text-[#8b6b22]">ACCOUNT REVIEW</p>
             <h2 id="approval-modal-title" class="mt-2 text-2xl font-semibold tracking-tight text-[#35101a]">Your account needs approval</h2>
             <p class="mt-3 text-sm leading-6 text-[#766a6d]">An administrator must approve your application first. An activation link will be sent to your email once approved.</p>
-            <button type="button" onclick="document.getElementById('approval-modal').close()" class="mt-6 cursor-pointer w-full rounded-xl bg-[#5b1725] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">Got it</button>
+            <button type="button" onclick="document.getElementById('approval-modal').close()" class="mt-6 w-full cursor-pointer rounded-xl bg-[#5b1725] px-4 py-3 text-sm font-semibold text-white shadow-md transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#45111d] hover:shadow-lg active:translate-y-0 active:scale-[.98] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">Got it</button>
         </div>
     </dialog>
 
