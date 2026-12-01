@@ -34,6 +34,27 @@
             <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">→</span>
         </button>
     </form>
+
+    @if ($errors->any())
+        <dialog id="login-errors-modal" aria-labelledby="login-errors-title" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-[#e8dfce] bg-white p-0 text-[#241a1d] shadow-2xl backdrop:bg-[#241a1d]/60">
+            <div class="p-6 sm:p-8">
+                <p class="text-xs font-semibold tracking-[.16em] text-[#800000]">SIGN-IN ISSUE</p>
+                <h2 id="login-errors-title" class="mt-2 text-2xl font-semibold tracking-tight text-[#35101a]">We couldn't sign you in</h2>
+                <ul class="mt-3 list-inside list-disc space-y-1 text-sm leading-6 text-[#5b1725]">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+                <button type="button" onclick="document.getElementById('login-errors-modal').close()" class="mt-6 w-full cursor-pointer rounded-xl bg-[#5b1725] px-4 py-3 text-sm font-semibold text-white shadow-md transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#45111d] hover:shadow-lg active:translate-y-0 active:scale-[.98] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">Try again</button>
+            </div>
+        </dialog>
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                document.getElementById('login-errors-modal')?.showModal();
+            });
+        </script>
+    @endif
+
     <br>
     <p class="text-center text-sm text-[#766a6d]">New to TsekQR? <a href="{{ route('signup') }}" class="font-semibold text-[#6b1e2d] underline decoration-[#d9b451] decoration-2 underline-offset-4 transition hover:text-[#8b6b22]">Create an account</a></p>
 </x-layouts.auth>

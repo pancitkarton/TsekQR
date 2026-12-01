@@ -30,20 +30,24 @@
     <form id="registration-form" class="space-y-5" method="POST" action="{{ route('signup.store') }}" enctype="multipart/form-data" novalidate>
     @csrf
         <section data-step-panel="1" class="space-y-4">
+        <div id="account-validation-summary" role="status" aria-live="polite" hidden class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-4 py-3 text-sm text-[#5b1725]">
+            <p class="font-semibold">Please complete or fix these items to continue:</p>
+            <ul class="mt-2 list-inside list-disc space-y-1"></ul>
+        </div>
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
                 <label for="first_name" class="mb-2 block text-sm font-medium text-[#3d3033]">First name</label>
-                <input id="first_name" name="first_name" type="text" autocomplete="given-name" placeholder="First name" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                <input id="first_name" name="first_name" type="text" autocomplete="given-name" placeholder="First name" maxlength="100" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
             </div>
             <div>
                 <label for="last_name" class="mb-2 block text-sm font-medium text-[#3d3033]">Last name</label>
-                <input id="last_name" name="last_name" type="text" autocomplete="family-name" placeholder="Last name" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                <input id="last_name" name="last_name" type="text" autocomplete="family-name" placeholder="Last name" maxlength="100" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
             </div>
         </div>
 
         <div>
             <label for="email" class="mb-2 block text-sm font-medium text-[#3d3033]">Email</label>
-            <input id="email" name="email" type="email" autocomplete="email" placeholder="example@gmail.com" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="example@gmail.com" maxlength="255" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
         </div>
 
         <div>
@@ -58,12 +62,12 @@
 
         <div id="student-number-section" hidden>
             <label for="student_number" class="mb-2 block text-sm font-medium text-[#3d3033]">Student number</label>
-            <input id="student_number" name="student_number" type="text" autocomplete="off" placeholder="Enter your student number" disabled class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+            <input id="student_number" name="student_number" type="text" autocomplete="off" placeholder="Enter your student number" maxlength="50" disabled class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
         </div>
 
         <div>
             <label for="password" class="mb-2 block text-sm font-medium text-[#3d3033]">Password</label>
-            <input id="password" name="password" type="password" autocomplete="new-password" placeholder="Create a password" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+            <input id="password" name="password" type="password" autocomplete="new-password" placeholder="Create a password (at least 8 characters)" minlength="8" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
         </div>
 
         <div>
@@ -76,13 +80,17 @@
             <span>I confirm that the information I provide is accurate and belongs to me.</span>
         </label>
 
-        <button type="button" onclick="goToStep(2)" class="group w-full cursor-pointer rounded-xl bg-[var(--red)] px-4 py-3.5 text-sm font-semibold text-white shadow-lg transition duration-200 ease-out hover:-translate-y-0.5 hover:brightness-90 hover:shadow-xl active:translate-y-0 active:scale-[.98] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
+        <button id="continue-to-vehicle" type="button" onclick="goToStep(2)" class="group w-full cursor-pointer rounded-xl bg-[var(--red)] px-4 py-3.5 text-sm font-semibold text-white shadow-lg transition duration-200 ease-out hover:-translate-y-0.5 hover:brightness-90 hover:shadow-xl active:translate-y-0 active:scale-[.98] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
             Continue to vehicle registration
             <span aria-hidden="true" class="inline-block transition-transform duration-200 group-hover:translate-x-1">&rarr;</span>
         </button>
         </section>
 
         <section data-step-panel="2" class="space-y-4" hidden>
+            <div id="vehicle-validation-summary" role="status" aria-live="polite" hidden class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-4 py-3 text-sm text-[#5b1725]">
+                <p class="font-semibold">Please complete or fix these items to continue:</p>
+                <ul class="mt-2 list-inside list-disc space-y-1"></ul>
+            </div>
             <div>
                 <h3 id="vehicle-step-heading" tabindex="-1" class="text-xl font-semibold text-[#35101a]">Vehicle Registration</h3>
                 <p class="mt-1 text-sm leading-6 text-[#766a6d]">Add your vehicle details and the documents needed for review.</p>
@@ -94,7 +102,7 @@
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label for="plate_number" class="mb-2 block text-sm font-medium text-[#3d3033]">Plate number</label>
-                        <input id="plate_number" name="plate_number" type="text" placeholder="e.g. ABC-1234" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm uppercase outline-none transition placeholder:normal-case placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                        <input id="plate_number" name="plate_number" type="text" placeholder="e.g. ABC-1234" maxlength="20" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm uppercase outline-none transition placeholder:normal-case placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
                     </div>
                     <div>
                         <label for="vehicle_type" class="mb-2 block text-sm font-medium text-[#3d3033]">Vehicle type</label>
@@ -110,15 +118,15 @@
                     </div>
                     <div>
                         <label for="vehicle_make" class="mb-2 block text-sm font-medium text-[#3d3033]">Make</label>
-                        <input id="vehicle_make" name="vehicle_make" type="text" placeholder="e.g. Toyota" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                        <input id="vehicle_make" name="vehicle_make" type="text" placeholder="e.g. Toyota" maxlength="50" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
                     </div>
                     <div>
                         <label for="vehicle_model" class="mb-2 block text-sm font-medium text-[#3d3033]">Model</label>
-                        <input id="vehicle_model" name="vehicle_model" type="text" placeholder="e.g. Vios" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                        <input id="vehicle_model" name="vehicle_model" type="text" placeholder="e.g. Vios" maxlength="50" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
                     </div>
                     <div class="sm:col-span-2">
                         <label for="vehicle_color" class="mb-2 block text-sm font-medium text-[#3d3033]">Color</label>
-                        <input id="vehicle_color" name="vehicle_color" type="text" placeholder="e.g. Pearl white" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                        <input id="vehicle_color" name="vehicle_color" type="text" placeholder="e.g. Pearl white" maxlength="50" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
                     </div>
                 </div>
 
@@ -176,7 +184,7 @@
 
             <div class="flex gap-3 pt-2">
                 <button type="button" onclick="goToStep(1)" class="w-1/3 cursor-pointer rounded-xl border border-[#d9b451] px-4 py-3 text-sm font-semibold text-[#5b1725] transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#fff9e8] hover:shadow-sm active:translate-y-0 active:scale-[.98]">Back</button>
-                <button type="button" onclick="goToReview()" class="group flex-1 cursor-pointer rounded-xl bg-[var(--red)] px-4 py-3 text-sm font-semibold text-white shadow-md transition duration-200 ease-out hover:-translate-y-0.5 hover:brightness-90 hover:shadow-lg active:translate-y-0 active:scale-[.98] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
+                <button id="continue-to-review" type="button" onclick="goToReview()" class="group flex-1 cursor-pointer rounded-xl bg-[var(--red)] px-4 py-3 text-sm font-semibold text-white shadow-md transition duration-200 ease-out hover:-translate-y-0.5 hover:brightness-90 hover:shadow-lg active:translate-y-0 active:scale-[.98] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
                     Continue to review
                     <span aria-hidden="true" class="inline-block transition-transform duration-200 group-hover:translate-x-1">&rarr;</span>
                 </button>
@@ -240,14 +248,118 @@
             studentDocumentCard.hidden = !isStudent;
             studentDocumentInput.disabled = !isStudent;
             studentDocumentInput.required = isStudent;
+            updateContinueButtons();
+        }
+
+        function updatePasswordConfirmationValidity() {
+            const password = document.getElementById('password');
+            const confirmation = document.getElementById('confirmpassword');
+
+            confirmation.setCustomValidity(
+                confirmation.value && confirmation.value !== password.value
+                    ? 'The passwords do not match.'
+                    : ''
+            );
+        }
+
+        function updateFileValidity() {
+            const maxFileSize = 5 * 1024 * 1024;
+            const fileTypes = {
+                or_cr: ['pdf', 'jpg', 'jpeg', 'png'],
+                university_id: ['pdf', 'jpg', 'jpeg', 'png'],
+                student_id: ['pdf', 'jpg', 'jpeg', 'png'],
+                photo: ['jpg', 'jpeg', 'png'],
+            };
+
+            Object.entries(fileTypes).forEach(([key, allowedExtensions]) => {
+                const input = document.querySelector(`[data-document-input="${key}"]`);
+                const file = input.files[0];
+
+                if (!file) {
+                    input.setCustomValidity('');
+                    return;
+                }
+
+                const extension = file.name.split('.').pop().toLowerCase();
+
+                if (!allowedExtensions.includes(extension)) {
+                    input.setCustomValidity('Choose a supported file type.');
+                } else if (file.size > maxFileSize) {
+                    input.setCustomValidity('Each file must be 5 MB or smaller.');
+                } else {
+                    input.setCustomValidity('');
+                }
+            });
+        }
+
+        let accountContinueAttempted = false;
+        let vehicleContinueAttempted = false;
+
+        function panelIsValid(panel) {
+            return [...panel.querySelectorAll('input, select, textarea')]
+                .filter((field) => !field.disabled)
+                .every((field) => field.validity.valid);
+        }
+
+        function fieldLabel(field) {
+            const label = [...document.querySelectorAll('#registration-form label[for]')]
+                .find((candidate) => candidate.htmlFor === field.id)
+                ?? field.closest('label');
+
+            return label?.textContent.replace(/\s+/g, ' ').trim() || 'This field';
+        }
+
+        function validationMessage(field) {
+            if (field.validity.customError) return field.validationMessage;
+            if (field.validity.valueMissing) {
+                return field.type === 'checkbox'
+                    ? 'Confirm that the information is accurate to continue.'
+                    : `${fieldLabel(field)} is required.`;
+            }
+            if (field.validity.typeMismatch && field.type === 'email') return 'Enter a valid email address.';
+            if (field.validity.tooShort) return `${fieldLabel(field)} must be at least ${field.minLength} characters long.`;
+            if (field.validity.tooLong) return `${fieldLabel(field)} must be no more than ${field.maxLength} characters long.`;
+
+            return `${fieldLabel(field)} is invalid.`;
+        }
+
+        function updateValidationSummary(panel, summaryId, hasAttemptedContinue) {
+            const summary = document.getElementById(summaryId);
+            const list = summary.querySelector('ul');
+            const invalidFields = [...panel.querySelectorAll('input, select, textarea')]
+                .filter((field) => !field.disabled && !field.validity.valid);
+
+            list.replaceChildren();
+            invalidFields.forEach((field) => {
+                const item = document.createElement('li');
+                item.textContent = validationMessage(field);
+                list.append(item);
+            });
+            summary.hidden = !hasAttemptedContinue || invalidFields.length === 0;
+        }
+
+        function updateContinueButtons() {
+            const accountPanel = document.querySelector('[data-step-panel="1"]');
+            const vehiclePanel = document.querySelector('[data-step-panel="2"]');
+
+            if (!accountPanel || !vehiclePanel) return;
+
+            updatePasswordConfirmationValidity();
+            updateFileValidity();
+
+            updateValidationSummary(accountPanel, 'account-validation-summary', accountContinueAttempted);
+            updateValidationSummary(vehiclePanel, 'vehicle-validation-summary', vehicleContinueAttempted);
         }
 
         function validatePanel(panel) {
+            updatePasswordConfirmationValidity();
+            updateFileValidity();
+
             const fields = panel.querySelectorAll('input, select, textarea');
 
             for (const field of fields) {
                 if (!field.matches(':disabled') && !field.checkValidity()) {
-                    field.reportValidity();
+                    field.focus();
                     return false;
                 }
             }
@@ -258,8 +370,13 @@
         function goToStep(step) {
             const targetPanel = document.querySelector(`[data-step-panel="${step}"]`);
 
-            if (step === 2 && !validatePanel(document.querySelector('[data-step-panel="1"]'))) {
-                return;
+            if (step === 2) {
+                accountContinueAttempted = true;
+                updateContinueButtons();
+
+                if (!validatePanel(document.querySelector('[data-step-panel="1"]'))) {
+                    return;
+                }
             }
 
             document.querySelectorAll('[data-step-panel]').forEach((panel) => {
@@ -345,6 +462,9 @@
         }
 
         function goToReview() {
+            vehicleContinueAttempted = true;
+            updateContinueButtons();
+
             if (!validatePanel(document.querySelector('[data-step-panel="2"]'))) {
                 return;
             }
@@ -353,11 +473,13 @@
             goToStep(3);
         }
 
-        function submitApplicationPreview() {
-            document.getElementById('approval-modal').showModal();
-        }
+        document.querySelectorAll('#registration-form input, #registration-form select, #registration-form textarea').forEach((field) => {
+            field.addEventListener('input', updateContinueButtons);
+            field.addEventListener('change', updateContinueButtons);
+        });
 
         toggleStudentNumber();
+        updateContinueButtons();
     </script>
 
     <dialog id="approval-modal" aria-labelledby="approval-modal-title" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-[#e8dfce] bg-white p-0 text-[#241a1d] shadow-2xl backdrop:bg-[#241a1d]/60">
@@ -368,12 +490,41 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
                 </svg>
             </div>
-            <p class="text-xs font-semibold tracking-[.16em] text-[#8b6b22]">ACCOUNT REVIEW</p>
-            <h2 id="approval-modal-title" class="mt-2 text-2xl font-semibold tracking-tight text-[#35101a]">Your account needs approval</h2>
-            <p class="mt-3 text-sm leading-6 text-[#766a6d]">An administrator must approve your application first. An activation link will be sent to your email once approved.</p>
+            <p class="text-xs font-semibold tracking-[.16em] text-[#8b6b22]">APPLICATION SUBMITTED</p>
+            <h2 id="approval-modal-title" class="mt-2 text-2xl font-semibold tracking-tight text-[#35101a]">Your account is under review</h2>
+            <p class="mt-3 text-sm leading-6 text-[#766a6d]">Your account and vehicle application have been submitted for administrator review. Once approved, an activation link will be sent to your registered email address. Use the link to activate your account and sign in.</p>
             <button type="button" onclick="document.getElementById('approval-modal').close()" class="mt-6 w-full cursor-pointer rounded-xl bg-[#5b1725] px-4 py-3 text-sm font-semibold text-white shadow-md transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#45111d] hover:shadow-lg active:translate-y-0 active:scale-[.98] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">Got it</button>
         </div>
     </dialog>
+
+    @if (session('status'))
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                document.getElementById('approval-modal')?.showModal();
+            });
+        </script>
+    @endif
+
+    @if ($errors->any())
+        <dialog id="registration-errors-modal" aria-labelledby="registration-errors-title" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-[#e8dfce] bg-white p-0 text-[#241a1d] shadow-2xl backdrop:bg-[#241a1d]/60">
+            <div class="p-6 sm:p-8">
+                <p class="text-xs font-semibold tracking-[.16em] text-[#800000]">PLEASE CHECK YOUR APPLICATION</p>
+                <h2 id="registration-errors-title" class="mt-2 text-2xl font-semibold tracking-tight text-[#35101a]">We couldn't submit it yet</h2>
+                <p class="mt-3 text-sm leading-6 text-[#766a6d]">Please fix the following and try again:</p>
+                <ul class="mt-3 list-inside list-disc space-y-1 text-sm text-[#5b1725]">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+                <button type="button" onclick="document.getElementById('registration-errors-modal').close()" class="mt-6 w-full cursor-pointer rounded-xl bg-[#5b1725] px-4 py-3 text-sm font-semibold text-white shadow-md transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#45111d] hover:shadow-lg active:translate-y-0 active:scale-[.98] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">Review application</button>
+            </div>
+        </dialog>
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                document.getElementById('registration-errors-modal')?.showModal();
+            });
+        </script>
+    @endif
 
     <p class="mt-6 text-center text-sm text-[#766a6d]">Already have an account? <a href="{{ route('login') }}" class="font-semibold text-[#6b1e2d] underline decoration-[#d9b451] decoration-2 underline-offset-4 transition hover:text-[#8b6b22]">Sign in</a></p>
 </x-layouts.auth>
