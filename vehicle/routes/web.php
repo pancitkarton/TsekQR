@@ -7,3 +7,5 @@ Route::get('/', function () {
 });
 
 Route::view('/admin-dashboard', 'admin-dashboard.admin-dashboard');
+Route::view('/login', 'auth.login')->name('login');
+Route::view('/signup', 'auth.signup')->name('signup');
