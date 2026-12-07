@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum DriverFSMStatus: string
+enum DriverStatus: string
 {
     case Active = 'active';
     case Inactive = 'inactive';

@@ -1,9 +1,9 @@
 <?php
 
 use App\Enums\AccessEventType;
-use App\Enums\DriverFSMStatus;
+use App\Enums\DriverStatus;
 use App\Enums\RegistrationStatus;
-use App\Enums\VehicleFSMStatus;
+use App\Enums\VehicleStatus;
 use App\Enums\VerificationOutcome;
 use App\Models\AccessLog;
 use App\Models\User;
@@ -13,8 +13,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-function makeGateVehicle(VehicleFSMStatus $status = VehicleFSMStatus::Active): Vehicle
-{
+function makeGateVehicle(
+    VehicleStatus $status = VehicleStatus::Active,
+    ?User $driver = null,
+    bool $authorizationActive = true,
+): Vehicle {
+    $driver ??= User::factory()->create(['driver_status' => DriverStatus::Active]);
+
     return Vehicle::create([
         'plate_number' => fake()->unique()->bothify('???-####'),
         'vehicle_type' => 'Sedan',
@@ -22,28 +27,18 @@ function makeGateVehicle(VehicleFSMStatus $status = VehicleFSMStatus::Active): V
         'model' => 'Vios',
         'color' => 'Silver',
         'qr_code_reference' => fake()->unique()->sha256(),
-        'fsm_status' => $status,
+        'status' => $status,
         'registration_status' => RegistrationStatus::Approved,
+        'driver_user_id' => $driver->id,
+        'driver_authorization_status' => $authorizationActive ? 'active' : 'pending',
+        'driver_authorization_active' => $authorizationActive,
     ]);
 }
 
-function authorizeDriver(Vehicle $vehicle, User $driver): void
-{
-    $vehicle->vehicleDrivers()->create([
-        'user_id' => $driver->id,
-        'driver_role' => 'Authorized Driver',
-        'association_status' => 'active',
-        'is_active' => true,
-    ]);
-}
-
-it('allows an active authorized driver and logs the entry', function () {
-    $vehicle = makeGateVehicle();
-    $driver = User::factory()->create([
-        'driver_fsm_status' => DriverFSMStatus::Active,
-    ]);
+it('allows the active registered driver and logs the entry', function () {
+    $driver = User::factory()->create(['driver_status' => DriverStatus::Active]);
+    $vehicle = makeGateVehicle(driver: $driver);
     $guard = User::factory()->create();
-    authorizeDriver($vehicle, $driver);
 
     $log = app(GateVerificationService::class)->verify(
         $vehicle->qr_code_reference,
@@ -62,13 +57,10 @@ it('allows an active authorized driver and logs the entry', function () {
     ]);
 });
 
-it('denies a suspended driver without changing vehicle status', function () {
-    $vehicle = makeGateVehicle();
-    $driver = User::factory()->create([
-        'driver_fsm_status' => DriverFSMStatus::Suspended,
-    ]);
+it('denies a suspended registered driver without changing vehicle status', function () {
+    $driver = User::factory()->create(['driver_status' => DriverStatus::Suspended]);
+    $vehicle = makeGateVehicle(driver: $driver);
     $guard = User::factory()->create();
-    authorizeDriver($vehicle, $driver);
 
     $log = app(GateVerificationService::class)->verify(
         $vehicle->qr_code_reference,
@@ -80,17 +72,18 @@ it('denies a suspended driver without changing vehicle status', function () {
 
     expect($log->verification_outcome)->toBe(VerificationOutcome::Denied)
         ->and($log->denial_reason)->toBe('Driver is not active.');
-    expect($vehicle->refresh()->fsm_status)->toBe(VehicleFSMStatus::Active);
+    expect($vehicle->refresh()->status)->toBe(VehicleStatus::Active);
 });
 
-it('denies an unauthorized driver', function () {
-    $vehicle = makeGateVehicle();
-    $driver = User::factory()->create();
+it('denies a driver who is not registered to the vehicle', function () {
+    $vehicleDriver = User::factory()->create(['driver_status' => DriverStatus::Active]);
+    $vehicle = makeGateVehicle(driver: $vehicleDriver);
+    $otherDriver = User::factory()->create(['driver_status' => DriverStatus::Active]);
     $guard = User::factory()->create();
 
     $log = app(GateVerificationService::class)->verify(
         $vehicle->qr_code_reference,
-        $driver,
+        $otherDriver,
         $guard,
         'Main Gate',
         AccessEventType::Exit,
@@ -100,11 +93,27 @@ it('denies an unauthorized driver', function () {
         ->and($log->denial_reason)->toBe('Driver is not authorized for this vehicle.');
 });
 
-it('denies every driver when the vehicle is inactive', function () {
-    $vehicle = makeGateVehicle(VehicleFSMStatus::Inactive);
-    $driver = User::factory()->create();
+it('denies a registered driver when their vehicle authorization is pending', function () {
+    $driver = User::factory()->create(['driver_status' => DriverStatus::Active]);
+    $vehicle = makeGateVehicle(driver: $driver, authorizationActive: false);
     $guard = User::factory()->create();
-    authorizeDriver($vehicle, $driver);
+
+    $log = app(GateVerificationService::class)->verify(
+        $vehicle->qr_code_reference,
+        $driver,
+        $guard,
+        'Main Gate',
+        AccessEventType::Entry,
+    );
+
+    expect($log->verification_outcome)->toBe(VerificationOutcome::Denied)
+        ->and($log->denial_reason)->toBe('Driver is not authorized for this vehicle.');
+});
+
+it('denies access when the vehicle is inactive', function () {
+    $driver = User::factory()->create(['driver_status' => DriverStatus::Active]);
+    $vehicle = makeGateVehicle(VehicleStatus::Inactive, $driver);
+    $guard = User::factory()->create();
 
     $log = app(GateVerificationService::class)->verify(
         $vehicle->qr_code_reference,

@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\DriverFSMStatus;
+use App\Enums\DriverStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -23,8 +23,8 @@ class DriverStatusHistory extends Model
     protected function casts(): array
     {
         return [
-            'previous_status' => DriverFSMStatus::class,
-            'new_status' => DriverFSMStatus::class,
+            'previous_status' => DriverStatus::class,
+            'new_status' => DriverStatus::class,
             'effective_date' => 'date',
             'created_at' => 'datetime',
         ];

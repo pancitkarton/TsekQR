@@ -3,11 +3,10 @@
 namespace App\Models;
 
 use App\Enums\RegistrationStatus;
-use App\Enums\VehicleFSMStatus;
+use App\Enums\VehicleStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -23,9 +22,13 @@ class Vehicle extends Model
         'model',
         'color',
         'qr_code_reference',
-        'fsm_status',
+        'status',
         'registration_status',
-        'registered_by_user_id',
+        'driver_user_id',
+        'driver_authorization_status',
+        'driver_authorization_active',
+        'driver_authorized_from',
+        'driver_authorized_until',
         'or_number',
         'cr_number',
         'or_expiry_date',
@@ -38,20 +41,21 @@ class Vehicle extends Model
     protected function casts(): array
     {
         return [
-            'fsm_status' => VehicleFSMStatus::class,
+            'status' => VehicleStatus::class,
             'registration_status' => RegistrationStatus::class,
+            'driver_authorization_active' => 'boolean',
+            'driver_authorized_from' => 'date',
+            'driver_authorized_until' => 'date',
             'or_expiry_date' => 'date',
             'semester_end_date' => 'date',
             'approved_at' => 'datetime',
         ];
     }
 
-    /**
-     * The primary applicant/registrant who submitted this vehicle.
-     */
-    public function registrant(): BelongsTo
+    /** The single user authorized to drive this vehicle. */
+    public function driver(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'registered_by_user_id');
+        return $this->belongsTo(User::class, 'driver_user_id');
     }
 
     /**
@@ -62,28 +66,7 @@ class Vehicle extends Model
         return $this->belongsTo(User::class, 'approved_by_user_id');
     }
 
-    /**
-     * All authorized drivers for this vehicle (many-to-many).
-     */
-    public function drivers(): BelongsToMany
-    {
-        return $this->belongsToMany(User::class, 'vehicle_drivers')
-            ->using(VehicleDriver::class)
-            ->withPivot(['id', 'driver_role', 'association_status', 'is_active', 'approved_by_user_id', 'start_date', 'end_date'])
-            ->withTimestamps();
-    }
-
-    /**
-     * Direct relationship to junction rows.
-     */
-    public function vehicleDrivers(): HasMany
-    {
-        return $this->hasMany(VehicleDriver::class, 'vehicle_id');
-    }
-
-    /**
-     * Audit history for this vehicle's FSM status transitions.
-     */
+    /** Audit history for this vehicle's status changes. */
     public function statusHistories(): HasMany
     {
         return $this->hasMany(VehicleStatusHistory::class, 'vehicle_id')->latest('created_at');
@@ -119,12 +102,12 @@ class Vehicle extends Model
 
     public function isActive(): bool
     {
-        return $this->fsm_status === VehicleFSMStatus::Active;
+        return $this->status === VehicleStatus::Active;
     }
 
     public function isInactive(): bool
     {
-        return $this->fsm_status === VehicleFSMStatus::Inactive;
+        return $this->status === VehicleStatus::Inactive;
     }
 
     public function isApproved(): bool
@@ -140,5 +123,26 @@ class Vehicle extends Model
     public function isRejected(): bool
     {
         return $this->registration_status === RegistrationStatus::Rejected;
+    }
+
+    public function hasValidDriverAuthorization(User $driver): bool
+    {
+        if ((int) $this->driver_user_id !== (int) $driver->getKey()
+            || ! $this->driver_authorization_active
+            || $this->driver_authorization_status !== 'active') {
+            return false;
+        }
+
+        $today = now()->startOfDay();
+
+        if ($this->driver_authorized_from && $today->lt($this->driver_authorized_from)) {
+            return false;
+        }
+
+        if ($this->driver_authorized_until && $today->gt($this->driver_authorized_until)) {
+            return false;
+        }
+
+        return true;
     }
 }

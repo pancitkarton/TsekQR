@@ -26,20 +26,14 @@
             </section>
 
             <section class="rounded-2xl bg-white p-6 shadow-xl">
-                <h2 class="text-xl font-semibold">Select driver</h2>
-                <p class="mt-1 text-sm text-slate-500">The guard must visually compare the driver with the displayed photo.</p>
+                <h2 class="text-xl font-semibold">Confirm driver</h2>
+                <p class="mt-1 text-sm text-slate-500">Visually compare the person at the vehicle with the driver on record.</p>
 
-                @if ($availableDrivers->isNotEmpty())
-                    <div class="mt-6 space-y-3">
-                        @foreach ($availableDrivers as $driver)
-                            <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
-                                <input wire:model="selectedDriverID" type="radio" name="selectedDriverID" value="{{ $driver->id }}">
-                                <span>
-                                    <span class="block font-medium">{{ $driver->name }}</span>
-                                    <span class="block text-sm text-slate-500">{{ $driver->email }}</span>
-                                </span>
-                            </label>
-                        @endforeach
+                @if ($driverId)
+                    <div class="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Driver</p>
+                        <p class="mt-2 font-semibold">{{ $driverName }}</p>
+                        <p class="text-sm text-slate-500">{{ $driverEmail }}</p>
                     </div>
 
                     <select wire:model="eventType" class="mt-5 w-full rounded-lg border border-slate-300 px-3 py-2.5">
@@ -48,7 +42,7 @@
                     </select>
                     <button wire:click="processScan" type="button" class="mt-4 w-full rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-white hover:bg-emerald-700">Verify access</button>
                 @else
-                    <p class="mt-6 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">Scan a vehicle to display its authorized drivers.</p>
+                    <p class="mt-6 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">Scan a vehicle to display its driver.</p>
                 @endif
 
                 @if ($scanResult)

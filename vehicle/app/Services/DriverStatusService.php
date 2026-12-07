@@ -2,13 +2,13 @@
 
 namespace App\Services;
 
-use App\Enums\DriverFSMStatus;
+use App\Enums\DriverStatus;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
-class DriverFSMService
+class DriverStatusService
 {
     public function activate(
         User $driver,
@@ -16,7 +16,7 @@ class DriverFSMService
         ?string $reason = null,
         ?CarbonInterface $effectiveDate = null,
     ): User {
-        return $this->transition($driver, DriverFSMStatus::Active, $changedBy, $reason, $effectiveDate);
+        return $this->transition($driver, DriverStatus::Active, $changedBy, $reason, $effectiveDate);
     }
 
     public function deactivate(
@@ -25,7 +25,7 @@ class DriverFSMService
         ?string $reason = null,
         ?CarbonInterface $effectiveDate = null,
     ): User {
-        return $this->transition($driver, DriverFSMStatus::Inactive, $changedBy, $reason, $effectiveDate);
+        return $this->transition($driver, DriverStatus::Inactive, $changedBy, $reason, $effectiveDate);
     }
 
     public function suspend(
@@ -34,12 +34,12 @@ class DriverFSMService
         ?string $reason = null,
         ?CarbonInterface $effectiveDate = null,
     ): User {
-        return $this->transition($driver, DriverFSMStatus::Suspended, $changedBy, $reason, $effectiveDate);
+        return $this->transition($driver, DriverStatus::Suspended, $changedBy, $reason, $effectiveDate);
     }
 
     public function transition(
         User $driver,
-        DriverFSMStatus $newStatus,
+        DriverStatus $newStatus,
         ?User $changedBy = null,
         ?string $reason = null,
         ?CarbonInterface $effectiveDate = null,
@@ -49,7 +49,7 @@ class DriverFSMService
                 ->lockForUpdate()
                 ->findOrFail($driver->getKey());
 
-            $previousStatus = $currentDriver->driver_fsm_status;
+            $previousStatus = $currentDriver->driver_status;
 
             if ($previousStatus === $newStatus) {
                 throw new InvalidArgumentException(
@@ -57,10 +57,7 @@ class DriverFSMService
                 );
             }
 
-            $currentDriver->update([
-                'driver_fsm_status' => $newStatus,
-            ]);
-
+            $currentDriver->update(['driver_status' => $newStatus]);
             $currentDriver->driverStatusHistories()->create([
                 'previous_status' => $previousStatus,
                 'new_status' => $newStatus,

@@ -4,11 +4,10 @@ namespace App\Models;
 
 use App\Enums\AccountStatus;
 use App\Enums\Affiliation;
-use App\Enums\DriverFSMStatus;
+use App\Enums\DriverStatus;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -39,7 +38,7 @@ class User extends Authenticatable
         'license_number',
         'photo_path',
         'account_status',
-        'driver_fsm_status',
+        'driver_status',
         'address',
     ];
 
@@ -66,39 +65,18 @@ class User extends Authenticatable
             'role' => UserRole::class,
             'affiliation' => Affiliation::class,
             'account_status' => AccountStatus::class,
-            'driver_fsm_status' => DriverFSMStatus::class,
+            'driver_status' => DriverStatus::class,
         ];
     }
 
-    /**
-     * Vehicles registered by this user as the primary owner/applicant.
-     */
-    public function registeredVehicles(): HasMany
+    /** Vehicles this user is authorized to drive. */
+    public function drivenVehicles(): HasMany
     {
-        return $this->hasMany(Vehicle::class, 'registered_by_user_id');
+        return $this->hasMany(Vehicle::class, 'driver_user_id');
     }
 
     /**
-     * Vehicles this user is authorized to drive (many-to-many).
-     */
-    public function vehicles(): BelongsToMany
-    {
-        return $this->belongsToMany(Vehicle::class, 'vehicle_drivers')
-            ->using(VehicleDriver::class)
-            ->withPivot(['id', 'driver_role', 'association_status', 'is_active', 'approved_by_user_id', 'start_date', 'end_date'])
-            ->withTimestamps();
-    }
-
-    /**
-     * Vehicle-driver junction rows directly.
-     */
-    public function vehicleDrivers(): HasMany
-    {
-        return $this->hasMany(VehicleDriver::class, 'user_id');
-    }
-
-    /**
-     * Audit history for this driver's FSM status transitions.
+     * Audit history for this driver's status changes.
      */
     public function driverStatusHistories(): HasMany
     {
@@ -171,12 +149,12 @@ class User extends Authenticatable
 
     public function isDriverActive(): bool
     {
-        return $this->driver_fsm_status === DriverFSMStatus::Active;
+        return $this->driver_status === DriverStatus::Active;
     }
 
     public function isDriverSuspended(): bool
     {
-        return $this->driver_fsm_status === DriverFSMStatus::Suspended;
+        return $this->driver_status === DriverStatus::Suspended;
     }
 
     public function initials(): string

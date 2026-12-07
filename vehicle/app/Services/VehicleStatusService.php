@@ -2,27 +2,27 @@
 
 namespace App\Services;
 
-use App\Enums\VehicleFSMStatus;
+use App\Enums\VehicleStatus;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
-class VehicleFSMService
+class VehicleStatusService
 {
     public function activate(Vehicle $vehicle, ?User $changedBy = null, ?string $reason = null): Vehicle
     {
-        return $this->transition($vehicle, VehicleFSMStatus::Active, $changedBy, $reason);
+        return $this->transition($vehicle, VehicleStatus::Active, $changedBy, $reason);
     }
 
     public function deactivate(Vehicle $vehicle, ?User $changedBy = null, ?string $reason = null): Vehicle
     {
-        return $this->transition($vehicle, VehicleFSMStatus::Inactive, $changedBy, $reason);
+        return $this->transition($vehicle, VehicleStatus::Inactive, $changedBy, $reason);
     }
 
     public function transition(
         Vehicle $vehicle,
-        VehicleFSMStatus $newStatus,
+        VehicleStatus $newStatus,
         ?User $changedBy = null,
         ?string $reason = null,
     ): Vehicle {
@@ -31,7 +31,7 @@ class VehicleFSMService
                 ->lockForUpdate()
                 ->findOrFail($vehicle->getKey());
 
-            $previousStatus = $currentVehicle->fsm_status;
+            $previousStatus = $currentVehicle->status;
 
             if ($previousStatus === $newStatus) {
                 throw new InvalidArgumentException(
@@ -39,10 +39,7 @@ class VehicleFSMService
                 );
             }
 
-            $currentVehicle->update([
-                'fsm_status' => $newStatus,
-            ]);
-
+            $currentVehicle->update(['status' => $newStatus]);
             $currentVehicle->statusHistories()->create([
                 'previous_status' => $previousStatus,
                 'new_status' => $newStatus,

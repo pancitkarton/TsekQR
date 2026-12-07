@@ -15,20 +15,20 @@ class AdminDashboard extends Component
     public string $actionRemarks = '';
     public string $searchQuery = '';
 
-    // D. Finite State Machine (FSM) Controller state
-    public string $fsmLayer = 'vehicle';
+    // D. Vehicle and driver status controls
+    public string $statusCategory = 'vehicle';
     public string $selectedEntityId = 'VH-0841';
     public string $targetTransition = 'ACTIVE → INACTIVE';
     public string $transitionReason = '';
     public string $renewalDeadline = '2026-12-15';
-    public string $fsmNotice = '';
+    public string $statusNotice = '';
 
     // I. Reports & Analytics Generator state
     public string $reportType = '1. Vehicle Registration Report';
     public string $reportDateFrom = '2026-11-01';
     public string $reportDateTo = '2026-12-01';
 
-    public array $fsmHistory = [
+    public array $statusHistory = [
         [
             'timestamp' => 'Nov 30, 2026 • 10:14 AM',
             'entity' => 'Driver: Angela Reyes (ABC-1234)',
@@ -58,7 +58,7 @@ class AdminDashboard extends Component
     public function switchTab(string $tab): void
     {
         $this->activeTab = $tab;
-        $this->fsmNotice = '';
+        $this->statusNotice = '';
         $this->dispatch('section-changed', section: $tab);
     }
 
@@ -66,9 +66,9 @@ class AdminDashboard extends Component
     public function syncSection(string $tab): void
     {
         $this->activeTab = $tab;
-        $this->fsmNotice = '';
+        $this->statusNotice = '';
     }
-    public function updatedFsmLayer(string $value): void
+    public function updatedStatusCategory(string $value): void
     {
         if ($value === 'vehicle') {
             $this->selectedEntityId = 'VH-0841';
@@ -79,16 +79,16 @@ class AdminDashboard extends Component
         }
     }
 
-    public function commitStateTransition(): void
+    public function saveStatusChange(): void
     {
         if (trim($this->transitionReason) === '') {
-            $this->fsmNotice = 'Error: Mandatory justification is required before committing an FSM transition.';
+            $this->statusNotice = 'Error: A reason is required before saving a status change.';
             return;
         }
 
         [$from, $to] = array_map('trim', explode('→', $this->targetTransition));
 
-        array_unshift($this->fsmHistory, [
+        array_unshift($this->statusHistory, [
             'timestamp' => 'Dec 01, 2026 • Just now',
             'entity' => $this->selectedEntityId,
             'from' => ucfirst(strtolower($from)),
@@ -98,7 +98,7 @@ class AdminDashboard extends Component
         ]);
 
         $this->transitionReason = '';
-        $this->fsmNotice = 'FSM transition committed and appended to the Immutable Audit Trail.';
+        $this->statusNotice = 'Status change recorded in the audit history.';
     }
 
     public function inspectRegistration(array $item): void
@@ -161,46 +161,41 @@ class AdminDashboard extends Component
 
         $recentGateLogs = [
             ['plate' => 'ABC-1234', 'driver' => 'Rafael Reyes', 'type' => 'ENTRY', 'result' => 'Allowed', 'time' => '10:58 AM'],
-            ['plate' => 'ABC-1234', 'driver' => 'Angela Reyes', 'type' => 'ENTRY', 'result' => 'Denied: Driver Suspended', 'time' => '10:31 AM'],
+            ['plate' => 'ABC-1234', 'driver' => 'Rafael Reyes', 'type' => 'ENTRY', 'result' => 'Denied: Driver Suspended', 'time' => '10:31 AM'],
             ['plate' => 'NGA-4510', 'driver' => 'Joshua Lim', 'type' => 'ENTRY', 'result' => 'Denied: Vehicle Inactive', 'time' => '09:45 AM'],
             ['plate' => 'KLM-7721', 'driver' => 'Prof. Elena Cruz', 'type' => 'EXIT', 'result' => 'Allowed', 'time' => '09:12 AM'],
         ];
 
         $recentAlerts = [
-            ['title' => 'Co-Driver Suspended (Vehicle Remained Active)', 'detail' => 'Driver Angela Reyes suspended on ABC-1234; Main Driver Rafael Reyes unaffected.', 'time' => '18m ago'],
+            ['title' => 'Driver Status Updated', 'detail' => 'A driver status was changed for vehicle ABC-1234.', 'time' => '18m ago'],
             ['title' => 'Temporary Visitor Record Edited by Security', 'detail' => 'Guard updated plate typo on Visitor Pass #VP-019 (logged in Audit Trail).', 'time' => '1h ago'],
             ['title' => 'Registration Approved after LTO Code Check', 'detail' => 'Verified Restriction Code B on back of license for plate XYZ-9876.', 'time' => '3h ago'],
         ];
 
         $pendingRegistrations = [
-            ['id' => 101, 'plate' => 'ABC-1234', 'applicant' => 'Maria Clara Santos', 'role' => 'Main Driver • Student (BSIT 3-1)', 'vehicle_type' => 'Motorcycle (2-Wheel)', 'lto_code' => 'A / A1', 'submitted' => 'Nov 30, 2026 • 09:15 AM'],
-            ['id' => 102, 'plate' => 'XYZ-9876', 'applicant' => 'Carlos Mendoza', 'role' => 'Authorized Co-Driver • Faculty', 'vehicle_type' => 'Sedan (4-Wheel)', 'lto_code' => 'B / B1', 'submitted' => 'Nov 30, 2026 • 10:42 AM'],
+            ['id' => 101, 'plate' => 'ABC-1234', 'applicant' => 'Maria Clara Santos', 'role' => 'Registered Driver • Student (BSIT 3-1)', 'vehicle_type' => 'Motorcycle (2-Wheel)', 'lto_code' => 'A / A1', 'submitted' => 'Nov 30, 2026 • 09:15 AM'],
+            ['id' => 102, 'plate' => 'XYZ-9876', 'applicant' => 'Carlos Mendoza', 'role' => 'Registered Driver • Faculty', 'vehicle_type' => 'Sedan (4-Wheel)', 'lto_code' => 'B / B1', 'submitted' => 'Nov 30, 2026 • 10:42 AM'],
         ];
 
-        $vehiclesWithDrivers = [
+        $vehicleRecords = [
             [
                 'plate' => 'ABC-1234',
                 'vehicle_state' => 'Active',
                 'qr_code' => 'TQ-9F8A-221B',
                 'or_expiry' => 'Aug 15, 2027',
-                'drivers' => [
-                    ['name' => 'Rafael Reyes', 'relation' => 'Main Driver • Student', 'standing' => 'Active'],
-                    ['name' => 'Angela Reyes', 'relation' => 'Co-Driver • Student', 'standing' => 'Suspended'],
-                ],
+                'driver' => ['name' => 'Rafael Reyes', 'affiliation' => 'Student', 'standing' => 'Active'],
             ],
             [
                 'plate' => 'NGA-4510',
                 'vehicle_state' => 'Inactive',
                 'qr_code' => 'TQ-3C1D-774E',
                 'or_expiry' => 'Oct 01, 2026',
-                'drivers' => [
-                    ['name' => 'Joshua Lim', 'relation' => 'Main Driver • Student', 'standing' => 'Inactive'],
-                ],
+                'driver' => ['name' => 'Joshua Lim', 'affiliation' => 'Student', 'standing' => 'Inactive'],
             ],
         ];
 
         $pendingViolations = [
-            ['id' => 501, 'plate' => 'ABC-1234', 'driver' => 'Angela Reyes (Co-Driver)', 'violation' => 'Unauthorized Parking Zone', 'reported_by' => 'Guard Pedro Penduko', 'time' => 'Nov 30, 2026 • 08:50 AM'],
+            ['id' => 501, 'plate' => 'ABC-1234', 'driver' => 'Rafael Reyes (Registered Driver)', 'violation' => 'Unauthorized Parking Zone', 'reported_by' => 'Guard Pedro Penduko', 'time' => 'Nov 30, 2026 • 08:50 AM'],
         ];
 
         $temporaryVisitors = [
@@ -214,7 +209,7 @@ class AdminDashboard extends Component
             '3. Driver Standing & Suspension Log',
             '4. Daily Gate Entry & Exit Audit',
             '5. Stakeholder Distribution Report',
-            '6. Co-Driver & Shared Vehicle Matrix',
+            '6. Registered Driver and Vehicle Report',
             '7. Temporary Visitor Pass Log',
             '8. Violation Enforcement & Appeals Report',
             '9. Semestral Renewal Compliance Report',
@@ -222,12 +217,12 @@ class AdminDashboard extends Component
         ];
 
         $reportRecords = [
-            ['id' => 'VH-0841', 'plate' => 'NBC 4821', 'owner' => 'Maria Clara Santos (Student)', 'type' => '4-Wheeler (Sedan)', 'vehicle_fsm' => 'Active', 'driver_standing' => 'Active', 'qr' => 'TSEK-VH-2026-0841'],
-            ['id' => 'VH-0842', 'plate' => '412 QWE', 'owner' => 'Maria Clara Santos (Student)', 'type' => '2-Wheeler (Motorcycle)', 'vehicle_fsm' => 'Active', 'driver_standing' => 'Active', 'qr' => 'TSEK-VH-2026-0842'],
-            ['id' => 'VH-0319', 'plate' => 'XYZ 9087', 'owner' => 'Prof. Jose Rizalino (Faculty)', 'type' => '4-Wheeler (Sedan)', 'vehicle_fsm' => 'Active', 'driver_standing' => 'Active', 'qr' => 'TSEK-VH-2026-0319'],
-            ['id' => 'VH-0512', 'plate' => 'ABC 1234', 'owner' => 'Rafael Reyes / Angela Reyes', 'type' => '4-Wheeler (Sedan)', 'vehicle_fsm' => 'Active', 'driver_standing' => 'Co-Driver Suspended', 'qr' => 'TSEK-VH-2026-0512'],
-            ['id' => 'VH-0774', 'plate' => 'MNO 5521', 'owner' => 'Carlo Antonio Mendoza (Student)', 'type' => '2-Wheeler (Motorcycle)', 'vehicle_fsm' => 'Inactive', 'driver_standing' => 'Inactive', 'qr' => 'TSEK-VH-2026-0774'],
-            ['id' => 'VH-1691', 'plate' => 'NGA 8820', 'owner' => 'Gabriela Silang-Cruz (Student)', 'type' => '4-Wheeler (Sedan)', 'vehicle_fsm' => 'Pending', 'driver_standing' => 'Pending', 'qr' => 'TSEK-VH-2026-1691'],
+            ['id' => 'VH-0841', 'plate' => 'NBC 4821', 'driver' => 'Maria Clara Santos (Student)', 'type' => '4-Wheeler (Sedan)', 'vehicle_status' => 'Active', 'driver_status' => 'Active', 'qr' => 'TSEK-VH-2026-0841'],
+            ['id' => 'VH-0842', 'plate' => '412 QWE', 'driver' => 'Maria Clara Santos (Student)', 'type' => '2-Wheeler (Motorcycle)', 'vehicle_status' => 'Active', 'driver_status' => 'Active', 'qr' => 'TSEK-VH-2026-0842'],
+            ['id' => 'VH-0319', 'plate' => 'XYZ 9087', 'driver' => 'Prof. Jose Rizalino (Faculty)', 'type' => '4-Wheeler (Sedan)', 'vehicle_status' => 'Active', 'driver_status' => 'Active', 'qr' => 'TSEK-VH-2026-0319'],
+            ['id' => 'VH-0512', 'plate' => 'ABC 1234', 'driver' => 'Rafael Reyes (Student)', 'type' => '4-Wheeler (Sedan)', 'vehicle_status' => 'Active', 'driver_status' => 'Suspended', 'qr' => 'TSEK-VH-2026-0512'],
+            ['id' => 'VH-0774', 'plate' => 'MNO 5521', 'driver' => 'Carlo Antonio Mendoza (Student)', 'type' => '2-Wheeler (Motorcycle)', 'vehicle_status' => 'Inactive', 'driver_status' => 'Inactive', 'qr' => 'TSEK-VH-2026-0774'],
+            ['id' => 'VH-1691', 'plate' => 'NGA 8820', 'driver' => 'Gabriela Silang-Cruz (Student)', 'type' => '4-Wheeler (Sedan)', 'vehicle_status' => 'Pending', 'driver_status' => 'Pending', 'qr' => 'TSEK-VH-2026-1691'],
         ];
 
         return view('livewire.admin-dashboard', compact(
@@ -238,7 +233,7 @@ class AdminDashboard extends Component
             'recentGateLogs',
             'recentAlerts',
             'pendingRegistrations',
-            'vehiclesWithDrivers',
+            'vehicleRecords',
             'pendingViolations',
             'temporaryVisitors',
             'reportTemplates',

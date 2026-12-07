@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Enums\AccountStatus;
-use App\Enums\DriverFSMStatus;
+use App\Enums\DriverStatus;
 use App\Enums\RegistrationStatus;
 use App\Enums\UserRole;
-use App\Enums\VehicleFSMStatus;
+use App\Enums\VehicleStatus;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Http\RedirectResponse;
@@ -71,7 +71,7 @@ public function store(Request $request): RedirectResponse
                 'affiliation' => $data['affiliation'],
                 'id_number' => $data['student_number'] ?? null,
                 'account_status' => AccountStatus::Pending,
-                'driver_fsm_status' => DriverFSMStatus::Inactive,
+                'driver_status' => DriverStatus::Inactive,
             ]);
 
             $vehicle = Vehicle::create([
@@ -80,15 +80,11 @@ public function store(Request $request): RedirectResponse
                 'make' => $data['vehicle_make'],
                 'model' => $data['vehicle_model'],
                 'color' => $data['vehicle_color'],
-                'registered_by_user_id' => $user->id,
+                'driver_user_id' => $user->id,
                 'registration_status' => RegistrationStatus::Pending,
-                'fsm_status' => VehicleFSMStatus::Inactive,
-            ]);
-
-            $vehicle->drivers()->attach($user->id, [
-                'driver_role' => 'Owner',
-                'association_status' => 'pending',
-                'is_active' => false,
+                'status' => VehicleStatus::Inactive,
+                'driver_authorization_status' => 'pending',
+                'driver_authorization_active' => false,
             ]);
 
             $uploads = [

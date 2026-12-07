@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum VehicleFSMStatus: string
+enum VehicleStatus: string
 {
     case Active = 'active';
     case Inactive = 'inactive';

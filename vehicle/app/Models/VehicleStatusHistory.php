@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\VehicleFSMStatus;
+use App\Enums\VehicleStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -22,8 +22,8 @@ class VehicleStatusHistory extends Model
     protected function casts(): array
     {
         return [
-            'previous_status' => VehicleFSMStatus::class,
-            'new_status' => VehicleFSMStatus::class,
+            'previous_status' => VehicleStatus::class,
+            'new_status' => VehicleStatus::class,
             'created_at' => 'datetime',
         ];
     }

@@ -4,13 +4,12 @@ namespace Database\Seeders;
 
 use App\Enums\AccountStatus;
 use App\Enums\Affiliation;
-use App\Enums\DriverFSMStatus;
+use App\Enums\DriverStatus;
 use App\Enums\RegistrationStatus;
 use App\Enums\UserRole;
-use App\Enums\VehicleFSMStatus;
+use App\Enums\VehicleStatus;
 use App\Models\User;
 use App\Models\Vehicle;
-use App\Models\VehicleDriver;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -35,7 +34,7 @@ class DatabaseSeeder extends Seeder
                 'password' => $password,
                 'role' => UserRole::Administrator,
                 'account_status' => AccountStatus::Active,
-                'driver_fsm_status' => DriverFSMStatus::Inactive,
+                'driver_status' => DriverStatus::Inactive,
                 'address' => 'University Administration Building',
                 'email_verified_at' => now(),
             ],
@@ -50,7 +49,7 @@ class DatabaseSeeder extends Seeder
                 'password' => $password,
                 'role' => UserRole::SecurityOfficer,
                 'account_status' => AccountStatus::Active,
-                'driver_fsm_status' => DriverFSMStatus::Inactive,
+                'driver_status' => DriverStatus::Inactive,
                 'address' => 'Main Gate Security Office',
                 'email_verified_at' => now(),
             ],
@@ -69,13 +68,13 @@ class DatabaseSeeder extends Seeder
                 'license_number' => 'N01-26-123456',
                 'photo_path' => 'seed/driver-photos/john-smith.jpg',
                 'account_status' => AccountStatus::Active,
-                'driver_fsm_status' => DriverFSMStatus::Active,
+                'driver_status' => DriverStatus::Active,
                 'address' => 'Student Residence Hall A',
                 'email_verified_at' => now(),
             ],
         );
 
-        $studentTwo = User::updateOrCreate(
+        User::updateOrCreate(
             ['email' => 'student2@university.edu'],
             [
                 'name' => 'Hev Abi',
@@ -88,7 +87,7 @@ class DatabaseSeeder extends Seeder
                 'license_number' => 'N02-26-654321',
                 'photo_path' => 'seed/driver-photos/hev-abi.jpg',
                 'account_status' => AccountStatus::Active,
-                'driver_fsm_status' => DriverFSMStatus::Active,
+                'driver_status' => DriverStatus::Active,
                 'address' => 'Student Residence Hall B',
                 'email_verified_at' => now(),
             ],
@@ -103,9 +102,11 @@ class DatabaseSeeder extends Seeder
                 'color' => 'Silver',
                 // Opaque, vehicle-level identifier; it contains no plate or user data.
                 'qr_code_reference' => hash('sha256', 'vehicle-registration-seed-abc-1234'),
-                'fsm_status' => VehicleFSMStatus::Active,
+                'status' => VehicleStatus::Active,
                 'registration_status' => RegistrationStatus::Approved,
-                'registered_by_user_id' => $studentOne->id,
+                'driver_user_id' => $studentOne->id,
+                'driver_authorization_status' => 'active',
+                'driver_authorization_active' => true,
                 'or_number' => 'OR-2026-000123',
                 'cr_number' => 'CR-2026-000123',
                 'or_expiry_date' => Carbon::now()->addYear()->toDateString(),
@@ -115,26 +116,13 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
-        $associationData = [
-            'driver_role' => 'Authorized Driver',
-            'association_status' => 'active',
-            'is_active' => true,
-            'approved_by_user_id' => $administrator->id,
-            'start_date' => Carbon::now()->startOfDay()->toDateString(),
-            'end_date' => Carbon::now()->addMonths(6)->endOfDay()->toDateString(),
-        ];
+        // Set the authorization period for the vehicle's driver.
+        $vehicle->update([
+            'driver_authorized_from' => Carbon::now()->startOfDay()->toDateString(),
+            'driver_authorized_until' => Carbon::now()->addMonths(6)->toDateString(),
+        ]);
 
-        VehicleDriver::updateOrCreate(
-            ['vehicle_id' => $vehicle->id, 'user_id' => $studentOne->id],
-            $associationData,
-        );
-
-        VehicleDriver::updateOrCreate(
-            ['vehicle_id' => $vehicle->id, 'user_id' => $studentTwo->id],
-            $associationData,
-        );
-
-        $this->command?->info('Seeded 1 administrator, 1 security officer, 2 student drivers, and 1 shared approved vehicle.');
+        $this->command?->info('Seeded 1 administrator, 1 security officer, 2 student accounts, and 1 approved vehicle with its driver.');
         $this->command?->info("Vehicle QR reference: {$vehicle->qr_code_reference}");
     }
 }

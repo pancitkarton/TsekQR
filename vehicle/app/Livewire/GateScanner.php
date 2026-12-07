@@ -6,18 +6,17 @@ use App\Enums\AccessEventType;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\GateVerificationService;
-use Illuminate\Database\Eloquent\Collection;
 use Livewire\Component;
 
 class GateScanner extends Component
 {
     public string $qrToken = '';
 
-    public ?int $selectedDriverID = null;
+    public ?int $driverId = null;
 
-    public Collection $availableDrivers;
+    public ?string $driverName = null;
 
-    public bool $requiresDriverSelection = false;
+    public ?string $driverEmail = null;
 
     public ?string $scanResult = null;
 
@@ -29,13 +28,14 @@ class GateScanner extends Component
 
     public ?string $vehiclePlate = null;
 
-    public function mount(): void
-    {
-        $this->availableDrivers = new Collection;
-    }
-
     public function scanVehicle(): void
     {
+        $this->vehicleID = null;
+        $this->vehiclePlate = null;
+        $this->driverId = null;
+        $this->driverName = null;
+        $this->driverEmail = null;
+
         $this->qrToken = trim($this->qrToken);
 
         if (strlen($this->qrToken) >= 2) {
@@ -49,7 +49,7 @@ class GateScanner extends Component
         }
 
         $vehicle = Vehicle::query()
-            ->with('drivers')
+            ->with('driver')
             ->where('qr_code_reference', $this->qrToken)
             ->first();
 
@@ -59,19 +59,25 @@ class GateScanner extends Component
             return;
         }
 
+        if ($vehicle->driver === null) {
+            $this->setDenied('DENIED: This vehicle has no registered driver.');
+
+            return;
+        }
+
         $this->vehicleID = $vehicle->id;
         $this->vehiclePlate = $vehicle->plate_number;
-        $this->availableDrivers = $vehicle->drivers;
-        $this->selectedDriverID = null;
-        $this->requiresDriverSelection = true;
-        $this->scanResult = 'ACTION REQUIRED: Select the driver behind the wheel.';
+        $this->driverId = $vehicle->driver->id;
+        $this->driverName = $vehicle->driver->name;
+        $this->driverEmail = $vehicle->driver->email;
+        $this->scanResult = 'ACTION REQUIRED: Visually confirm the driver, then choose entry or exit.';
         $this->statusColor = 'amber';
     }
 
     public function processScan(GateVerificationService $gateVerificationService): void
     {
-        if ($this->selectedDriverID === null) {
-            $this->scanResult = 'ACTION REQUIRED: Select an authorized driver.';
+        if ($this->driverId === null) {
+            $this->scanResult = 'ACTION REQUIRED: Scan a vehicle first.';
             $this->statusColor = 'amber';
 
             return;
@@ -80,7 +86,7 @@ class GateScanner extends Component
         try {
             $log = $gateVerificationService->verify(
                 $this->qrToken,
-                User::findOrFail($this->selectedDriverID),
+                User::findOrFail($this->driverId),
                 auth()->user(),
                 'Main Gate',
                 AccessEventType::from($this->eventType),
@@ -102,9 +108,9 @@ class GateScanner extends Component
     public function resetScannerState(): void
     {
         $this->qrToken = '';
-        $this->selectedDriverID = null;
-        $this->availableDrivers = new Collection;
-        $this->requiresDriverSelection = false;
+        $this->driverId = null;
+        $this->driverName = null;
+        $this->driverEmail = null;
         $this->vehicleID = null;
         $this->vehiclePlate = null;
     }
@@ -118,7 +124,10 @@ class GateScanner extends Component
     {
         $this->scanResult = $message;
         $this->statusColor = 'red';
-        $this->availableDrivers = new Collection;
-        $this->requiresDriverSelection = false;
+        $this->vehicleID = null;
+        $this->vehiclePlate = null;
+        $this->driverId = null;
+        $this->driverName = null;
+        $this->driverEmail = null;
     }
 }

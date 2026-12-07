@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\Enums\AccessEventType;
-use App\Enums\DriverFSMStatus;
-use App\Enums\VehicleFSMStatus;
+use App\Enums\DriverStatus;
+use App\Enums\VehicleStatus;
 use App\Enums\VerificationOutcome;
 use App\Models\AccessLog;
 use App\Models\User;
@@ -55,19 +55,15 @@ class GateVerificationService
 
     protected function denialReason(Vehicle $vehicle, User $driver): ?string
     {
-        if ($vehicle->fsm_status !== VehicleFSMStatus::Active) {
+        if ($vehicle->status !== VehicleStatus::Active) {
             return 'Vehicle is inactive.';
         }
 
-        $association = $vehicle->vehicleDrivers()
-            ->where('user_id', $driver->getKey())
-            ->first();
-
-        if ($association === null || ! $association->isValidAssociation()) {
+        if (! $vehicle->hasValidDriverAuthorization($driver)) {
             return 'Driver is not authorized for this vehicle.';
         }
 
-        if ($driver->driver_fsm_status !== DriverFSMStatus::Active) {
+        if ($driver->driver_status !== DriverStatus::Active) {
             return 'Driver is not active.';
         }
 
