@@ -24,7 +24,7 @@
              class="fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-xs lg:hidden"
              style="display: none;"></div>
 
-        <!-- Sidebar Navigation (Matches Security Dashboard Aesthetic) -->
+        <!-- Sidebar Navigation -->
         <aside :class="[
                    mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full',
                    desktopSidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
@@ -113,7 +113,7 @@
                                     </svg>
                                     <span x-show="!desktopSidebarCollapsed" class="truncate">Registration Approvals</span>
                                 </span>
-                                <span x-show="!desktopSidebarCollapsed" class="rounded-sm bg-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-200">5</span>
+                                <span x-show="!desktopSidebarCollapsed" class="rounded-sm bg-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-200">2</span>
                             </button>
                         </li>
                         <li>
@@ -124,7 +124,7 @@
                                 <svg class="h-4 w-4 shrink-0" :class="activeSection === 'vehicles' ? 'text-white' : 'text-slate-400'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
                                 </svg>
-                                <span x-show="!desktopSidebarCollapsed" class="truncate">Vehicles &amp; Co-Drivers</span>
+                                <span x-show="!desktopSidebarCollapsed" class="truncate">Registered Vehicles</span>
                             </button>
                         </li>
                         <li>
@@ -138,7 +138,7 @@
                                     </svg>
                                     <span x-show="!desktopSidebarCollapsed" class="truncate">Violations &amp; Suspensions</span>
                                 </span>
-                                <span x-show="!desktopSidebarCollapsed" class="rounded-sm bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">3</span>
+                                <span x-show="!desktopSidebarCollapsed" class="rounded-sm bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">2</span>
                             </button>
                         </li>
                     </ul>
@@ -152,13 +152,13 @@
                     <ul class="mt-2 space-y-0.5">
                         <li>
                             <button type="button"
-                                    @click="$dispatch('switch-tab', { tab: 'fsm' }); activeSection = 'fsm'; mobileSidebarOpen = false"
-                                    :class="activeSection === 'fsm' ? 'bg-slate-800/90 text-white font-semibold border-l-3 border-[#800000]' : 'text-slate-300 hover:bg-slate-800/50 hover:text-white border-l-3 border-transparent'"
+                                    @click="$dispatch('switch-tab', { tab: 'status' }); activeSection = 'status'; mobileSidebarOpen = false"
+                                    :class="activeSection === 'status' ? 'bg-slate-800/90 text-white font-semibold border-l-3 border-[#800000]' : 'text-slate-300 hover:bg-slate-800/50 hover:text-white border-l-3 border-transparent'"
                                     class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition">
-                                <svg class="h-4 w-4 shrink-0" :class="activeSection === 'fsm' ? 'text-white' : 'text-slate-400'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <svg class="h-4 w-4 shrink-0" :class="activeSection === 'status' ? 'text-white' : 'text-slate-400'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
                                 </svg>
-                                <span x-show="!desktopSidebarCollapsed" class="truncate">FSM Status Control</span>
+                                <span x-show="!desktopSidebarCollapsed" class="truncate">Rule-Based Status</span>
                             </button>
                         </li>
                         <li>
@@ -198,7 +198,7 @@
                 </div>
             </nav>
 
-            <!-- Bottom Profile & Logout Footer (Matches Security Dashboard Bottom-Left) -->
+            <!-- Bottom Profile & Logout Footer -->
             <div class="border-t border-slate-800/80 p-4">
                 <div class="flex items-center gap-3">
                     <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-slate-800 text-xs font-bold text-white">
@@ -221,9 +221,8 @@
 
         <!-- Right Workspace Column -->
         <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <!-- Top Navigation Bar (Clean White Bar with Maroon Primary CTA) -->
+            <!-- Top Navigation Bar -->
             <header class="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
-                <!-- Left Cluster: Sidebar Toggle + Dashboard Title & Sub-row -->
                 <div class="flex min-w-0 items-center gap-3">
                     <button type="button"
                             @click="mobileSidebarOpen = !mobileSidebarOpen"
@@ -254,7 +253,7 @@
                     </div>
                 </div>
 
-                <!-- Right Cluster: Bordered Notification Bell + Primary Maroon Action Button -->
+                <!-- Right Cluster -->
                 <div class="flex shrink-0 items-center gap-2.5">
                     <div class="relative" @click.outside="notifOpen = false">
                         <button type="button"
@@ -267,7 +266,6 @@
                             <span class="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-xs bg-amber-400 text-[10px] font-bold text-slate-950">3</span>
                         </button>
 
-                        <!-- Notification Popover -->
                         <div x-show="notifOpen"
                              x-transition
                              class="absolute right-0 mt-2 w-80 rounded-lg border border-slate-200 bg-white p-3 shadow-lg"
@@ -278,28 +276,28 @@
                             </div>
                             <ul class="mt-2 divide-y divide-slate-100 text-xs">
                                 <li class="py-2">
-                                    <p class="font-semibold text-slate-800">5 Pending Vehicle Registrations</p>
+                                    <p class="font-semibold text-slate-800">Pending Vehicle Registrations</p>
                                     <p class="text-slate-500">Awaiting OR/CR and LTO restriction verification.</p>
                                 </li>
                                 <li class="py-2">
-                                    <p class="font-semibold text-slate-800">3 Violation Reports Submitted</p>
-                                    <p class="text-slate-500">Flagged by gate security for driver suspension review.</p>
+                                    <p class="font-semibold text-slate-800">Violation Reports Submitted</p>
+                                    <p class="text-slate-500">Flagged by gate security for user account suspension review.</p>
                                 </li>
                                 <li class="py-2">
-                                    <p class="font-semibold text-slate-800">2 Temporary Visitor Logs Edited</p>
-                                    <p class="text-slate-500">Gate officer updated visitor plate details (logged in audit trail).</p>
+                                    <p class="font-semibold text-slate-800">Temporary Visitor Logs</p>
+                                    <p class="text-slate-500">Gate officer logged visitor plate entries.</p>
                                 </li>
                             </ul>
                         </div>
                     </div>
 
                     <button type="button"
-                            @click="$dispatch('switch-tab', { tab: 'fsm' }); activeSection = 'fsm'"
+                            @click="$dispatch('switch-tab', { tab: 'status' }); activeSection = 'status'"
                             class="inline-flex items-center gap-2 rounded-md bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#660000]">
                         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
                         </svg>
-                        <span>FSM Transition</span>
+                        <span>Status Control</span>
                     </button>
                 </div>
             </header>
