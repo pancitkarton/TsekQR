@@ -320,6 +320,10 @@ class AdminDashboard extends Component
             'series' => $series,
             'next_prediction' => $nextPrediction,
             'alpha' => $alpha,
+            'chart_max' => max(array_map(
+                fn (array $point): float => max($point['actual'], $point['forecast']),
+                $series,
+            )),
             'advisory' => $advisory,
         ];
     }
