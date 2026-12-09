@@ -22,6 +22,8 @@ Route::middleware('guest')->group(function () {
     ->name('signup.store');
 });
 
+Route::view('/security-dashboard', 'security-dashboard.index')->name('security.dashboard');
+
 Route::view('/dashboard', 'dashboard')
     ->middleware('auth')
     ->name('dashboard');
