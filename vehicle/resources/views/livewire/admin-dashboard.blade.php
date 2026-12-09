@@ -1,59 +1,96 @@
 <div class="space-y-6">
     @if (session()->has('message'))
-        <div class="rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+        <div class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-4 py-3 text-sm font-medium text-[#5b1725] shadow-2xs">
             {{ session('message') }}
         </div>
     @endif
 
+    <div>
+        <h1 class="text-2xl font-semibold tracking-tight text-[#35101a]">
+            Welcome back, {{ auth()->user()?->first_name ?? 'Administrator' }}!
+        </h1>
+        <p class="mt-1 text-sm text-[#766a6d]">Here is your campus vehicle access overview for today.</p>
+    </div>
+
     {{-- 1. MAIN OVERVIEW --}}
     @if ($activeTab === 'overview')
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Vehicles</p>
-                <p class="mt-1 text-2xl font-bold text-emerald-700">{{ $kpis['active_vehicles'] }}</p>
+            <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm transition hover:border-[#d9b451]/70">
+                <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#766a6d]">Active Vehicles</p>
+                <p class="mt-2 text-3xl font-semibold tracking-tight text-emerald-700">{{ $kpis['active_vehicles'] }}</p>
             </div>
-            <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Pending Approvals</p>
-                <p class="mt-1 text-2xl font-bold text-amber-600">{{ $kpis['pending_approvals'] }}</p>
+            <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm transition hover:border-[#d9b451]/70">
+                <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#766a6d]">Pending Approvals</p>
+                <p class="mt-2 text-3xl font-semibold tracking-tight text-[#8b6b22]">{{ $kpis['pending_approvals'] }}</p>
             </div>
-            <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Suspended User Accounts</p>
-                <p class="mt-1 text-2xl font-bold text-rose-700">{{ $kpis['suspended_users'] }}</p>
+            <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm transition hover:border-[#d9b451]/70">
+                <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#766a6d]">Suspended User Accounts</p>
+                <p class="mt-2 text-3xl font-semibold tracking-tight text-[#800000]">{{ $kpis['suspended_users'] }}</p>
             </div>
-            <div class="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Next Month Forecast (&alpha;={{ $forecastData['alpha'] }})</p>
-                <p class="mt-1 text-2xl font-bold text-[#800000]">{{ $forecastData['next_prediction'] }} <span class="text-xs font-normal text-slate-500">vehicles</span></p>
+            <div class="rounded-2xl border border-[#d9b451]/60 bg-gradient-to-br from-white to-[#fff9e8] p-5 shadow-sm">
+                <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#8b6b22]">Next Month Forecast (&alpha;={{ $forecastData['alpha'] }})</p>
+                <p class="mt-2 text-3xl font-semibold tracking-tight text-[#5b1725]">{{ $forecastData['next_prediction'] }} <span class="text-xs font-medium text-[#766a6d]">vehicles</span></p>
             </div>
         </div>
 
         {{-- Single Exponential Smoothing Forecast Card --}}
-        <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <h2 class="text-sm font-bold text-slate-900">Campus Vehicle Volume Forecast (Single Exponential Smoothing)</h2>
-                <span class="rounded-sm bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+        <div class="space-y-4 rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-sm">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Predictive Analytics</p>
+                        <span class="rounded-md bg-[#f4df9c] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#5b1725]">Sample data</span>
+                    </div>
+                    <h2 class="mt-1 text-lg font-semibold tracking-tight text-[#35101a]">Campus Vehicle Volume Forecast (Single Exponential Smoothing)</h2>
+                    <p class="mt-1 text-xs text-[#766a6d]">Example: use previous vehicle-entry volumes to estimate the next month’s traffic.</p>
+                </div>
+                <span class="inline-flex items-center rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-3 py-1.5 text-xs font-semibold text-[#5b1725]">
                     Projected Next Month: {{ $forecastData['next_prediction'] }} entries
                 </span>
             </div>
 
-            <p class="rounded border-l-4 border-[#800000] bg-slate-50 px-3 py-2 text-xs text-slate-700">
-                <strong>Operational Advisory:</strong> {{ $forecastData['advisory'] }}
-            </p>
+            <div class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-4 py-3 text-xs leading-5 text-[#5b1725]">
+                <strong class="font-semibold">Operational Advisory:</strong> {{ $forecastData['advisory'] }}
+            </div>
 
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
-                    <thead class="bg-slate-50 font-semibold uppercase text-slate-600">
+            <div class="rounded-xl border border-[#eee7da] bg-[#fbf8f1] p-4">
+                <div class="mb-4 flex items-center justify-between text-xs">
+                    <span class="font-semibold text-[#35101a]">Monthly vehicle-entry volume</span>
+                    <span class="text-[#766a6d]">Next estimate: <strong class="text-[#800000]">{{ $forecastData['next_prediction'] }}</strong></span>
+                </div>
+                <div class="flex h-40 items-end gap-3 sm:gap-5">
+                    @foreach ($forecastData['series'] as $point)
+                        <div class="flex min-w-0 flex-1 flex-col items-center gap-2">
+                            <span class="text-[10px] font-semibold text-[#5b1725]">{{ $point['actual'] }}</span>
+                            <div class="flex h-28 w-full items-end justify-center gap-1">
+                                <div class="w-1/2 rounded-t-md bg-[#800000]" style="height: {{ max(8, ($point['actual'] / $forecastData['chart_max']) * 100) }}%" title="Actual: {{ $point['actual'] }}"></div>
+                                <div class="w-1/2 rounded-t-md bg-[#d9b451]" style="height: {{ max(8, ($point['forecast'] / $forecastData['chart_max']) * 100) }}%" title="Forecast: {{ $point['forecast'] }}"></div>
+                            </div>
+                            <span class="truncate text-[10px] text-[#766a6d]">{{ str_replace(' (Baseline)', '', $point['month']) }}</span>
+                        </div>
+                    @endforeach
+                </div>
+                <div class="mt-3 flex justify-center gap-4 text-[10px] text-[#766a6d]">
+                    <span><i class="mr-1 inline-block h-2 w-2 rounded-sm bg-[#800000]"></i>Actual</span>
+                    <span><i class="mr-1 inline-block h-2 w-2 rounded-sm bg-[#d9b451]"></i>Smoothed forecast</span>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-[#eee7da]">
+                <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
+                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]">
                         <tr>
-                            <th class="px-3 py-2">Period</th>
-                            <th class="px-3 py-2">Baseline Entries (Y<sub>t</sub>)</th>
-                            <th class="px-3 py-2">Smoothed Forecast (F<sub>t</sub>)</th>
+                            <th class="px-4 py-3">Period</th>
+                            <th class="px-4 py-3">Baseline Entries (Y<sub>t</sub>)</th>
+                            <th class="px-4 py-3">Smoothed Forecast (F<sub>t</sub>)</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-[#eee7da] bg-white">
                         @foreach ($forecastData['series'] as $point)
-                            <tr>
-                                <td class="px-3 py-2 font-medium text-slate-800">{{ $point['month'] }}</td>
-                                <td class="px-3 py-2">{{ $point['actual'] }}</td>
-                                <td class="px-3 py-2">{{ $point['forecast'] }}</td>
+                            <tr class="transition hover:bg-[#fbf8f1]/70">
+                                <td class="px-4 py-3 font-medium text-[#35101a]">{{ $point['month'] }}</td>
+                                <td class="px-4 py-3 text-[#3d3033]">{{ $point['actual'] }}</td>
+                                <td class="px-4 py-3 font-medium text-[#5b1725]">{{ $point['forecast'] }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -64,30 +101,31 @@
 
     {{-- 2. GATE ENTRY/EXIT LOGS --}}
     @if ($activeTab === 'logs')
-        <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 class="text-sm font-bold text-slate-900">Gate Entry/Exit Logs</h2>
+        <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+            <div class="border-b border-[#eee7da] px-6 py-4">
+                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Monitoring</p>
+                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Gate Entry/Exit Logs</h2>
             </div>
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
-                    <thead class="bg-slate-50 font-semibold uppercase text-slate-600">
+                <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
+                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]">
                         <tr>
-                            <th class="px-4 py-3">Timestamp</th>
-                            <th class="px-4 py-3">Plate Number</th>
-                            <th class="px-4 py-3">Registered Owner</th>
-                            <th class="px-4 py-3">Role</th>
-                            <th class="px-4 py-3">Direction</th>
+                            <th class="px-5 py-3">Timestamp</th>
+                            <th class="px-5 py-3">Plate Number</th>
+                            <th class="px-5 py-3">Registered Owner</th>
+                            <th class="px-5 py-3">Role</th>
+                            <th class="px-5 py-3">Direction</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-[#eee7da]">
                         @foreach ($accessLogs as $log)
-                            <tr>
-                                <td class="px-4 py-3 text-slate-600">{{ $log['timestamp'] }}</td>
-                                <td class="px-4 py-3 font-bold text-slate-900">{{ $log['plate_number'] }}</td>
-                                <td class="px-4 py-3">{{ $log['owner_name'] }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ $log['role'] }}</td>
-                                <td class="px-4 py-3">
-                                    <span class="rounded-sm px-2 py-0.5 font-semibold {{ $log['direction'] === 'IN' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700' }}">
+                            <tr class="transition hover:bg-[#fbf8f1]/70">
+                                <td class="px-5 py-3.5 text-[#766a6d]">{{ $log['timestamp'] }}</td>
+                                <td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $log['plate_number'] }}</td>
+                                <td class="px-5 py-3.5 text-[#241a1d]">{{ $log['owner_name'] }}</td>
+                                <td class="px-5 py-3.5 text-[#766a6d]">{{ $log['role'] }}</td>
+                                <td class="px-5 py-3.5">
+                                    <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold {{ $log['direction'] === 'IN' ? 'border border-emerald-200 bg-emerald-50 text-emerald-800' : 'border border-[#e4daca] bg-[#fbf8f1] text-[#5a4d50]' }}">
                                         {{ $log['direction'] }}
                                     </span>
                                 </td>
@@ -101,30 +139,31 @@
 
     {{-- 3. TEMPORARY VISITORS --}}
     @if ($activeTab === 'visitors')
-        <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 class="text-sm font-bold text-slate-900">Temporary Visitor Gate Records</h2>
+        <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+            <div class="border-b border-[#eee7da] px-6 py-4">
+                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Monitoring</p>
+                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Temporary Visitor Gate Records</h2>
             </div>
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
-                    <thead class="bg-slate-50 font-semibold uppercase text-slate-600">
+                <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
+                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]">
                         <tr>
-                            <th class="px-4 py-3">Visitor Name</th>
-                            <th class="px-4 py-3">Plate Number</th>
-                            <th class="px-4 py-3">Purpose</th>
-                            <th class="px-4 py-3">Time In</th>
-                            <th class="px-4 py-3">Status</th>
+                            <th class="px-5 py-3">Visitor Name</th>
+                            <th class="px-5 py-3">Plate Number</th>
+                            <th class="px-5 py-3">Purpose</th>
+                            <th class="px-5 py-3">Time In</th>
+                            <th class="px-5 py-3">Status</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-[#eee7da]">
                         @foreach ($visitors as $visitor)
-                            <tr>
-                                <td class="px-4 py-3 font-semibold text-slate-900">{{ $visitor['visitor_name'] }}</td>
-                                <td class="px-4 py-3 font-mono">{{ $visitor['plate_number'] }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ $visitor['purpose'] }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ $visitor['time_in'] }}</td>
-                                <td class="px-4 py-3">
-                                    <span class="rounded-sm px-2 py-0.5 font-semibold {{ $visitor['status'] === 'Inside Campus' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700' }}">
+                            <tr class="transition hover:bg-[#fbf8f1]/70">
+                                <td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $visitor['visitor_name'] }}</td>
+                                <td class="px-5 py-3.5 font-mono text-[#3d3033]">{{ $visitor['plate_number'] }}</td>
+                                <td class="px-5 py-3.5 text-[#766a6d]">{{ $visitor['purpose'] }}</td>
+                                <td class="px-5 py-3.5 text-[#766a6d]">{{ $visitor['time_in'] }}</td>
+                                <td class="px-5 py-3.5">
+                                    <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold {{ $visitor['status'] === 'Inside Campus' ? 'border border-[#e7d7ad] bg-[#fff9e8] text-[#8b6b22]' : 'border border-[#e4daca] bg-[#fbf8f1] text-[#5a4d50]' }}">
                                         {{ $visitor['status'] }}
                                     </span>
                                 </td>
@@ -138,39 +177,40 @@
 
     {{-- 4. REGISTRATION APPROVALS --}}
     @if ($activeTab === 'approvals')
-        <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 class="text-sm font-bold text-slate-900">Pending Owner &amp; Vehicle Registration Approvals</h2>
+        <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+            <div class="border-b border-[#eee7da] px-6 py-4">
+                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Approvals</p>
+                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Pending Owner &amp; Vehicle Registration Approvals</h2>
             </div>
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
-                    <thead class="bg-slate-50 font-semibold uppercase text-slate-600">
+                <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
+                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]">
                         <tr>
-                            <th class="px-4 py-3">Applicant</th>
-                            <th class="px-4 py-3">Role</th>
-                            <th class="px-4 py-3">Plate Number</th>
-                            <th class="px-4 py-3">Vehicle Type</th>
-                            <th class="px-4 py-3 text-right">Verification</th>
+                            <th class="px-5 py-3">Applicant</th>
+                            <th class="px-5 py-3">Role</th>
+                            <th class="px-5 py-3">Plate Number</th>
+                            <th class="px-5 py-3">Vehicle Type</th>
+                            <th class="px-5 py-3 text-right">Verification</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-[#eee7da]">
                         @forelse ($pendingRecords as $record)
-                            <tr>
-                                <td class="px-4 py-3 font-semibold text-slate-900">{{ $record['owner_name'] }}</td>
-                                <td class="px-4 py-3">{{ $record['role'] }}</td>
-                                <td class="px-4 py-3 font-bold">{{ $record['plate_number'] }}</td>
-                                <td class="px-4 py-3">{{ $record['vehicle_type'] }}</td>
-                                <td class="px-4 py-3 text-right">
+                            <tr class="transition hover:bg-[#fbf8f1]/70">
+                                <td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $record['owner_name'] }}</td>
+                                <td class="px-5 py-3.5 text-[#766a6d]">{{ $record['role'] }}</td>
+                                <td class="px-5 py-3.5 font-semibold text-[#5b1725]">{{ $record['plate_number'] }}</td>
+                                <td class="px-5 py-3.5 text-[#3d3033]">{{ $record['vehicle_type'] }}</td>
+                                <td class="px-5 py-3.5 text-right">
                                     <button type="button"
                                             wire:click="openVerificationModal({{ $record['id'] }})"
-                                            class="rounded bg-[#800000] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#660000]">
+                                            class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
                                         Review Credentials
                                     </button>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-4 py-6 text-center text-slate-500">All registrations have been reviewed.</td>
+                                <td colspan="5" class="px-5 py-8 text-center text-[#766a6d]">All registrations have been reviewed.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -181,15 +221,18 @@
 
     {{-- 5. REGISTERED VEHICLES --}}
     @if ($activeTab === 'vehicles')
-        <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                <h2 class="text-sm font-bold text-slate-900">Registered Vehicles &amp; Owners</h2>
-                <div class="flex items-center gap-2">
+        <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+            <div class="flex flex-col gap-3 border-b border-[#eee7da] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Registry</p>
+                    <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Registered Vehicles &amp; Owners</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
                     <input type="text"
                            wire:model.live.debounce.300ms="search"
                            placeholder="Search plate or owner..."
-                           class="rounded-md border border-slate-300 px-3 py-1.5 text-xs focus:border-[#800000] focus:outline-none" />
-                    <select wire:model.live="statusFilter" class="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs">
+                           class="rounded-xl border border-[#e4daca] bg-white px-4 py-2.5 text-xs text-[#241a1d] outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15" />
+                    <select wire:model.live="statusFilter" class="rounded-xl border border-[#e4daca] bg-white px-3.5 py-2.5 text-xs text-[#3d3033] outline-none transition hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
                         <option value="ALL">All Statuses</option>
                         <option value="ACTIVE">ACTIVE</option>
                         <option value="INACTIVE">INACTIVE</option>
@@ -197,41 +240,41 @@
                 </div>
             </div>
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
-                    <thead class="bg-slate-50 font-semibold uppercase text-slate-600">
+                <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
+                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]">
                         <tr>
-                            <th class="px-4 py-3">Plate Number</th>
-                            <th class="px-4 py-3">Registered Owner</th>
-                            <th class="px-4 py-3">Vehicle Type</th>
-                            <th class="px-4 py-3">OR Expiry</th>
-                            <th class="px-4 py-3">User Account</th>
-                            <th class="px-4 py-3">Vehicle Status</th>
+                            <th class="px-5 py-3">Plate Number</th>
+                            <th class="px-5 py-3">Registered Owner</th>
+                            <th class="px-5 py-3">Vehicle Type</th>
+                            <th class="px-5 py-3">OR Expiry</th>
+                            <th class="px-5 py-3">User Account</th>
+                            <th class="px-5 py-3">Vehicle Status</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-[#eee7da]">
                         @forelse ($filteredRecords as $record)
-                            <tr>
-                                <td class="px-4 py-3 font-bold text-slate-900">{{ $record['plate_number'] }}</td>
-                                <td class="px-4 py-3">
-                                    <div class="font-semibold text-slate-800">{{ $record['owner_name'] }}</div>
-                                    <div class="text-[11px] text-slate-500">{{ $record['role'] }}</div>
+                            <tr class="transition hover:bg-[#fbf8f1]/70">
+                                <td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $record['plate_number'] }}</td>
+                                <td class="px-5 py-3.5">
+                                    <div class="font-semibold text-[#241a1d]">{{ $record['owner_name'] }}</div>
+                                    <div class="text-[11px] text-[#766a6d]">{{ $record['role'] }}</div>
                                 </td>
-                                <td class="px-4 py-3">{{ $record['vehicle_type'] }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ $record['or_expiry'] }}</td>
-                                <td class="px-4 py-3">
-                                    <span class="rounded-sm px-2 py-0.5 font-semibold {{ $record['account_status'] === 'Active' ? 'bg-emerald-100 text-emerald-800' : ($record['account_status'] === 'Suspended' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800') }}">
+                                <td class="px-5 py-3.5 text-[#3d3033]">{{ $record['vehicle_type'] }}</td>
+                                <td class="px-5 py-3.5 text-[#766a6d]">{{ $record['or_expiry'] }}</td>
+                                <td class="px-5 py-3.5">
+                                    <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold {{ $record['account_status'] === 'Active' ? 'border border-emerald-200 bg-emerald-50 text-emerald-800' : ($record['account_status'] === 'Suspended' ? 'border border-rose-200 bg-rose-50 text-[#800000]' : 'border border-[#e7d7ad] bg-[#fff9e8] text-[#8b6b22]') }}">
                                         {{ $record['account_status'] }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-3">
-                                    <span class="rounded-sm px-2 py-0.5 font-semibold {{ $record['vehicle_status'] === 'ACTIVE' ? 'bg-blue-100 text-blue-800' : 'bg-slate-200 text-slate-700' }}">
+                                <td class="px-5 py-3.5">
+                                    <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold {{ $record['vehicle_status'] === 'ACTIVE' ? 'border border-emerald-200 bg-emerald-50 text-emerald-800' : 'border border-[#e4daca] bg-[#fbf8f1] text-[#766a6d]' }}">
                                         {{ $record['vehicle_status'] }}
                                     </span>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-4 py-6 text-center text-slate-500">No matching records found.</td>
+                                <td colspan="6" class="px-5 py-8 text-center text-[#766a6d]">No matching records found.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -242,45 +285,46 @@
 
     {{-- 6. VIOLATIONS & USER-LEVEL SUSPENSIONS --}}
     @if ($activeTab === 'violations')
-        <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 class="text-sm font-bold text-slate-900">Violations &amp; User Account Suspensions</h2>
+        <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+            <div class="border-b border-[#eee7da] px-6 py-4">
+                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Enforcement</p>
+                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Violations &amp; User Account Suspensions</h2>
             </div>
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
-                    <thead class="bg-slate-50 font-semibold uppercase text-slate-600">
+                <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
+                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]">
                         <tr>
-                            <th class="px-4 py-3">Plate Number</th>
-                            <th class="px-4 py-3">Offending Owner</th>
-                            <th class="px-4 py-3">Reported By</th>
-                            <th class="px-4 py-3">Violation</th>
-                            <th class="px-4 py-3">Account Enforcement</th>
-                            <th class="px-4 py-3 text-right">Action</th>
+                            <th class="px-5 py-3">Plate Number</th>
+                            <th class="px-5 py-3">Offending Owner</th>
+                            <th class="px-5 py-3">Reported By</th>
+                            <th class="px-5 py-3">Violation</th>
+                            <th class="px-5 py-3">Account Enforcement</th>
+                            <th class="px-5 py-3 text-right">Action</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-[#eee7da]">
                         @foreach ($violations as $violation)
-                            <tr>
-                                <td class="px-4 py-3 font-bold text-slate-900">{{ $violation['plate_number'] }}</td>
-                                <td class="px-4 py-3">{{ $violation['owner_name'] }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ $violation['reported_by'] }}</td>
-                                <td class="px-4 py-3 text-slate-700">{{ $violation['description'] }}</td>
-                                <td class="px-4 py-3">
-                                    <span class="rounded-sm px-2 py-0.5 font-semibold {{ $violation['status'] === 'Suspended' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800' }}">
+                            <tr class="transition hover:bg-[#fbf8f1]/70">
+                                <td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $violation['plate_number'] }}</td>
+                                <td class="px-5 py-3.5 text-[#241a1d]">{{ $violation['owner_name'] }}</td>
+                                <td class="px-5 py-3.5 text-[#766a6d]">{{ $violation['reported_by'] }}</td>
+                                <td class="px-5 py-3.5 text-[#3d3033]">{{ $violation['description'] }}</td>
+                                <td class="px-5 py-3.5">
+                                    <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold {{ $violation['status'] === 'Suspended' ? 'border border-rose-200 bg-rose-50 text-[#800000]' : 'border border-[#e7d7ad] bg-[#fff9e8] text-[#8b6b22]' }}">
                                         {{ $violation['status'] }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-3 text-right">
+                                <td class="px-5 py-3.5 text-right">
                                     @if ($violation['status'] !== 'Suspended')
                                         <button type="button"
                                                 wire:click="approveViolationAndSuspendUser({{ $violation['id'] }})"
-                                                class="rounded bg-rose-700 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-800">
+                                                class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
                                             Suspend User
                                         </button>
                                     @else
                                         <button type="button"
                                                 wire:click="liftUserSuspension({{ $violation['record_id'] }})"
-                                                class="rounded bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-200">
+                                                class="cursor-pointer rounded-xl border border-[#d9b451] bg-[#fff9e8] px-3.5 py-2 text-xs font-semibold text-[#5b1725] transition hover:bg-[#f3ead3]">
                                             Lift Suspension
                                         </button>
                                     @endif
@@ -293,49 +337,50 @@
         </div>
     @endif
 
-    {{-- 7. RULE-BASED STATUS CONTROL (BINARY VEHICLE STATUS) --}}
+    {{-- 7. VEHICLE STATUS OVERVIEW --}}
     @if ($activeTab === 'status')
-        <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 class="text-sm font-bold text-slate-900">Rule-Based Vehicle Status Control (Binary: ACTIVE / INACTIVE)</h2>
+        <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+            <div class="border-b border-[#eee7da] px-6 py-4">
+                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Vehicle Status</p>
+                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Vehicle Status Overview (Active / Inactive)</h2>
             </div>
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
-                    <thead class="bg-slate-50 font-semibold uppercase text-slate-600">
+                <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
+                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]">
                         <tr>
-                            <th class="px-4 py-3">Plate Number</th>
-                            <th class="px-4 py-3">Registered Owner</th>
-                            <th class="px-4 py-3">User Account Status</th>
-                            <th class="px-4 py-3">Vehicle Status</th>
-                            <th class="px-4 py-3 text-right">Rule-Based Override</th>
+                            <th class="px-5 py-3">Plate Number</th>
+                            <th class="px-5 py-3">Registered Owner</th>
+                            <th class="px-5 py-3">User Account Status</th>
+                            <th class="px-5 py-3">Vehicle Status</th>
+                            <th class="px-5 py-3 text-right">Status Update</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-[#eee7da]">
                         @foreach ($records as $record)
-                            <tr>
-                                <td class="px-4 py-3 font-bold text-slate-900">{{ $record['plate_number'] }}</td>
-                                <td class="px-4 py-3">{{ $record['owner_name'] }}</td>
-                                <td class="px-4 py-3">
-                                    <span class="rounded-sm px-2 py-0.5 font-semibold {{ $record['account_status'] === 'Active' ? 'bg-emerald-100 text-emerald-800' : ($record['account_status'] === 'Suspended' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800') }}">
+                            <tr class="transition hover:bg-[#fbf8f1]/70">
+                                <td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $record['plate_number'] }}</td>
+                                <td class="px-5 py-3.5 text-[#241a1d]">{{ $record['owner_name'] }}</td>
+                                <td class="px-5 py-3.5">
+                                    <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold {{ $record['account_status'] === 'Active' ? 'border border-emerald-200 bg-emerald-50 text-emerald-800' : ($record['account_status'] === 'Suspended' ? 'border border-rose-200 bg-rose-50 text-[#800000]' : 'border border-[#e7d7ad] bg-[#fff9e8] text-[#8b6b22]') }}">
                                         {{ $record['account_status'] }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-3">
-                                    <span class="rounded-sm px-2 py-0.5 font-semibold {{ $record['vehicle_status'] === 'ACTIVE' ? 'bg-blue-100 text-blue-800' : 'bg-slate-200 text-slate-700' }}">
+                                <td class="px-5 py-3.5">
+                                    <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold {{ $record['vehicle_status'] === 'ACTIVE' ? 'border border-emerald-200 bg-emerald-50 text-emerald-800' : 'border border-[#e4daca] bg-[#fbf8f1] text-[#766a6d]' }}">
                                         {{ $record['vehicle_status'] }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-3 text-right space-x-2">
+                                <td class="px-5 py-3.5 text-right">
                                     @if ($record['vehicle_status'] === 'ACTIVE')
                                         <button type="button"
                                                 wire:click="updateRuleBasedVehicleStatus({{ $record['id'] }}, 'INACTIVE')"
-                                                class="rounded bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-200">
+                                                class="cursor-pointer rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-3.5 py-2 text-xs font-semibold text-[#8b6b22] transition hover:bg-[#f3ead3]">
                                             Set INACTIVE
                                         </button>
                                     @else
                                         <button type="button"
                                                 wire:click="updateRuleBasedVehicleStatus({{ $record['id'] }}, 'ACTIVE')"
-                                                class="rounded bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-200">
+                                                class="cursor-pointer rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100">
                                             Set ACTIVE
                                         </button>
                                     @endif
@@ -350,30 +395,31 @@
 
     {{-- 8. REPORTS GENERATOR --}}
     @if ($activeTab === 'reports')
-        <div class="rounded-lg border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-            <div class="flex items-center justify-between">
+        <div class="space-y-5 rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-sm">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h2 class="text-sm font-bold text-slate-900">Administrative Reports Generator</h2>
-                    <p class="text-xs text-slate-500">Exports owner-vehicle registry, gate access logs, user suspensions, and Exponential Smoothing forecast.</p>
+                    <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Exports</p>
+                    <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Administrative Reports Generator</h2>
+                    <p class="mt-1 text-xs text-[#766a6d]">Exports owner-vehicle registry, gate access logs, user suspensions, and Exponential Smoothing forecast.</p>
                 </div>
                 <button type="button"
                         onclick="window.print()"
-                        class="rounded-md bg-[#800000] px-4 py-2 text-xs font-semibold text-white hover:bg-[#660000]">
+                        class="no-print cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
                     Print / Save PDF Report
                 </button>
             </div>
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
-                <div class="rounded border border-slate-200 p-3">
-                    <p class="font-semibold text-slate-800">Vehicle Registry</p>
-                    <p class="mt-1 text-slate-500">{{ count($records) }} total records ready for export.</p>
+            <div class="grid grid-cols-1 gap-4 text-xs sm:grid-cols-3">
+                <div class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1]/60 p-4">
+                    <p class="font-semibold text-[#35101a]">Vehicle Registry</p>
+                    <p class="mt-1 text-[#766a6d]">{{ count($records) }} total records ready for export.</p>
                 </div>
-                <div class="rounded border border-slate-200 p-3">
-                    <p class="font-semibold text-slate-800">Gate Entry/Exit Summary</p>
-                    <p class="mt-1 text-slate-500">{{ count($accessLogs) }} logged movements.</p>
+                <div class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1]/60 p-4">
+                    <p class="font-semibold text-[#35101a]">Gate Entry/Exit Summary</p>
+                    <p class="mt-1 text-[#766a6d]">{{ count($accessLogs) }} logged movements.</p>
                 </div>
-                <div class="rounded border border-slate-200 p-3">
-                    <p class="font-semibold text-slate-800">Projected Traffic Next Month</p>
-                    <p class="mt-1 text-slate-500">{{ $forecastData['next_prediction'] }} vehicles (&alpha;={{ $forecastData['alpha'] }}).</p>
+                <div class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] p-4">
+                    <p class="font-semibold text-[#5b1725]">Projected Traffic Next Month</p>
+                    <p class="mt-1 text-[#8b6b22]">{{ $forecastData['next_prediction'] }} vehicles (&alpha;={{ $forecastData['alpha'] }}).</p>
                 </div>
             </div>
         </div>
@@ -381,21 +427,24 @@
 
     {{-- 9. ACADEMIC CUTOFFS --}}
     @if ($activeTab === 'calendar')
-        <div class="max-w-xl rounded-lg border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-            <h2 class="text-sm font-bold text-slate-900">Academic Validity Cutoffs (AY 2026–2027)</h2>
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 text-xs">
+        <div class="max-w-xl space-y-5 rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-sm">
+            <div>
+                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Schedule Rules</p>
+                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Academic Validity Cutoffs (AY 2026–2027)</h2>
+            </div>
+            <div class="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
                 <div>
-                    <label class="block font-semibold text-slate-700">Student Semester Cutoff</label>
-                    <input type="date" wire:model="semesterCutoff" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" />
+                    <label class="mb-2 block text-sm font-medium text-[#3d3033]">Student Semester Cutoff</label>
+                    <input type="date" wire:model="semesterCutoff" class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm text-[#241a1d] outline-none transition hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15" />
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-700">Faculty / Staff School Year Cutoff</label>
-                    <input type="date" wire:model="schoolYearCutoff" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" />
+                    <label class="mb-2 block text-sm font-medium text-[#3d3033]">Faculty / Staff School Year Cutoff</label>
+                    <input type="date" wire:model="schoolYearCutoff" class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm text-[#241a1d] outline-none transition hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15" />
                 </div>
             </div>
             <button type="button"
                     wire:click="saveCutoffs"
-                    class="rounded-md bg-[#800000] px-4 py-2 text-xs font-semibold text-white hover:bg-[#660000]">
+                    class="cursor-pointer rounded-xl bg-[#800000] px-5 py-3 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
                 Save Academic Cutoffs
             </button>
         </div>
@@ -403,29 +452,30 @@
 
     {{-- 10. AUDIT TRAIL --}}
     @if ($activeTab === 'audit')
-        <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 class="text-sm font-bold text-slate-900">Immutable Administrative Audit Trail</h2>
+        <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+            <div class="border-b border-[#eee7da] px-6 py-4">
+                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Compliance</p>
+                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Immutable Administrative Audit Trail</h2>
             </div>
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
-                    <thead class="bg-slate-50 font-semibold uppercase text-slate-600">
+                <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
+                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]">
                         <tr>
-                            <th class="px-4 py-3">Timestamp</th>
-                            <th class="px-4 py-3">Admin</th>
-                            <th class="px-4 py-3">Action</th>
-                            <th class="px-4 py-3">Target</th>
-                            <th class="px-4 py-3">Transition</th>
+                            <th class="px-5 py-3">Timestamp</th>
+                            <th class="px-5 py-3">Admin</th>
+                            <th class="px-5 py-3">Action</th>
+                            <th class="px-5 py-3">Target</th>
+                            <th class="px-5 py-3">Transition</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-[#eee7da]">
                         @foreach ($auditLogs as $audit)
-                            <tr>
-                                <td class="px-4 py-3 text-slate-600">{{ $audit['timestamp'] }}</td>
-                                <td class="px-4 py-3">{{ $audit['admin'] }}</td>
-                                <td class="px-4 py-3 font-semibold">{{ $audit['action'] }}</td>
-                                <td class="px-4 py-3">{{ $audit['target'] }}</td>
-                                <td class="px-4 py-3 font-mono text-slate-600">{{ $audit['transition'] }}</td>
+                            <tr class="transition hover:bg-[#fbf8f1]/70">
+                                <td class="px-5 py-3.5 text-[#766a6d]">{{ $audit['timestamp'] }}</td>
+                                <td class="px-5 py-3.5 text-[#241a1d]">{{ $audit['admin'] }}</td>
+                                <td class="px-5 py-3.5 font-semibold text-[#5b1725]">{{ $audit['action'] }}</td>
+                                <td class="px-5 py-3.5 text-[#3d3033]">{{ $audit['target'] }}</td>
+                                <td class="px-5 py-3.5 font-mono text-[#766a6d]">{{ $audit['transition'] }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -436,33 +486,36 @@
 
     {{-- Manual Credential Verification Modal --}}
     @if ($this->reviewingRecord)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-            <div class="w-full max-w-lg rounded-lg border border-slate-200 bg-white p-6 shadow-xl space-y-4">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <h3 class="text-base font-bold text-slate-900">
-                        Verify Registration — {{ $this->reviewingRecord['plate_number'] }}
-                    </h3>
-                    <button type="button" wire:click="closeVerificationModal" class="text-slate-400 hover:text-slate-700">&times;</button>
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-[#241a1d]/60 p-4 backdrop-blur-xs">
+            <div class="w-full max-w-lg space-y-4 rounded-2xl border border-[#e8dfce] bg-white p-6 text-[#241a1d] shadow-2xl sm:p-8">
+                <div class="flex items-start justify-between border-b border-[#eee7da] pb-4">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-[.16em] text-[#800000]">Credential Review</p>
+                        <h3 class="mt-1 text-xl font-semibold tracking-tight text-[#35101a]">
+                            Verify Registration — {{ $this->reviewingRecord['plate_number'] }}
+                        </h3>
+                    </div>
+                    <button type="button" wire:click="closeVerificationModal" class="cursor-pointer rounded-lg p-1 text-lg leading-none text-[#766a6d] transition hover:bg-[#fbf8f1] hover:text-[#35101a]">&times;</button>
                 </div>
 
-                <div class="space-y-2 text-xs text-slate-700">
-                    <p><strong>Registered Owner:</strong> {{ $this->reviewingRecord['owner_name'] }} ({{ $this->reviewingRecord['role'] }})</p>
-                    <p><strong>Vehicle Type:</strong> {{ $this->reviewingRecord['vehicle_type'] }}</p>
-                    <p><strong>OR Expiration Date:</strong> {{ $this->reviewingRecord['or_expiry'] }}</p>
-                    <p class="rounded bg-slate-50 p-2.5 text-slate-600">
+                <div class="space-y-2.5 text-sm text-[#3d3033]">
+                    <p><strong class="font-semibold text-[#35101a]">Registered Owner:</strong> {{ $this->reviewingRecord['owner_name'] }} ({{ $this->reviewingRecord['role'] }})</p>
+                    <p><strong class="font-semibold text-[#35101a]">Vehicle Type:</strong> {{ $this->reviewingRecord['vehicle_type'] }}</p>
+                    <p><strong class="font-semibold text-[#35101a]">OR Expiration Date:</strong> {{ $this->reviewingRecord['or_expiry'] }}</p>
+                    <p class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] p-3.5 text-xs leading-5 text-[#5b1725]">
                         Confirm that the LTO Driver's License (front &amp; back) restriction code matches the vehicle type and that OR/CR and COR/Employee ID are valid.
                     </p>
                 </div>
 
-                <div class="flex justify-end gap-2 border-t border-slate-100 pt-3">
+                <div class="flex justify-end gap-3 border-t border-[#eee7da] pt-4">
                     <button type="button"
                             wire:click="closeVerificationModal"
-                            class="rounded-md border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                            class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:bg-[#fff9e8]">
                         Cancel
                     </button>
                     <button type="button"
                             wire:click="approveRegistration({{ $this->reviewingRecord['id'] }})"
-                            class="rounded-md bg-[#800000] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#660000]">
+                            class="cursor-pointer rounded-xl bg-[#800000] px-5 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
                         Approve &amp; Activate
                     </button>
                 </div>

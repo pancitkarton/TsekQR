@@ -30,7 +30,7 @@ class AdminDashboard extends Component
             [
                 'id' => 1,
                 'owner_name' => 'Juan Dela Cruz',
-                'email' => 'juan.delacruz@iskolarngbayan.pup.edu.ph',
+                'email' => 'juan.delacruz@edu.ph',
                 'role' => 'Student',
                 'plate_number' => 'ABC 1234',
                 'vehicle_type' => 'Motorcycle',
@@ -41,7 +41,7 @@ class AdminDashboard extends Component
             [
                 'id' => 2,
                 'owner_name' => 'Maria Santos',
-                'email' => 'msantos@pup.edu.ph',
+                'email' => 'msantos@edu.ph',
                 'role' => 'Faculty',
                 'plate_number' => 'XYZ 5678',
                 'vehicle_type' => 'Sedan',
@@ -52,7 +52,7 @@ class AdminDashboard extends Component
             [
                 'id' => 3,
                 'owner_name' => 'Carlos Reyes',
-                'email' => 'carlos.reyes@iskolarngbayan.pup.edu.ph',
+                'email' => 'carlos.reyes@edu.ph',
                 'role' => 'Student',
                 'plate_number' => 'DEF 9012',
                 'vehicle_type' => 'Motorcycle',
@@ -63,7 +63,7 @@ class AdminDashboard extends Component
             [
                 'id' => 4,
                 'owner_name' => 'Elena Gomez',
-                'email' => 'egomez@pup.edu.ph',
+                'email' => 'egomez@edu.ph',
                 'role' => 'Admin Staff',
                 'plate_number' => 'GHI 3456',
                 'vehicle_type' => 'SUV',
@@ -320,6 +320,10 @@ class AdminDashboard extends Component
             'series' => $series,
             'next_prediction' => $nextPrediction,
             'alpha' => $alpha,
+            'chart_max' => max(array_map(
+                fn (array $point): float => max($point['actual'], $point['forecast']),
+                $series,
+            )),
             'advisory' => $advisory,
         ];
     }
