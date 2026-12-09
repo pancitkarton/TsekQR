@@ -1,3 +1,8 @@
+@props(['dashboardType' => 'admin'])
+@php($isSecurityDashboard = $dashboardType === 'security')
+@php($isVehicleOwnerDashboard = $dashboardType === 'owner')
+@php($dashboardRole = $isSecurityDashboard ? 'Security Personnel' : ($isVehicleOwnerDashboard ? 'Vehicle Owner' : 'Administration'))
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,10 +12,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap" rel="stylesheet">
-    <title>{{ $title ?? 'TsekQR — Administrator Dashboard' }}</title>
+    <title>{{ $title ?? ($isSecurityDashboard ? 'TsekQR — Security Dashboard' : ($isVehicleOwnerDashboard ? 'TsekQR — Vehicle Owner Dashboard' : 'TsekQR — Administrator Dashboard')) }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     <style>
+        [x-cloak] { display: none !important; }
+
         :root {
             color-scheme: light;
             --maroon: #5b1725;
@@ -22,6 +29,41 @@
 
         .admin-sidebar-bg {
             background: linear-gradient(160deg, var(--maroon), var(--deep));
+        }
+
+        .dashboard-shell button:not(:disabled) {
+            transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+            transition-duration: 220ms;
+            transition-timing-function: cubic-bezier(.2, .75, .25, 1);
+        }
+
+        .dashboard-shell button:not(:disabled):active { transform: scale(.98); }
+
+        .dashboard-content { animation: dashboard-enter 320ms cubic-bezier(.2, .75, .25, 1) both; }
+
+        @keyframes dashboard-enter {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .dashboard-shell main .rounded-2xl.border.bg-white {
+            transition: transform 240ms cubic-bezier(.2, .75, .25, 1), box-shadow 240ms ease, border-color 240ms ease;
+        }
+
+        @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+            .dashboard-shell main .rounded-2xl.border.bg-white:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 12px 26px rgb(53 16 26 / 7%);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .dashboard-shell *, .dashboard-shell *::before, .dashboard-shell *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: .01ms !important;
+            }
         }
 
         .admin-sidebar-collapsed nav button {
@@ -42,19 +84,20 @@
         }
     </style>
 </head>
-<body class="bg-[#fbf8f1] text-[#241a1d] antialiased selection:bg-[#800000] selection:text-white"
+<body class="dashboard-shell bg-[#fbf8f1] text-[#241a1d] antialiased selection:bg-[#800000] selection:text-white"
       x-data="{
           mobileSidebarOpen: false,
           desktopSidebarCollapsed: false,
           notifOpen: false,
-          activeSection: 'overview'
+          activeSection: 'overview',
+          dashboardType: @js($dashboardType)
       }"
       x-on:section-changed.window="activeSection = $event.detail.section; mobileSidebarOpen = false">
 
     <div class="flex h-screen overflow-hidden">
         <!-- Mobile Backdrop -->
         <div x-show="mobileSidebarOpen"
-             x-transition.opacity
+             x-transition.opacity.duration.200ms
              @click="mobileSidebarOpen = false"
              class="fixed inset-0 z-30 bg-[#241a1d]/60 backdrop-blur-xs lg:hidden"
              style="display: none;"></div>
@@ -78,14 +121,19 @@
                 >
                     <div
                         class="flex shrink-0 items-center justify-center rounded-xl border border-[#d9b451]/40 bg-[#800000] text-xs font-extrabold tracking-wide text-[#f4df9c] shadow-sm"
+                        x-show="!desktopSidebarCollapsed"
+                        x-cloak
                         :class="desktopSidebarCollapsed ? 'h-8 w-8' : 'h-9 w-9'"
                     >
                         TQ
                     </div>
                     <div x-show="!desktopSidebarCollapsed" class="truncate">
                         <p class="text-sm font-bold leading-tight text-white">TsekQR</p>
-                        <p class="text-[10px] font-medium uppercase tracking-[.16em] text-[#f4df9c]/80">Administration</p>
+                        <p class="text-[10px] font-medium uppercase tracking-[.16em] text-[#f4df9c]/80">{{ $dashboardRole }}</p>
                     </div>
+                    <button type="button" x-show="desktopSidebarCollapsed" x-cloak @click="desktopSidebarCollapsed = false" class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#d9b451]/40 text-[#f3ead3] transition hover:bg-white/10 hover:text-white" aria-label="Expand sidebar">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+                    </button>
                 </div>
                 <button type="button" @click="mobileSidebarOpen = false" class="rounded-lg p-1.5 text-[#f3ead3]/80 hover:bg-white/10 hover:text-white lg:hidden" aria-label="Close menu">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -96,6 +144,41 @@
 
             <!-- Navigation Links -->
             <nav class="flex-1 space-y-6 overflow-y-auto py-5 text-[13px]">
+                @if ($isSecurityDashboard)
+                    <div>
+                        <p x-show="!desktopSidebarCollapsed" class="px-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#f4df9c]/70">Monitoring</p>
+                        <ul class="mt-2 space-y-0.5">
+                            @foreach ([['overview', 'Main Overview'], ['scan', 'Scan Vehicle QR'], ['activity', 'Entry/Exit Activity']] as [$section, $label])
+                                <li><button type="button" @click="activeSection = '{{ $section }}'; mobileSidebarOpen = false" :class="activeSection === '{{ $section }}' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition"><span class="flex h-4 w-4 shrink-0 items-center justify-center text-[#f4df9c]">@if ($section === 'overview')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2v-2z" /></svg>@elseif ($section === 'scan')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h2v2h-2zM19 15v5M15 19h2" /></svg>@else<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h10" /></svg>@endif</span><span x-show="!desktopSidebarCollapsed" class="truncate">{{ $label }}</span></button></li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    <div>
+                        <p x-show="!desktopSidebarCollapsed" class="px-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#f4df9c]/70">Account</p>
+                        <ul class="mt-2 space-y-0.5">
+                            @foreach ([['notifications', 'Notifications'], ['profile', 'My Profile']] as [$section, $label])
+                                <li><button type="button" @click="activeSection = '{{ $section }}'; mobileSidebarOpen = false" :class="activeSection === '{{ $section }}' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">@if ($section === 'notifications')<path stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />@else<path stroke-linecap="round" stroke-linejoin="round" d="M20 21a8 8 0 00-16 0M12 13a4 4 0 100-8 4 4 0 000 8z" />@endif</svg><span x-show="!desktopSidebarCollapsed" class="truncate">{{ $label }}</span></button></li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @elseif ($isVehicleOwnerDashboard)
+                    <div>
+                        <p x-show="!desktopSidebarCollapsed" class="px-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#f4df9c]/70">My Campus Access</p>
+                        <ul class="mt-2 space-y-0.5">
+                            @foreach ([['overview', 'Overview'], ['vehicle', 'My Vehicle & Documents'], ['history', 'Entry/Exit History'], ['status', 'Status & Notices']] as [$section, $label])
+                                <li><button type="button" @click="activeSection = '{{ $section }}'; mobileSidebarOpen = false" :class="activeSection === '{{ $section }}' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">@if ($section === 'overview')<path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2v-2z" />@elseif ($section === 'vehicle')<path stroke-linecap="round" stroke-linejoin="round" d="M3 13l1.5-4.5A2 2 0 016.4 7h11.2a2 2 0 011.9 1.5L21 13m-18 0v5h3v-2h12v2h3v-5M5 13h14M7 16h.01M17 16h.01" />@elseif ($section === 'history')<path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8m0-5v5h5m4-1v5l4 2" />@else<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 4h.01M10.3 3.86L2.8 17a2 2 0 001.74 3h14.92a2 2 0 001.74-3l-7.5-13.14a2 2 0 00-3.4 0z" />@endif</svg><span x-show="!desktopSidebarCollapsed" class="truncate">{{ $label }}</span></button></li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    <div>
+                        <p x-show="!desktopSidebarCollapsed" class="px-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#f4df9c]/70">Account</p>
+                        <ul class="mt-2 space-y-0.5">
+                            @foreach ([['notifications', 'Notifications'], ['profile', 'My Profile']] as [$section, $label])
+                                <li><button type="button" @click="activeSection = '{{ $section }}'; mobileSidebarOpen = false" :class="activeSection === '{{ $section }}' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">@if ($section === 'notifications')<path stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />@else<path stroke-linecap="round" stroke-linejoin="round" d="M20 21a8 8 0 00-16 0M12 13a4 4 0 100-8 4 4 0 000 8z" />@endif</svg><span x-show="!desktopSidebarCollapsed" class="truncate">{{ $label }}</span></button></li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @else
                 <!-- Group 1: Monitoring -->
                 <div>
                     <p x-show="!desktopSidebarCollapsed" class="px-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#f4df9c]/70">
@@ -241,6 +324,7 @@
                         </li>
                     </ul>
                 </div>
+                @endif
             </nav>
 
             <!-- Bottom Profile & Logout Footer -->
@@ -254,7 +338,7 @@
                     </div>
                     <div x-show="!desktopSidebarCollapsed" class="min-w-0 flex-1">
                         <p class="truncate text-xs font-semibold text-white">{{ auth()->user()->name ?? 'Juan Dela Cruz' }}</p>
-                        <p class="truncate text-[11px] text-[#f4df9c]/75">Administrator</p>
+                        <p class="truncate text-[11px] text-[#f4df9c]/75">{{ $dashboardRole === 'Administration' ? 'Administrator' : $dashboardRole }}</p>
                     </div>
                 </div>
                 @if (\Illuminate\Support\Facades\Route::has('logout'))
@@ -295,6 +379,8 @@
                     </button>
 
                     <button type="button"
+                            x-show="!desktopSidebarCollapsed"
+                            x-cloak
                             @click="desktopSidebarCollapsed = !desktopSidebarCollapsed"
                             class="hidden cursor-pointer rounded-xl border border-[#e4daca] bg-white p-2 text-[#5b1725] transition hover:border-[#c8b47a] hover:bg-[#fff9e8] lg:inline-flex"
                             aria-label="Toggle sidebar width">
@@ -305,11 +391,17 @@
 
                     <div class="min-w-0">
                         <h1 class="truncate text-base font-semibold tracking-tight text-[#35101a] sm:text-lg">
-                            Administrator Dashboard
+                            {{ $isSecurityDashboard ? 'Security Dashboard' : ($isVehicleOwnerDashboard ? 'Vehicle Owner Dashboard' : 'Administrator Dashboard') }}
                         </h1>
                         <div class="flex items-center gap-3 text-[11px] text-[#766a6d]">
                             <span>{{ now()->format('D, M j, Y • g:i A') }}</span>
-                            <span class="hidden text-[#8b6b22] sm:inline">• Term: AY 2026–2027 (1st Sem)</span>
+                            @if ($isSecurityDashboard)
+                                <span class="hidden text-[#8b6b22] sm:inline">• Security Personnel</span>
+                            @elseif ($isVehicleOwnerDashboard)
+                                <span class="hidden text-[#8b6b22] sm:inline">• Personal vehicle access</span>
+                            @else
+                                <span class="hidden text-[#8b6b22] sm:inline">• Term: AY 2026–2027 (1st Sem)</span>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -318,24 +410,35 @@
                 <div class="flex shrink-0 items-center gap-2.5">
                     <div class="relative" @click.outside="notifOpen = false">
                         <button type="button"
-                                @click="notifOpen = !notifOpen"
+                                @click="notifOpen = !notifOpen; if (dashboardType !== 'admin') activeSection = 'notifications'"
                                 class="relative cursor-pointer rounded-xl border border-[#e4daca] bg-white p-2.5 text-[#5b1725] transition hover:border-[#c8b47a] hover:bg-[#fff9e8] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/20"
                                 aria-label="Notifications">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                             </svg>
-                            <span class="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-md bg-[#d9b451] text-[10px] font-bold text-[#35101a]">3</span>
+                            <span class="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-md bg-[#d9b451] text-[10px] font-bold text-[#35101a]">{{ $isSecurityDashboard ? '2' : ($isVehicleOwnerDashboard ? '1' : '3') }}</span>
                         </button>
 
                         <div x-show="notifOpen"
-                             x-transition
+                             x-transition:enter="transition ease-out duration-200"
+                             x-transition:enter-start="translate-y-1 opacity-0"
+                             x-transition:enter-end="translate-y-0 opacity-100"
+                             x-transition:leave="transition ease-in duration-150"
+                             x-transition:leave-start="translate-y-0 opacity-100"
+                             x-transition:leave-end="translate-y-1 opacity-0"
                              class="absolute right-0 mt-2 w-80 rounded-2xl border border-[#e8dfce] bg-white p-4 shadow-2xl"
                              style="display: none;">
                             <div class="flex items-center justify-between border-b border-[#eee7da] pb-2.5">
-                                <span class="text-xs font-semibold tracking-[.12em] text-[#800000] uppercase">Governance Alerts</span>
-                                <span class="rounded-lg bg-[#f3ead3] px-2 py-0.5 text-[10px] font-bold text-[#5b1725]">3 Unread</span>
+                                <span class="text-xs font-semibold tracking-[.12em] text-[#800000] uppercase">{{ $isSecurityDashboard ? 'Shift Notifications' : ($isVehicleOwnerDashboard ? 'Account Notifications' : 'Governance Alerts') }}</span>
+                                <span class="rounded-lg bg-[#f3ead3] px-2 py-0.5 text-[10px] font-bold text-[#5b1725]">{{ $isSecurityDashboard ? '2 Unread' : ($isVehicleOwnerDashboard ? '1 Unread' : '3 Unread') }}</span>
                             </div>
                             <ul class="mt-2 divide-y divide-[#eee7da] text-xs">
+                                @if ($isSecurityDashboard)
+                                    <li class="py-2.5"><p class="font-semibold text-[#35101a]">Denied vehicle scan recorded</p><p class="mt-0.5 text-[#766a6d]">A recent denied scan may need follow-up.</p></li>
+                                    <li class="py-2.5"><p class="font-semibold text-[#35101a]">Shift reminder</p><p class="mt-0.5 text-[#766a6d]">Review the current shift activity before handover.</p></li>
+                                @elseif ($isVehicleOwnerDashboard)
+                                    <li class="py-2.5"><p class="font-semibold text-[#35101a]">Vehicle registration update</p><p class="mt-0.5 text-[#766a6d]">Review your latest vehicle and document status.</p></li>
+                                @else
                                 <li class="py-2.5">
                                     <p class="font-semibold text-[#35101a]">Pending Vehicle Registrations</p>
                                     <p class="mt-0.5 text-[#766a6d]">Awaiting OR/CR and LTO restriction verification.</p>
@@ -348,24 +451,25 @@
                                     <p class="font-semibold text-[#35101a]">Temporary Visitor Logs</p>
                                     <p class="mt-0.5 text-[#766a6d]">Gate officer logged visitor plate entries.</p>
                                 </li>
+                                @endif
                             </ul>
                         </div>
                     </div>
 
                     <button type="button"
-                            @click="$dispatch('switch-tab', { tab: 'status' }); activeSection = 'status'"
+                            @click="if (dashboardType === 'security') { activeSection = 'scan' } else if (dashboardType === 'owner') { activeSection = 'vehicle' } else { $dispatch('switch-tab', { tab: 'status' }); activeSection = 'status' }"
                             class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
                         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
                         </svg>
-                        <span>Status Overview</span>
+                        <span>{{ $isSecurityDashboard ? 'Scan Vehicle QR' : ($isVehicleOwnerDashboard ? 'My Vehicle' : 'Status Overview') }}</span>
                     </button>
                 </div>
             </header>
 
             <!-- Scrollable Main Workspace -->
             <main class="flex-1 overflow-y-auto p-4 sm:p-6">
-                <div class="mx-auto max-w-[1600px]">
+                <div class="dashboard-content mx-auto max-w-[1600px]">
                     {{ $slot }}
                 </div>
             </main>
