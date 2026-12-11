@@ -28,13 +28,34 @@ class GateScanner extends Component
 
     public ?string $vehiclePlate = null;
 
+    public ?string $vehicleType = null;
+
+    public ?string $vehicleMakeModel = null;
+
+    public ?string $vehicleColor = null;
+
+    public ?string $vehicleStatus = null;
+
+    public ?string $driverAffiliation = null;
+
+    public ?string $driverStatus = null;
+
+    public ?string $driverPhotoUrl = null;
+
     public function scanVehicle(): void
     {
         $this->vehicleID = null;
         $this->vehiclePlate = null;
+        $this->vehicleType = null;
+        $this->vehicleMakeModel = null;
+        $this->vehicleColor = null;
+        $this->vehicleStatus = null;
         $this->driverId = null;
         $this->driverName = null;
         $this->driverEmail = null;
+        $this->driverAffiliation = null;
+        $this->driverStatus = null;
+        $this->driverPhotoUrl = null;
 
         $this->qrToken = trim($this->qrToken);
 
@@ -49,7 +70,7 @@ class GateScanner extends Component
         }
 
         $vehicle = Vehicle::query()
-            ->with('driver')
+            ->with('driver.documents')
             ->where('qr_code_reference', $this->qrToken)
             ->first();
 
@@ -67,9 +88,19 @@ class GateScanner extends Component
 
         $this->vehicleID = $vehicle->id;
         $this->vehiclePlate = $vehicle->plate_number;
+        $this->vehicleType = $vehicle->vehicle_type;
+        $this->vehicleMakeModel = trim($vehicle->make.' '.$vehicle->model);
+        $this->vehicleColor = $vehicle->color;
+        $this->vehicleStatus = ucfirst($vehicle->status?->value ?? 'unknown');
         $this->driverId = $vehicle->driver->id;
         $this->driverName = $vehicle->driver->name;
         $this->driverEmail = $vehicle->driver->email;
+        $this->driverAffiliation = ucfirst($vehicle->driver->affiliation?->value ?? 'Not specified');
+        $this->driverStatus = ucfirst($vehicle->driver->driver_status?->value ?? 'unknown');
+        $driverPhoto = $vehicle->driver->documents->firstWhere('document_type', 'driver_photo');
+        $this->driverPhotoUrl = $driverPhoto
+            ? route('security.documents.view', $driverPhoto)
+            : null;
         $this->scanResult = 'ACTION REQUIRED: Visually confirm the driver, then choose entry or exit.';
         $this->statusColor = 'amber';
     }
@@ -113,6 +144,13 @@ class GateScanner extends Component
         $this->driverEmail = null;
         $this->vehicleID = null;
         $this->vehiclePlate = null;
+        $this->vehicleType = null;
+        $this->vehicleMakeModel = null;
+        $this->vehicleColor = null;
+        $this->vehicleStatus = null;
+        $this->driverAffiliation = null;
+        $this->driverStatus = null;
+        $this->driverPhotoUrl = null;
     }
 
     public function render()
@@ -126,8 +164,15 @@ class GateScanner extends Component
         $this->statusColor = 'red';
         $this->vehicleID = null;
         $this->vehiclePlate = null;
+        $this->vehicleType = null;
+        $this->vehicleMakeModel = null;
+        $this->vehicleColor = null;
+        $this->vehicleStatus = null;
         $this->driverId = null;
         $this->driverName = null;
         $this->driverEmail = null;
+        $this->driverAffiliation = null;
+        $this->driverStatus = null;
+        $this->driverPhotoUrl = null;
     }
 }

@@ -10,7 +10,10 @@ class AdminDocumentController extends Controller
 {
     public function view(Document $document): Response
     {
-        abort_unless(auth()->user()?->isAdmin(), 403);
+        abort_unless(
+            auth()->user()?->isAdmin() || auth()->user()?->isSecurityOfficer(),
+            403
+        );
 
         abort_unless(Storage::disk('local')->exists($document->file_path), 404);
 
