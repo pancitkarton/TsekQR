@@ -5,6 +5,7 @@ use App\Livewire\GateScanner;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\AccountActivationController;
+use App\Http\Controllers\AdminDocumentController;
 
 Route::redirect('/', '/login');
 
@@ -29,6 +30,10 @@ Route::middleware('guest')->group(function () {
 Route::view('/admin-dashboard', 'admin-dashboard.admin-dashboard')
     ->middleware('auth')
     ->name('admin.dashboard');
+
+Route::get('/admin/documents/{document}/view', [AdminDocumentController::class, 'view'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.documents.view');
 
 Route::view('/security-dashboard', 'security-dashboard.index')
     ->middleware('auth')

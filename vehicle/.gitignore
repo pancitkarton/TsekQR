@@ -8,6 +8,7 @@
 /storage/pail
 /vendor
 .env
+.env.keys
 .env.backup
 .env.production
 .phpactor.json

@@ -16,6 +16,7 @@ class AdminDashboard extends Component
     public string $search = '';
     public string $statusFilter = 'ALL';
     public ?int $reviewingId = null;
+    public string $rejectionReason = '';
 
     // Academic cutoff controls
     public string $semesterCutoff = '2027-02-15';
@@ -60,11 +61,13 @@ class AdminDashboard extends Component
     public function openVerificationModal(int $id): void
     {
         $this->reviewingId = $id;
+        $this->rejectionReason = '';
     }
 
     public function closeVerificationModal(): void
     {
         $this->reviewingId = null;
+        $this->rejectionReason = '';
     }
 
     public function getReviewingRecordProperty(): ?array
@@ -80,6 +83,15 @@ class AdminDashboard extends Component
         }
 
         return null;
+    }
+
+    public function getReviewingVehicleProperty(): ?Vehicle
+    {
+        if ($this->reviewingId === null) {
+            return null;
+        }
+
+        return Vehicle::with(['documents', 'driver.documents'])->find($this->reviewingId);
     }
 
 public function approveRegistration(int $id): void
@@ -100,12 +112,42 @@ public function approveRegistration(int $id): void
     }
 
     $this->closeVerificationModal();
+    $this->records = array_values(array_filter(
+        $this->records,
+        fn (array $record): bool => $record['id'] !== $id
+    ));
 
     session()->flash(
         'message',
         'Vehicle approved. An activation email was sent to the registered user.'
     );
 }
+
+    public function declineRegistration(int $id): void
+    {
+        $this->validate([
+            'rejectionReason' => ['required', 'string', 'max:1000'],
+        ], [
+            'rejectionReason.required' => 'Please provide a reason for declining this registration.',
+        ]);
+
+        $vehicle = Vehicle::findOrFail($id);
+
+        $vehicle->update([
+            'registration_status' => RegistrationStatus::Rejected,
+            'status' => VehicleStatus::Inactive,
+            'rejection_reason' => trim($this->rejectionReason),
+        ]);
+
+        $this->records = array_values(array_filter(
+            $this->records,
+            fn (array $record): bool => $record['id'] !== $id
+        ));
+
+        $this->closeVerificationModal();
+
+        session()->flash('message', 'Vehicle registration declined and the reason was recorded.');
+    }
 
     public function updateRuleBasedVehicleStatus(int $id, string $newStatus): void
     {

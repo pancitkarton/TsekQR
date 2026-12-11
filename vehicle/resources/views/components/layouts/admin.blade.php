@@ -108,7 +108,7 @@
         <div x-show="mobileSidebarOpen"
              x-transition.opacity.duration.200ms
              @click="mobileSidebarOpen = false"
-             class="fixed inset-0 z-30 bg-[#241a1d]/60 backdrop-blur-xs lg:hidden"
+             class="fixed inset-0 z-30 bg-[#241a1d]/60 lg:hidden"
              style="display: none;"></div>
 
         <!-- Sidebar Navigation -->
@@ -374,7 +374,7 @@
         <!-- Right Workspace Column -->
         <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
             <!-- Top Navigation Bar -->
-            <header class="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-[#e8dfce] bg-white/90 px-4 backdrop-blur-sm sm:px-6">
+            <header class="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-[#e8dfce] bg-white px-4 sm:px-6">
                 <div class="flex min-w-0 items-center gap-3">
                     <button type="button"
                             @click="mobileSidebarOpen = !mobileSidebarOpen"

@@ -486,8 +486,8 @@
 
     {{-- Manual Credential Verification Modal --}}
     @if ($this->reviewingRecord)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-[#241a1d]/60 p-4 backdrop-blur-xs">
-            <div class="w-full max-w-lg space-y-4 rounded-2xl border border-[#e8dfce] bg-white p-6 text-[#241a1d] shadow-2xl sm:p-8">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-[#241a1d]/60 p-4">
+            <div class="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl border border-[#e8dfce] bg-white p-6 text-[#241a1d] shadow-2xl sm:p-8">
                 <div class="flex items-start justify-between border-b border-[#eee7da] pb-4">
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-[.16em] text-[#800000]">Credential Review</p>
@@ -507,6 +507,64 @@
                     </p>
                 </div>
 
+                <div class="border-t border-[#eee7da] pt-4">
+                    <h4 class="text-sm font-semibold text-[#35101a]">Uploaded Documents</h4>
+
+                    @php
+                        $uploadedDocuments = collect()
+                            ->merge($this->reviewingVehicle?->documents ?? [])
+                            ->merge($this->reviewingVehicle?->driver?->documents ?? []);
+                    @endphp
+
+                    @if ($uploadedDocuments->isEmpty())
+                        <p class="mt-3 rounded-xl border border-dashed border-[#d9b451] bg-[#fff9e8] p-4 text-sm text-[#766a6d]">
+                            No uploaded documents were found for this registration.
+                        </p>
+                    @else
+                        <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                            @foreach ($uploadedDocuments as $document)
+                                @php
+                                    $documentUrl = route('admin.documents.view', $document->id);
+                                    $isImage = str_starts_with((string) $document->mime_type, 'image/');
+                                @endphp
+
+                                <div class="overflow-hidden rounded-xl border border-[#e8dfce] bg-[#fbf8f1]">
+                                    @if ($isImage)
+                                        <a href="{{ $documentUrl }}" target="_blank" rel="noopener">
+                                            <img src="{{ $documentUrl }}" alt="{{ $document->document_type }}" class="h-40 w-full object-contain bg-white p-2">
+                                        </a>
+                                    @else
+                                        <div class="flex h-40 items-center justify-center bg-[#fff9e8] text-sm font-semibold text-[#800000]">
+                                            {{ strtoupper(pathinfo($document->file_name, PATHINFO_EXTENSION) ?: 'FILE') }} document
+                                        </div>
+                                    @endif
+
+                                    <div class="space-y-1 p-3">
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-[#5b1725]">{{ str_replace('_', ' ', $document->document_type) }}</p>
+                                        <p class="truncate text-xs text-[#766a6d]" title="{{ $document->file_name }}">{{ $document->file_name }}</p>
+                                        <a href="{{ $documentUrl }}" target="_blank" rel="noopener" class="inline-block pt-1 text-xs font-semibold text-[#800000] underline hover:text-[#45111d]">
+                                            Open document
+                                        </a>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+
+                <div class="border-t border-[#eee7da] pt-4">
+                    <label for="rejection-reason" class="block text-sm font-semibold text-[#35101a]">Decline message</label>
+                    <p class="mt-1 text-xs text-[#766a6d]">If declining this registration, explain what the applicant needs to correct.</p>
+                    <textarea id="rejection-reason"
+                              wire:model="rejectionReason"
+                              rows="3"
+                              placeholder="Example: Please upload a clearer copy of the OR/CR."
+                              class="mt-2 w-full rounded-xl border border-[#d9b451] bg-white px-3 py-2.5 text-sm text-[#35101a] outline-none transition focus:border-[#800000] focus:ring-2 focus:ring-[#d9b451]/30"></textarea>
+                    @error('rejectionReason')
+                        <p class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>
+                    @enderror
+                </div>
+
                 <div class="flex justify-end gap-3 border-t border-[#eee7da] pt-4">
                     <button type="button"
                             wire:click="closeVerificationModal"
@@ -514,7 +572,14 @@
                         Cancel
                     </button>
                     <button type="button"
+                            wire:click="declineRegistration({{ $this->reviewingRecord['id'] }})"
+                            wire:loading.attr="disabled"
+                            class="cursor-pointer rounded-xl border border-red-300 px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">
+                        Decline
+                    </button>
+                    <button type="button"
                             wire:click="approveRegistration({{ $this->reviewingRecord['id'] }})"
+                            wire:loading.attr="disabled"
                             class="cursor-pointer rounded-xl bg-[#800000] px-5 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
                         Approve &amp; Activate
                     </button>
