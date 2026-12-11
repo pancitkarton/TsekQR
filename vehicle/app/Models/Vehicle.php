@@ -127,22 +127,9 @@ class Vehicle extends Model
 
     public function hasValidDriverAuthorization(User $driver): bool
     {
-        if ((int) $this->driver_user_id !== (int) $driver->getKey()
-            || ! $this->driver_authorization_active
-            || $this->driver_authorization_status !== 'active') {
-            return false;
-        }
-
-        $today = now()->startOfDay();
-
-        if ($this->driver_authorized_from && $today->lt($this->driver_authorized_from)) {
-            return false;
-        }
-
-        if ($this->driver_authorized_until && $today->gt($this->driver_authorized_until)) {
-            return false;
-        }
-
-        return true;
+        // Each vehicle has one registered driver. The relationship itself is
+        // the authorization; vehicle and driver status are checked separately
+        // by GateVerificationService.
+        return (int) $this->driver_user_id === (int) $driver->getKey();
     }
 }

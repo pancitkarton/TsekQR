@@ -9,6 +9,7 @@ use App\Enums\RegistrationStatus;
 use App\Enums\VehicleStatus;
 use App\Models\Vehicle;
 use App\Notifications\AccountActivationNotification;
+use App\Services\QrCodeService;
 
 class AdminDashboard extends Component
 {
@@ -94,16 +95,21 @@ class AdminDashboard extends Component
         return Vehicle::with(['documents', 'driver.documents'])->find($this->reviewingId);
     }
 
-public function approveRegistration(int $id): void
+public function approveRegistration(int $id, QrCodeService $qrCodeService): void
 {
     $vehicle = Vehicle::with('driver')->findOrFail($id);
 
     $vehicle->update([
         'registration_status' => RegistrationStatus::Approved,
         'status' => VehicleStatus::Active,
+        'driver_authorization_status' => 'active',
+        'driver_authorization_active' => true,
+        'driver_authorized_from' => now()->toDateString(),
         'approved_by_user_id' => auth()->id(),
         'approved_at' => now(),
     ]);
+
+    $qrCodeService->issue($vehicle->fresh());
 
     $user = $vehicle->driver;
 

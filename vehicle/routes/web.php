@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\AccountActivationController;
 use App\Http\Controllers\AdminDocumentController;
+use App\Http\Controllers\VehicleQrCodeController;
 
 Route::redirect('/', '/login');
 
@@ -16,16 +17,16 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])
         ->name('login.store');
 
-    Route::get('/account/activate/{user}', [AccountActivationController::class, 'activate'])
-    ->middleware('signed')
-    ->name('account.activate');
-
     Route::view('/signup', 'auth.signup')
         ->name('signup');
 
     Route::post('/signup', [RegisteredUserController::class, 'store'])
     ->name('signup.store');
 });
+
+Route::get('/account/activate/{user}', [AccountActivationController::class, 'activate'])
+    ->middleware('signed')
+    ->name('account.activate');
 
 Route::view('/admin-dashboard', 'admin-dashboard.admin-dashboard')
     ->middleware('auth')
@@ -42,6 +43,10 @@ Route::view('/security-dashboard', 'security-dashboard.index')
 Route::view('/vehicle-owner-dashboard', 'vehicle-owner.index')
     ->middleware('auth')
     ->name('vehicle-owner.dashboard');
+
+Route::get('/vehicle/{vehicle}/qr-code', [VehicleQrCodeController::class, 'show'])
+    ->middleware('auth')
+    ->name('vehicle-owner.qr-code');
 
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware('auth')
