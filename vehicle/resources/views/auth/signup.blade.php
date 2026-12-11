@@ -5,8 +5,8 @@
     </div>
 
     <div class="mb-6 grid grid-cols-2 rounded-xl border border-[#e8dfce] bg-white/70 p-1.5 text-sm">
-        <a href="{{ route('login') }}" class="rounded-lg px-4 py-2.5 text-center font-medium text-[#766a6d] underline decoration-blue-500 decoration-2 underline-offset-4 transition hover:bg-[#f3ead3] hover:text-[#5b1725]">Sign in</a>
-        <a href="{{ route('signup') }}" aria-current="page" class="rounded-lg bg-[var(--red)] px-4 py-2.5 text-center font-semibold text-white underline decoration-blue-500 decoration-2 underline-offset-4 shadow-sm">Create account</a>
+        <a href="{{ route('login') }}" class="rounded-lg px-4 py-2.5 text-center font-medium text-[#766a6d] decoration-2 underline-offset-4 transition hover:bg-[#f3ead3] hover:text-[#5b1725]">Sign in</a>
+        <a href="{{ route('signup') }}" aria-current="page" class="rounded-lg bg-[var(--red)] px-4 py-2.5 text-center font-semibold text-white decoration-2 underline-offset-4 shadow-sm">Create account</a>
     </div>
 
     <div class="mb-6" aria-label="Registration progress">
@@ -51,12 +51,12 @@
         </div>
 
         <div>
-            <label for="affiliation" class="mb-2 block text-sm font-medium text-[#3d3033]">Which best describes your role at the university?</label>
-            <select id="affiliation" name="affiliation" required onchange="toggleStudentNumber()" class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm text-[#5a4d50] outline-none transition hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+            <label for="affiliation" class="mb-2 block text-sm font-medium text-[#3d3033] cursor-pointer">Which best describes your role at the university?</label>
+            <select id="affiliation" name="affiliation" required onchange="toggleStudentNumber()" class="w-full rounded-xl cursor-pointer border border-[#e4daca] bg-white px-4 py-3 text-sm text-[#5a4d50] outline-none transition hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
                 <option value="" disabled selected>Select your affiliation</option>
-                <option value="student">Student</option>
-                <option value="faculty">Faculty</option>
-                <option value="staff">Staff</option>
+                <option value="student" class="cursor-pointer">Student</option>
+                <option value="faculty" class="cursor-pointer">Faculty</option>
+                <option value="staff" class="cursor-pointer">Staff</option>
             </select>
         </div>
 

@@ -5,8 +5,8 @@
     </div>
 
     <div class="mb-7 grid grid-cols-2 rounded-xl border border-[#e8dfce] bg-white/70 p-1.5 text-sm">
-        <a href="{{ route('login') }}" aria-current="page" class="rounded-lg bg-[var(--red)] px-4 py-2.5 text-center font-semibold text-white underline decoration-blue-500 decoration-2 underline-offset-4 shadow-sm">Sign in</a>
-        <a href="{{ route('signup') }}" class="rounded-lg px-4 py-2.5 text-center font-medium text-[#766a6d] underline decoration-blue-500 decoration-2 underline-offset-4 transition hover:bg-[#f3ead3] hover:text-[#5b1725]">Create account</a>
+        <a href="{{ route('login') }}" aria-current="page" class="rounded-lg bg-[var(--red)] px-4 py-2.5 text-center font-semibold text-white decoration-2 underline-offset-4 shadow-sm">Sign in</a>
+        <a href="{{ route('signup') }}" class="rounded-lg px-4 py-2.5 text-center font-medium text-[#766a6d] decoration-2 underline-offset-4 transition hover:bg-[#f3ead3] hover:text-[#5b1725]">Create account</a>
     </div>
 
     <form method="POST" action="{{ route('login.store') }}" class="space-y-5">
