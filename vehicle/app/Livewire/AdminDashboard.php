@@ -5,6 +5,10 @@ namespace App\Livewire;
 use App\Models\User;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use App\Enums\RegistrationStatus;
+use App\Enums\VehicleStatus;
+use App\Models\Vehicle;
+use App\Notifications\AccountActivationNotification;
 
 class AdminDashboard extends Component
 {
@@ -26,126 +30,24 @@ class AdminDashboard extends Component
 
     public function mount(): void
     {
-        $this->records = [
-            [
-                'id' => 1,
-                'owner_name' => 'Juan Dela Cruz',
-                'email' => 'juan.delacruz@edu.ph',
-                'role' => 'Student',
-                'plate_number' => 'ABC 1234',
-                'vehicle_type' => 'Motorcycle',
-                'or_expiry' => '2027-05-20',
-                'account_status' => 'Pending',
-                'vehicle_status' => 'INACTIVE',
-            ],
-            [
-                'id' => 2,
-                'owner_name' => 'Maria Santos',
-                'email' => 'msantos@edu.ph',
-                'role' => 'Faculty',
-                'plate_number' => 'XYZ 5678',
-                'vehicle_type' => 'Sedan',
-                'or_expiry' => '2027-08-14',
-                'account_status' => 'Active',
-                'vehicle_status' => 'ACTIVE',
-            ],
-            [
-                'id' => 3,
-                'owner_name' => 'Carlos Reyes',
-                'email' => 'carlos.reyes@edu.ph',
-                'role' => 'Student',
-                'plate_number' => 'DEF 9012',
-                'vehicle_type' => 'Motorcycle',
-                'or_expiry' => '2027-04-10',
-                'account_status' => 'Suspended',
-                'vehicle_status' => 'ACTIVE',
-            ],
-            [
-                'id' => 4,
-                'owner_name' => 'Elena Gomez',
-                'email' => 'egomez@edu.ph',
-                'role' => 'Admin Staff',
-                'plate_number' => 'GHI 3456',
-                'vehicle_type' => 'SUV',
-                'or_expiry' => '2027-09-01',
-                'account_status' => 'Pending',
-                'vehicle_status' => 'INACTIVE',
-            ],
+        $this->records = Vehicle::with('driver')
+    ->where('registration_status', RegistrationStatus::Pending)
+    ->get()
+    ->map(function (Vehicle $vehicle): array {
+        return [
+            'id' => $vehicle->id,
+            'owner_name' => $vehicle->driver?->name ?? 'Unknown',
+            'email' => $vehicle->driver?->email ?? '',
+            'role' => $vehicle->driver?->affiliation?->value ?? '',
+            'plate_number' => $vehicle->plate_number,
+            'vehicle_type' => $vehicle->vehicle_type,
+            'or_expiry' => $vehicle->or_expiry_date?->format('Y-m-d'),
+            // The dashboard UI uses title/uppercase labels for filtering and badges.
+            'account_status' => ucfirst($vehicle->driver?->account_status?->value ?? 'pending'),
+            'vehicle_status' => strtoupper($vehicle->status?->value ?? 'inactive'),
         ];
-
-        $this->violations = [
-            [
-                'id' => 1,
-                'record_id' => 3,
-                'plate_number' => 'DEF 9012',
-                'owner_name' => 'Carlos Reyes',
-                'reported_by' => 'Guard R. Mendoza',
-                'description' => 'Unauthorized parking in faculty-reserved zone',
-                'status' => 'Suspended',
-            ],
-            [
-                'id' => 2,
-                'record_id' => 2,
-                'plate_number' => 'XYZ 5678',
-                'owner_name' => 'Maria Santos',
-                'reported_by' => 'Guard L. Bautista',
-                'description' => 'Speeding beyond campus 15 km/h limit',
-                'status' => 'Pending Review',
-            ],
-        ];
-
-        $this->accessLogs = [
-            [
-                'timestamp' => 'Dec 09, 2026 07:45 AM',
-                'plate_number' => 'XYZ 5678',
-                'owner_name' => 'Maria Santos',
-                'role' => 'Faculty',
-                'direction' => 'IN',
-            ],
-            [
-                'timestamp' => 'Dec 09, 2026 08:12 AM',
-                'plate_number' => 'ABC 1234',
-                'owner_name' => 'Juan Dela Cruz',
-                'role' => 'Student',
-                'direction' => 'IN',
-            ],
-            [
-                'timestamp' => 'Dec 08, 2026 05:30 PM',
-                'plate_number' => 'XYZ 5678',
-                'owner_name' => 'Maria Santos',
-                'role' => 'Faculty',
-                'direction' => 'OUT',
-            ],
-        ];
-
-        $this->visitors = [
-            [
-                'id' => 1,
-                'visitor_name' => 'Engr. Paolo Ramirez',
-                'plate_number' => 'VTR 1029',
-                'purpose' => 'Physical Plant Inspection',
-                'time_in' => '08:30 AM',
-                'status' => 'Inside Campus',
-            ],
-            [
-                'id' => 2,
-                'visitor_name' => 'LBC Delivery Van',
-                'plate_number' => 'NAA 8841',
-                'purpose' => 'Admin Office Parcel Drop-off',
-                'time_in' => '09:15 AM',
-                'status' => 'Exited',
-            ],
-        ];
-
-        $this->auditLogs = [
-            [
-                'timestamp' => 'Dec 08, 2026 04:30 PM',
-                'admin' => 'Administrator',
-                'action' => 'USER_SUSPENDED',
-                'target' => 'Carlos Reyes (DEF 9012)',
-                'transition' => 'Active -> Suspended',
-            ],
-        ];
+    })
+    ->toArray();
     }
 
     #[On('switch-tab')]
@@ -180,26 +82,30 @@ class AdminDashboard extends Component
         return null;
     }
 
-    public function approveRegistration(int $id): void
-    {
-        foreach ($this->records as &$record) {
-            if ($record['id'] === $id) {
-                $prevAccount = $record['account_status'];
-                $prevVehicle = $record['vehicle_status'];
+public function approveRegistration(int $id): void
+{
+    $vehicle = Vehicle::with('driver')->findOrFail($id);
 
-                $record['account_status'] = 'Active';
-                $record['vehicle_status'] = 'ACTIVE';
+    $vehicle->update([
+        'registration_status' => RegistrationStatus::Approved,
+        'status' => VehicleStatus::Active,
+        'approved_by_user_id' => auth()->id(),
+        'approved_at' => now(),
+    ]);
 
-                $this->syncUserModelStatus($record['email'], 'Active');
-                $this->addAuditLog('APPROVE_REGISTRATION', "{$record['owner_name']} ({$record['plate_number']})", "{$prevAccount}/{$prevVehicle} -> Active/ACTIVE");
-                break;
-            }
-        }
-        unset($record);
+    $user = $vehicle->driver;
 
-        $this->closeVerificationModal();
-        session()->flash('message', 'Owner and vehicle registration approved.');
+    if ($user) {
+        $user->notify(new AccountActivationNotification());
     }
+
+    $this->closeVerificationModal();
+
+    session()->flash(
+        'message',
+        'Vehicle approved. An activation email was sent to the registered user.'
+    );
+}
 
     public function updateRuleBasedVehicleStatus(int $id, string $newStatus): void
     {
