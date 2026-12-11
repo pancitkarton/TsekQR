@@ -2,7 +2,7 @@
     <div class="space-y-6" x-data="{ qrValue: '', scanNotice: '' }">
         <section x-show="activeSection === 'overview'" x-cloak x-transition.opacity.duration.200ms class="space-y-6">
             <div><h2 class="text-2xl font-semibold tracking-tight text-[#35101a]">Welcome, {{ auth()->user()?->name ?? 'Security Officer' }}!</h2><p class="mt-1 text-sm text-[#766a6d]">Monitor campus vehicle movement and review your shift activity.</p></div>
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="security-kpis grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <article class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm"><p class="text-xs text-[#766a6d]">Entries today</p><p class="mt-2 text-3xl font-semibold text-[#800000]">128</p><p class="mt-1 text-xs text-[#766a6d]">Sample activity</p></article>
                 <article class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm"><p class="text-xs text-[#766a6d]">Exits today</p><p class="mt-2 text-3xl font-semibold text-[#5b1725]">96</p><p class="mt-1 text-xs text-[#766a6d]">Sample activity</p></article>
                 <article class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm"><p class="text-xs text-[#766a6d]">Currently on campus</p><p class="mt-2 text-3xl font-semibold text-[#8b6b22]">32</p><p class="mt-1 text-xs text-[#766a6d]">Sample estimate</p></article>

@@ -5,8 +5,8 @@
     </div>
 
     <div class="mb-6 grid grid-cols-2 rounded-xl border border-[#e8dfce] bg-white/70 p-1.5 text-sm">
-        <a href="{{ route('login') }}" class="rounded-lg px-4 py-2.5 text-center font-medium text-[#766a6d] transition hover:bg-[#f3ead3] hover:text-[#5b1725]">Sign in</a>
-        <a href="{{ route('signup') }}" aria-current="page" class="rounded-lg bg-[var(--red)] px-4 py-2.5 text-center font-semibold text-white shadow-sm">Create account</a>
+        <a href="{{ route('login') }}" class="rounded-lg px-4 py-2.5 text-center font-medium text-[#766a6d] underline decoration-blue-500 decoration-2 underline-offset-4 transition hover:bg-[#f3ead3] hover:text-[#5b1725]">Sign in</a>
+        <a href="{{ route('signup') }}" aria-current="page" class="rounded-lg bg-[var(--red)] px-4 py-2.5 text-center font-semibold text-white underline decoration-blue-500 decoration-2 underline-offset-4 shadow-sm">Create account</a>
     </div>
 
     <div class="mb-6" aria-label="Registration progress">

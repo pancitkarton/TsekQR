@@ -15,19 +15,19 @@
     {{-- 1. MAIN OVERVIEW --}}
     @if ($activeTab === 'overview')
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm transition hover:border-[#d9b451]/70">
+            <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300">
                 <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#766a6d]">Active Vehicles</p>
                 <p class="mt-2 text-3xl font-semibold tracking-tight text-emerald-700">{{ $kpis['active_vehicles'] }}</p>
             </div>
-            <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm transition hover:border-[#d9b451]/70">
+            <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300">
                 <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#766a6d]">Pending Approvals</p>
                 <p class="mt-2 text-3xl font-semibold tracking-tight text-[#8b6b22]">{{ $kpis['pending_approvals'] }}</p>
             </div>
-            <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm transition hover:border-[#d9b451]/70">
+            <div class="rounded-2xl border border-rose-200 bg-rose-50/70 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-rose-300">
                 <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#766a6d]">Suspended User Accounts</p>
                 <p class="mt-2 text-3xl font-semibold tracking-tight text-[#800000]">{{ $kpis['suspended_users'] }}</p>
             </div>
-            <div class="rounded-2xl border border-[#d9b451]/60 bg-gradient-to-br from-white to-[#fff9e8] p-5 shadow-sm">
+            <div class="rounded-2xl border border-sky-200 bg-sky-50/80 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-300">
                 <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#8b6b22]">Next Month Forecast (&alpha;={{ $forecastData['alpha'] }})</p>
                 <p class="mt-2 text-3xl font-semibold tracking-tight text-[#5b1725]">{{ $forecastData['next_prediction'] }} <span class="text-xs font-medium text-[#766a6d]">vehicles</span></p>
             </div>
@@ -39,7 +39,7 @@
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Predictive Analytics</p>
-                        <span class="rounded-md bg-[#f4df9c] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#5b1725]">Sample data</span>
+                        <span class="rounded-md bg-sky-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-800">Trend estimate</span>
                     </div>
                     <h2 class="mt-1 text-lg font-semibold tracking-tight text-[#35101a]">Campus Vehicle Volume Forecast (Single Exponential Smoothing)</h2>
                     <p class="mt-1 text-xs text-[#766a6d]">Example: use previous vehicle-entry volumes to estimate the next month’s traffic.</p>

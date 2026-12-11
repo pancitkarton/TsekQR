@@ -41,6 +41,15 @@
 
         .dashboard-content { animation: dashboard-enter 320ms cubic-bezier(.2, .75, .25, 1) both; }
 
+        .security-kpis > article:nth-child(1) { border-color: #bae6fd; background: #f0f9ff; }
+        .security-kpis > article:nth-child(2) { border-color: #c4b5fd; background: #f5f3ff; }
+        .security-kpis > article:nth-child(3) { border-color: #fde68a; background: #fffbeb; }
+        .security-kpis > article:nth-child(4) { border-color: #fecdd3; background: #fff1f2; }
+        .owner-kpis > article:nth-child(1) { border-color: #bfdbfe; background: #eff6ff; }
+        .owner-kpis > article:nth-child(2) { border-color: #bbf7d0; background: #f0fdf4; }
+        .owner-kpis > article:nth-child(3) { border-color: #ddd6fe; background: #f5f3ff; }
+        .owner-kpis > article:nth-child(4) { border-color: #fed7aa; background: #fff7ed; }
+
         @keyframes dashboard-enter {
             from { opacity: 0; transform: translateY(8px); }
             to { opacity: 1; transform: translateY(0); }
@@ -120,12 +129,12 @@
                     :class="desktopSidebarCollapsed ? 'w-full justify-center' : ''"
                 >
                     <div
-                        class="flex shrink-0 items-center justify-center rounded-xl border border-[#d9b451]/40 bg-[#800000] text-xs font-extrabold tracking-wide text-[#f4df9c] shadow-sm"
+                        class="flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#d9b451]/40 bg-[#800000] text-[9px] font-extrabold uppercase tracking-wide text-[#f4df9c] shadow-sm"
                         x-show="!desktopSidebarCollapsed"
                         x-cloak
                         :class="desktopSidebarCollapsed ? 'h-8 w-8' : 'h-9 w-9'"
                     >
-                        TQ
+                        <span aria-label="Logo placeholder">Logo</span>
                     </div>
                     <div x-show="!desktopSidebarCollapsed" class="truncate">
                         <p class="text-sm font-bold leading-tight text-white">TsekQR</p>
@@ -148,7 +157,7 @@
                     <div>
                         <p x-show="!desktopSidebarCollapsed" class="px-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#f4df9c]/70">Monitoring</p>
                         <ul class="mt-2 space-y-0.5">
-                            @foreach ([['overview', 'Main Overview'], ['scan', 'Scan Vehicle QR'], ['activity', 'Entry/Exit Activity']] as [$section, $label])
+                            @foreach ([['overview', 'Overview'], ['scan', 'Scan Vehicle QR'], ['activity', 'Entry/Exit Activity']] as [$section, $label])
                                 <li><button type="button" @click="activeSection = '{{ $section }}'; mobileSidebarOpen = false" :class="activeSection === '{{ $section }}' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition"><span class="flex h-4 w-4 shrink-0 items-center justify-center text-[#f4df9c]">@if ($section === 'overview')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2v-2z" /></svg>@elseif ($section === 'scan')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h2v2h-2zM19 15v5M15 19h2" /></svg>@else<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h10" /></svg>@endif</span><span x-show="!desktopSidebarCollapsed" class="truncate">{{ $label }}</span></button></li>
                             @endforeach
                         </ul>
@@ -193,7 +202,7 @@
                                 <svg class="h-4 w-4 shrink-0" :class="activeSection === 'overview' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                                 </svg>
-                                <span x-show="!desktopSidebarCollapsed" class="truncate">Main Overview</span>
+                                <span x-show="!desktopSidebarCollapsed" class="truncate">Overview</span>
                             </button>
                         </li>
                         <li>
@@ -330,12 +339,13 @@
             <!-- Bottom Profile & Logout Footer -->
             <div class="border-t border-white/10 p-4">
                 <div class="flex items-center gap-3">
-                    <div
-                        class="flex shrink-0 items-center justify-center rounded-xl border border-[#d9b451]/40 bg-[#800000] text-xs font-extrabold tracking-wide text-[#f4df9c] shadow-sm"
-                        :class="desktopSidebarCollapsed ? 'h-8 w-8' : 'h-9 w-9'"
->
-                        {{ collect(explode(' ', auth()->user()->name ?? 'Juan Dela Cruz'))->map(fn ($n) => strtoupper(substr($n, 0, 1)))->take(2)->implode('') }}
-                    </div>
+                    @if (auth()->user()?->photo_path)
+                        <img src="{{ asset('storage/' . auth()->user()->photo_path) }}" alt="Profile photo" class="h-9 w-9 shrink-0 rounded-xl border border-[#d9b451]/40 object-cover shadow-sm" :class="desktopSidebarCollapsed ? 'h-8 w-8' : 'h-9 w-9'">
+                    @else
+                        <div class="flex shrink-0 items-center justify-center rounded-xl border border-[#d9b451]/40 bg-[#800000] text-xs font-extrabold tracking-wide text-[#f4df9c] shadow-sm" :class="desktopSidebarCollapsed ? 'h-8 w-8' : 'h-9 w-9'">
+                            {{ collect(explode(' ', auth()->user()->name ?? 'Juan Dela Cruz'))->map(fn ($n) => strtoupper(substr($n, 0, 1)))->take(2)->implode('') }}
+                        </div>
+                    @endif
                     <div x-show="!desktopSidebarCollapsed" class="min-w-0 flex-1">
                         <p class="truncate text-xs font-semibold text-white">{{ auth()->user()->name ?? 'Juan Dela Cruz' }}</p>
                         <p class="truncate text-[11px] text-[#f4df9c]/75">{{ $dashboardRole === 'Administration' ? 'Administrator' : $dashboardRole }}</p>
@@ -344,11 +354,8 @@
                 @if (\Illuminate\Support\Facades\Route::has('logout'))
                     <form method="POST" action="{{ route('logout') }}" class="mt-3">
                         @csrf
-                        <button type="submit"
-                                class="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#f3ead3]/80 transition hover:bg-white/10 hover:text-white">
-                            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                            </svg>
+                        <button type="submit" class="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#f3ead3]/80 transition hover:bg-white/10 hover:text-white">
+                            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
                             <span x-show="!desktopSidebarCollapsed">Logout</span>
                         </button>
                     </form>
@@ -456,14 +463,25 @@
                         </div>
                     </div>
 
-                    <button type="button"
-                            @click="if (dashboardType === 'security') { activeSection = 'scan' } else if (dashboardType === 'owner') { activeSection = 'vehicle' } else { $dispatch('switch-tab', { tab: 'status' }); activeSection = 'status' }"
-                            class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
-                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
-                        </svg>
-                        <span>{{ $isSecurityDashboard ? 'Scan Vehicle QR' : ($isVehicleOwnerDashboard ? 'My Vehicle' : 'Status Overview') }}</span>
-                    </button>
+                    <div x-data="{ profileOpen: false }" class="relative" @click.outside="profileOpen = false">
+                        <button type="button" @click="profileOpen = !profileOpen" class="flex cursor-pointer items-center gap-2 rounded-xl border border-[#e4daca] bg-white p-1.5 text-[#5b1725] transition hover:border-[#c8b47a] hover:bg-[#fff9e8] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/20" aria-label="Open user profile menu">
+                            @if (auth()->user()?->photo_path)
+                                <img src="{{ asset('storage/' . auth()->user()->photo_path) }}" alt="Profile photo" class="h-8 w-8 rounded-lg object-cover">
+                            @else
+                                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#800000] text-[10px] font-bold text-[#f4df9c]">{{ collect(explode(' ', auth()->user()->name ?? 'User'))->map(fn ($n) => strtoupper(substr($n, 0, 1)))->take(2)->implode('') }}</span>
+                            @endif
+                            <svg class="mr-1 h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" /></svg>
+                        </button>
+                        <div x-show="profileOpen" x-cloak x-transition.opacity class="absolute right-0 mt-2 w-48 rounded-xl border border-[#e8dfce] bg-white p-1.5 shadow-xl">
+                            <button type="button" @click="profileOpen = false; if (dashboardType !== 'admin') { activeSection = 'profile' }" class="block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-medium text-[#35101a] transition hover:bg-[#fbf8f1]">Edit profile</button>
+                            @if (\Illuminate\Support\Facades\Route::has('logout'))
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-medium text-[#800000] transition hover:bg-[#fff1f1]">Log out</button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
                 </div>
             </header>
 
