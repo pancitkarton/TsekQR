@@ -1,19 +1,26 @@
 <div class="space-y-6">
+    <style>
+        @keyframes fade-in {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+
     @if (session()->has('message'))
         <div class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-4 py-3 text-sm font-medium text-[#5b1725] shadow-2xs">
             {{ session('message') }}
         </div>
     @endif
 
-    <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-[#35101a]">
-            Welcome back, {{ auth()->user()?->first_name ?? 'Administrator' }}!
-        </h1>
-        <p class="mt-1 text-sm text-[#766a6d]">Here is your campus vehicle access overview for today.</p>
-    </div>
-
     {{-- 1. MAIN OVERVIEW --}}
     @if ($activeTab === 'overview')
+        <div>
+            <h1 class="text-2xl font-semibold tracking-tight text-[#35101a]">
+                Welcome back, {{ auth()->user()?->first_name ?? 'Administrator' }}!
+            </h1>
+            <p class="mt-1 text-sm text-[#766a6d]">Here is your campus vehicle access overview for today.</p>
+        </div>
+
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300">
                 <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#766a6d]">Active Vehicles</p>
@@ -28,20 +35,55 @@
                 <p class="mt-2 text-3xl font-semibold tracking-tight text-[#800000]">{{ $kpis['suspended_users'] }}</p>
             </div>
             <div class="rounded-2xl border border-sky-200 bg-sky-50/80 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-300">
-                <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#8b6b22]">Next Month Forecast (&alpha;={{ $forecastData['alpha'] }})</p>
-                <p class="mt-2 text-3xl font-semibold tracking-tight text-[#5b1725]">{{ $forecastData['next_prediction'] }} <span class="text-xs font-medium text-[#766a6d]">vehicles</span></p>
+                <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#8b6b22]">Vehicles Registered on Campus</p>
+                <p class="mt-2 text-3xl font-semibold tracking-tight text-[#5b1725]">{{ $kpis['approved_vehicles'] }} <span class="text-xs font-medium text-[#766a6d]">of {{ $kpis['total_vehicles'] }}</span></p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Activity</p>
+                        <h2 class="mt-1 text-base font-semibold text-[#35101a]">Recent actions</h2>
+                    </div>
+                    <button type="button" wire:click="switchTab('audit')" class="cursor-pointer rounded-lg border border-[#e4daca] px-3 py-1.5 text-xs font-semibold text-[#5b1725] transition hover:border-[#d9b451] hover:bg-[#fff9e8]">Audit trail</button>
+                </div>
+                <div class="mt-4 space-y-2">
+                    @forelse (array_slice($auditLogs, 0, 4) as $audit)
+                        <div class="flex items-start justify-between gap-3 rounded-xl border border-[#eee7da] px-3 py-2.5">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-semibold text-[#35101a]">{{ $audit['action'] }}</p>
+                                <p class="truncate text-xs text-[#766a6d]">{{ $audit['target'] }}</p>
+                            </div>
+                            <span class="shrink-0 text-[10px] text-[#766a6d]">{{ $audit['timestamp'] }}</span>
+                        </div>
+                    @empty
+                        <p class="rounded-xl bg-[#fbf8f1] px-3 py-4 text-sm text-[#766a6d]">Recent administrator actions will appear here.</p>
+                    @endforelse
+                </div>
+            </div>
+
+            <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
+                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Statistics</p>
+                <h2 class="mt-1 text-base font-semibold text-[#35101a]">Registration status</h2>
+                <div class="mt-4 grid grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-[#f0fdf4] p-3"><p class="text-xs text-emerald-700">Approved vehicles</p><p class="mt-1 text-xl font-semibold text-emerald-900">{{ $kpis['approved_vehicles'] }}</p></div>
+                    <div class="rounded-xl bg-[#eff6ff] p-3"><p class="text-xs text-blue-700">Total records</p><p class="mt-1 text-xl font-semibold text-blue-900">{{ $kpis['total_vehicles'] }}</p></div>
+                    <div class="rounded-xl bg-[#fff9e8] p-3"><p class="text-xs text-amber-700">Pending review</p><p class="mt-1 text-xl font-semibold text-amber-900">{{ $kpis['pending_approvals'] }}</p></div>
+                    <div class="rounded-xl bg-[#fff1f2] p-3"><p class="text-xs text-rose-700">Suspended accounts</p><p class="mt-1 text-xl font-semibold text-rose-900">{{ $kpis['suspended_users'] }}</p></div>
+                </div>
             </div>
         </div>
 
         {{-- Single Exponential Smoothing Forecast Card --}}
-        <div class="space-y-4 rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-sm">
+        <div class="space-y-3 rounded-2xl border border-[#e8dfce] bg-white p-4 shadow-sm">
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Predictive Analytics</p>
-                        <span class="rounded-md bg-sky-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-800">Trend estimate</span>
                     </div>
-                    <h2 class="mt-1 text-lg font-semibold tracking-tight text-[#35101a]">Campus Vehicle Volume Forecast (Single Exponential Smoothing)</h2>
+                    <h2 class="mt-1 text-sm font-semibold tracking-tight text-[#35101a]">Campus Vehicle Volume Forecast</h2>
                     <p class="mt-1 text-xs text-[#766a6d]">Example: use previous vehicle-entry volumes to estimate the next month’s traffic.</p>
                 </div>
                 <span class="inline-flex items-center rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-3 py-1.5 text-xs font-semibold text-[#5b1725]">
@@ -58,11 +100,11 @@
                     <span class="font-semibold text-[#35101a]">Monthly vehicle-entry volume</span>
                     <span class="text-[#766a6d]">Next estimate: <strong class="text-[#800000]">{{ $forecastData['next_prediction'] }}</strong></span>
                 </div>
-                <div class="flex h-40 items-end gap-3 sm:gap-5">
+                <div class="flex h-24 items-end gap-3 sm:gap-5">
                     @foreach ($forecastData['series'] as $point)
                         <div class="flex min-w-0 flex-1 flex-col items-center gap-2">
                             <span class="text-[10px] font-semibold text-[#5b1725]">{{ $point['actual'] }}</span>
-                            <div class="flex h-28 w-full items-end justify-center gap-1">
+                            <div class="flex h-14 w-full items-end justify-center gap-1">
                                 <div class="w-1/2 rounded-t-md bg-[#800000]" style="height: {{ max(8, ($point['actual'] / $forecastData['chart_max']) * 100) }}%" title="Actual: {{ $point['actual'] }}"></div>
                                 <div class="w-1/2 rounded-t-md bg-[#d9b451]" style="height: {{ max(8, ($point['forecast'] / $forecastData['chart_max']) * 100) }}%" title="Forecast: {{ $point['forecast'] }}"></div>
                             </div>
@@ -76,35 +118,70 @@
                 </div>
             </div>
 
-            <div class="overflow-x-auto rounded-xl border border-[#eee7da]">
-                <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
-                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]">
-                        <tr>
-                            <th class="px-4 py-3">Period</th>
-                            <th class="px-4 py-3">Baseline Entries (Y<sub>t</sub>)</th>
-                            <th class="px-4 py-3">Smoothed Forecast (F<sub>t</sub>)</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-[#eee7da] bg-white">
-                        @foreach ($forecastData['series'] as $point)
-                            <tr class="transition hover:bg-[#fbf8f1]/70">
-                                <td class="px-4 py-3 font-medium text-[#35101a]">{{ $point['month'] }}</td>
-                                <td class="px-4 py-3 text-[#3d3033]">{{ $point['actual'] }}</td>
-                                <td class="px-4 py-3 font-medium text-[#5b1725]">{{ $point['forecast'] }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Needs attention</p>
+                        <h2 class="mt-1 text-base font-semibold text-[#35101a]">Pending applications</h2>
+                    </div>
+                    <button type="button" wire:click="switchTab('approvals')" class="cursor-pointer rounded-lg border border-[#e4daca] px-3 py-1.5 text-xs font-semibold text-[#5b1725] transition hover:border-[#d9b451] hover:bg-[#fff9e8]">View all</button>
+                </div>
+                <div class="mt-4 space-y-2">
+                    @forelse (array_slice($pendingRecords, 0, 4) as $record)
+                        <button type="button" wire:click="openVerificationModal({{ $record['id'] }})" class="flex w-full cursor-pointer items-center justify-between rounded-xl border border-[#eee7da] px-3 py-2.5 text-left transition hover:border-[#d9b451] hover:bg-[#fffaf0]">
+                            <span class="min-w-0">
+                                <span class="block truncate text-sm font-semibold text-[#35101a]">{{ $record['owner_name'] }}</span>
+                                <span class="block text-xs text-[#766a6d]">{{ $record['plate_number'] }} · {{ $record['vehicle_type'] }}</span>
+                            </span>
+                            <span class="ml-3 shrink-0 rounded-lg bg-[#fff9e8] px-2 py-1 text-[10px] font-bold uppercase text-[#8b6b22]">Review</span>
+                        </button>
+                    @empty
+                        <p class="rounded-xl bg-[#fbf8f1] px-3 py-4 text-sm text-[#766a6d]">No applications are waiting for review.</p>
+                    @endforelse
+                </div>
+            </div>
+
+            <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
+                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">System snapshot</p>
+                <h2 class="mt-1 text-base font-semibold text-[#35101a]">Registration activity</h2>
+                <div class="mt-4 grid grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-[#f0fdf4] p-3">
+                        <p class="text-xs text-emerald-700">Approved vehicles</p>
+                        <p class="mt-1 text-xl font-semibold text-emerald-900">{{ $kpis['approved_vehicles'] }}</p>
+                    </div>
+                    <div class="rounded-xl bg-[#eff6ff] p-3">
+                        <p class="text-xs text-blue-700">Total records</p>
+                        <p class="mt-1 text-xl font-semibold text-blue-900">{{ $kpis['total_vehicles'] }}</p>
+                    </div>
+                    <div class="rounded-xl bg-[#fff1f2] p-3">
+                        <p class="text-xs text-rose-700">Suspended accounts</p>
+                        <p class="mt-1 text-xl font-semibold text-rose-900">{{ $kpis['suspended_users'] }}</p>
+                    </div>
+                    <div class="rounded-xl bg-[#fffbeb] p-3">
+                        <p class="text-xs text-amber-700">Visitors inside</p>
+                        <p class="mt-1 text-xl font-semibold text-amber-900">{{ $kpis['visitors_inside'] }}</p>
+                    </div>
+                </div>
+                <button type="button" wire:click="switchTab('vehicles')" class="mt-4 w-full cursor-pointer rounded-xl border border-[#e4daca] px-3 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:border-[#d9b451] hover:bg-[#fff9e8]">Open vehicle registry</button>
             </div>
         </div>
     @endif
 
     {{-- 2. GATE ENTRY/EXIT LOGS --}}
     @if ($activeTab === 'logs')
-        <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
-            <div class="border-b border-[#eee7da] px-6 py-4">
+        <div x-data="{ logSearch: '', logMovement: 'ALL' }" class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+            <div class="flex flex-col gap-3 border-b border-[#eee7da] px-6 py-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
                 <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Monitoring</p>
                 <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Gate Entry/Exit Logs</h2>
+                </div>
+                <div class="flex flex-col gap-2 sm:flex-row">
+                    <input x-model="logSearch" type="search" placeholder="Search plate or owner..." class="rounded-xl border border-[#e4daca] px-3 py-2 text-xs outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">
+                    <select x-model="logMovement" class="rounded-xl border border-[#e4daca] px-3 py-2 text-xs outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"><option value="ALL">All movements</option><option value="IN">Entry</option><option value="OUT">Exit</option></select>
+                </div>
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
@@ -119,7 +196,7 @@
                     </thead>
                     <tbody class="divide-y divide-[#eee7da]">
                         @foreach ($accessLogs as $log)
-                            <tr class="transition hover:bg-[#fbf8f1]/70">
+                            <tr x-show="(logSearch === '' || {{ Js::from(strtolower($log['plate_number'].' '.$log['owner_name'].' '.$log['role'])) }}.includes(logSearch.toLowerCase())) && (logMovement === 'ALL' || logMovement === {{ Js::from($log['direction']) }})" class="transition hover:bg-[#fbf8f1]/70">
                                 <td class="px-5 py-3.5 text-[#766a6d]">{{ $log['timestamp'] }}</td>
                                 <td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $log['plate_number'] }}</td>
                                 <td class="px-5 py-3.5 text-[#241a1d]">{{ $log['owner_name'] }}</td>
@@ -451,6 +528,52 @@
     @endif
 
     {{-- 10. AUDIT TRAIL --}}
+    @if ($activeTab === 'scenarios')
+        <div class="rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+            <div class="flex flex-col gap-4 border-b border-[#eee7da] p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Demonstration &amp; Verification</p>
+                    <h2 class="mt-1 text-lg font-semibold tracking-tight text-[#35101a]">Test Scenarios</h2>
+                    <p class="mt-1 text-xs leading-5 text-[#766a6d]">Run safe, non-destructive readiness checks for the features currently implemented in J-CARES.</p>
+                    <div class="mt-3 flex items-start gap-2 rounded-xl border border-[#e8dfce] bg-[#fbf8f1] px-3 py-2.5 text-xs leading-5 text-[#766a6d]">
+                        <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#8b6b22]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <span>These are live system checks for demonstration. They do not modify records or replace the automated PHPUnit test suite.</span>
+                    </div>
+                </div>
+                <button type="button" wire:click="runScenarioChecks" wire:loading.attr="disabled" class="group inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#5b1725] hover:shadow-md active:translate-y-0 disabled:cursor-wait disabled:opacity-70">
+                    <svg wire:loading wire:target="runScenarioChecks" class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" /><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" /></svg>
+                    <span wire:loading.remove wire:target="runScenarioChecks">Run checks</span>
+                    <span wire:loading wire:target="runScenarioChecks">Running checks...</span>
+                </button>
+            </div>
+
+            @if (count($scenarioResults) === 0)
+                <div class="p-6 text-sm text-[#766a6d]">Click <strong class="font-semibold text-[#5b1725]">Run checks</strong> to verify the current routes, services, database tables, QR workflow, and email notification setup.</div>
+            @else
+                <div wire:loading.flex wire:target="runScenarioChecks" class="items-center justify-center gap-3 border-b border-[#eee7da] bg-[#fffdf8] px-5 py-4 text-xs font-semibold text-[#5b1725]">
+                    <span class="h-2.5 w-2.5 animate-pulse rounded-full bg-[#d9b451]"></span>
+                    Checking routes, services, and database readiness...
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
+                        <thead class="bg-[#fbf8f1] text-[10px] uppercase tracking-[.12em] text-[#766a6d]"><tr><th class="px-5 py-3">ID</th><th class="px-5 py-3">Scenario</th><th class="px-5 py-3">Category</th><th class="px-5 py-3">Result</th><th class="px-5 py-3">Details</th></tr></thead>
+                        <tbody class="divide-y divide-[#f1ebdf]">
+                            @foreach ($scenarioResults as $scenario)
+                                <tr class="animate-[fade-in_.35s_ease-out_both] align-top transition duration-200 hover:-translate-y-px hover:bg-[#fffdf8]" style="animation-delay: {{ $loop->index * 35 }}ms">
+                                    <td class="whitespace-nowrap px-5 py-4 font-mono font-semibold text-[#5b1725]">{{ $scenario['id'] }}</td>
+                                    <td class="px-5 py-4 font-semibold text-[#35101a]">{{ $scenario['name'] }}</td>
+                                    <td class="whitespace-nowrap px-5 py-4 text-[#766a6d]">{{ $scenario['category'] }}</td>
+                                    <td class="whitespace-nowrap px-5 py-4"><span class="rounded-full px-2.5 py-1 text-[10px] font-bold uppercase {{ $scenario['status'] === 'Ready' ? 'bg-emerald-100 text-emerald-700' : ($scenario['status'] === 'Not applicable' ? 'bg-slate-100 text-slate-600' : 'bg-rose-100 text-rose-700') }}">{{ $scenario['status'] }}</span></td>
+                                    <td class="min-w-[20rem] px-5 py-4 leading-5 text-[#766a6d]">{{ $scenario['message'] }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+    @endif
+
     @if ($activeTab === 'audit')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="border-b border-[#eee7da] px-6 py-4">

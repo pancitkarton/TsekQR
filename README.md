@@ -1,5 +1,5 @@
 <h1 align="center">
-  TsekQR - Web-based Vehicle Registration and Monitoring System using QR Code and FSM
+  J-CARES - Web-based Vehicle Registration and Monitoring System using QR Code
 </h1>
 
 <p align="center">

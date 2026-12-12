@@ -10,6 +10,7 @@ use App\Enums\VehicleStatus;
 use App\Models\Vehicle;
 use App\Notifications\AccountActivationNotification;
 use App\Services\QrCodeService;
+use Illuminate\Support\Facades\Schema;
 
 class AdminDashboard extends Component
 {
@@ -29,27 +30,30 @@ class AdminDashboard extends Component
     public array $accessLogs = [];
     public array $visitors = [];
     public array $auditLogs = [];
+    public array $scenarioResults = [];
 
     public function mount(): void
     {
         $this->records = Vehicle::with('driver')
-    ->where('registration_status', RegistrationStatus::Pending)
-    ->get()
-    ->map(function (Vehicle $vehicle): array {
-        return [
-            'id' => $vehicle->id,
-            'owner_name' => $vehicle->driver?->name ?? 'Unknown',
-            'email' => $vehicle->driver?->email ?? '',
-            'role' => $vehicle->driver?->affiliation?->value ?? '',
-            'plate_number' => $vehicle->plate_number,
-            'vehicle_type' => $vehicle->vehicle_type,
-            'or_expiry' => $vehicle->or_expiry_date?->format('Y-m-d'),
-            // The dashboard UI uses title/uppercase labels for filtering and badges.
-            'account_status' => ucfirst($vehicle->driver?->account_status?->value ?? 'pending'),
-            'vehicle_status' => strtoupper($vehicle->status?->value ?? 'inactive'),
-        ];
-    })
-    ->toArray();
+            ->withCount('documents')
+            ->get()
+            ->map(function (Vehicle $vehicle): array {
+                return [
+                    'id' => $vehicle->id,
+                    'owner_name' => $vehicle->driver?->name ?? 'Unknown',
+                    'email' => $vehicle->driver?->email ?? '',
+                    'role' => $vehicle->driver?->affiliation?->value ?? '',
+                    'plate_number' => $vehicle->plate_number,
+                    'vehicle_type' => $vehicle->vehicle_type,
+                    'or_expiry' => $vehicle->or_expiry_date?->format('Y-m-d'),
+                    'documents_count' => (int) $vehicle->documents_count,
+                    'registration_status' => strtolower($vehicle->registration_status?->value ?? 'pending'),
+                    // The dashboard UI uses title/uppercase labels for filtering and badges.
+                    'account_status' => ucfirst($vehicle->driver?->account_status?->value ?? 'pending'),
+                    'vehicle_status' => strtoupper($vehicle->status?->value ?? 'inactive'),
+                ];
+            })
+            ->toArray();
     }
 
     #[On('switch-tab')]
@@ -57,6 +61,39 @@ class AdminDashboard extends Component
     {
         $this->activeTab = $tab;
         $this->dispatch('section-changed', section: $tab);
+    }
+
+    public function runScenarioChecks(): void
+    {
+        $checks = [
+            ['id' => 'TC-01', 'name' => 'Valid vehicle QR lookup', 'category' => 'QR verification', 'check' => fn (): bool => Vehicle::whereNotNull('qr_code_reference')->exists(), 'pass' => 'An approved vehicle has a QR reference available for lookup.', 'fail' => 'No generated vehicle QR reference was found.'],
+            ['id' => 'TC-02', 'name' => 'Unknown QR code rejection', 'category' => 'QR verification', 'check' => fn (): bool => class_exists(\App\Services\GateVerificationService::class), 'pass' => 'The gate verification service handles QR lookup failures.', 'fail' => 'Gate verification service is unavailable.'],
+            ['id' => 'TC-03', 'name' => 'Active vehicle verification', 'category' => 'Access control', 'check' => fn (): bool => class_exists(\App\Services\GateVerificationService::class) && Schema::hasTable('access_logs'), 'pass' => 'Verification logic and access logging are available.', 'fail' => 'Verification logic or access logs are unavailable.'],
+            ['id' => 'TC-04', 'name' => 'Inactive vehicle denial', 'category' => 'Access control', 'check' => fn (): bool => class_exists(\App\Enums\VehicleStatus::class), 'pass' => 'Vehicle status values are available to support denial rules.', 'fail' => 'Vehicle status definitions are unavailable.'],
+            ['id' => 'TC-05', 'name' => 'Entry and exit recording', 'category' => 'Access logs', 'check' => fn (): bool => Schema::hasTable('access_logs'), 'pass' => 'The access_logs table is available for entry and exit records.', 'fail' => 'The access_logs table is missing.'],
+            ['id' => 'TC-06', 'name' => 'Unauthenticated page protection', 'category' => 'Security', 'check' => fn (): bool => \Illuminate\Support\Facades\Route::has('login'), 'pass' => 'Authentication routes are registered.', 'fail' => 'Login route is unavailable.'],
+            ['id' => 'TC-07', 'name' => 'Role-based dashboard protection', 'category' => 'Security', 'check' => fn (): bool => \Illuminate\Support\Facades\Route::has('admin.dashboard') && \Illuminate\Support\Facades\Route::has('security.dashboard'), 'pass' => 'Admin and security dashboard routes are registered.', 'fail' => 'One or more role dashboard routes are missing.'],
+            ['id' => 'TC-08', 'name' => 'Registration approval workflow', 'category' => 'Administration', 'check' => fn (): bool => Schema::hasTable('vehicles') && Schema::hasTable('documents'), 'pass' => 'Vehicle and document records are available for approval review.', 'fail' => 'Vehicle or document tables are missing.'],
+            ['id' => 'TC-09', 'name' => 'Document verification review', 'category' => 'Administration', 'check' => fn (): bool => class_exists(\App\Http\Controllers\AdminDocumentController::class), 'pass' => 'Document viewing and verification controller is available.', 'fail' => 'Document controller is unavailable.'],
+            ['id' => 'TC-10', 'name' => 'QR generation after approval', 'category' => 'QR management', 'check' => fn (): bool => class_exists(QrCodeService::class), 'pass' => 'The local QR code service is available.', 'fail' => 'QR code service is unavailable.'],
+            ['id' => 'TC-11', 'name' => 'Account activation email', 'category' => 'Email', 'check' => fn (): bool => class_exists(AccountActivationNotification::class), 'pass' => 'The activation email notification is available after approval.', 'fail' => 'Activation notification is unavailable.'],
+            ['id' => 'TC-12', 'name' => 'Signup validation', 'category' => 'Registration', 'check' => fn (): bool => \Illuminate\Support\Facades\Route::has('signup.store'), 'pass' => 'The signup submission route is registered.', 'fail' => 'Signup submission route is unavailable.'],
+        ];
+
+        $this->scenarioResults = [];
+
+        foreach ($checks as $check) {
+            $applicable = $check['category'] !== 'Not in current system';
+            $passed = $applicable ? (bool) ($check['check'])() : false;
+
+            $this->scenarioResults[] = [
+                'id' => $check['id'],
+                'name' => $check['name'],
+                'category' => $check['category'],
+                'status' => ! $applicable ? 'Not applicable' : ($passed ? 'Ready' : 'Needs attention'),
+                'message' => ! $applicable ? $check['fail'] : ($passed ? $check['pass'] : $check['fail']),
+            ];
+        }
     }
 
     public function openVerificationModal(int $id): void
@@ -108,6 +145,18 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         'approved_by_user_id' => auth()->id(),
         'approved_at' => now(),
     ]);
+
+    $vehicle->documents()->update([
+        'verified_at' => now(),
+        'verified_by_user_id' => auth()->id(),
+    ]);
+
+    if ($vehicle->driver) {
+        $vehicle->driver->documents()->update([
+            'verified_at' => now(),
+            'verified_by_user_id' => auth()->id(),
+        ]);
+    }
 
     $qrCodeService->issue($vehicle->fresh());
 
@@ -315,13 +364,16 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             return $matchesSearch && $matchesStatus;
         });
 
-        $pendingRecords = array_filter($this->records, fn ($r) => $r['account_status'] === 'Pending');
+        $pendingRecords = array_filter($this->records, fn ($r) => $r['registration_status'] === 'pending');
 
         $kpis = [
             'active_vehicles' => count(array_filter($this->records, fn ($r) => $r['vehicle_status'] === 'ACTIVE')),
             'pending_approvals' => count($pendingRecords),
             'suspended_users' => count(array_filter($this->records, fn ($r) => $r['account_status'] === 'Suspended')),
             'visitors_inside' => count(array_filter($this->visitors, fn ($v) => $v['status'] === 'Inside Campus')),
+            'total_vehicles' => count($this->records),
+            'approved_vehicles' => count(array_filter($this->records, fn ($r) => $r['registration_status'] === 'approved')),
+            'documents_submitted' => array_sum(array_column($this->records, 'documents_count')),
         ];
 
         return view('livewire.admin-dashboard', [

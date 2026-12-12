@@ -1,4 +1,4 @@
-@props(['title' => 'TsekQR | Account access'])
+@props(['title' => 'J-CARES | Account access'])
 
 <!DOCTYPE html>
 <html lang="en">
@@ -52,7 +52,7 @@
     <main class="grid min-h-screen lg:grid-cols-[1.02fr_.98fr]">
         <section class="auth-background relative hidden min-h-screen overflow-hidden px-12 py-10 lg:flex lg:flex-col xl:px-20">
             <div class="auth-enter flex w-full flex-1 items-center justify-center py-12">
-                <img src="{{ asset('images/logo.png') }}" alt="Logo" class="max-h-120 w-auto object-contain">
+                <img src="{{ asset('images/j-cares.png') }}" alt="Logo" class="max-h-120 w-auto object-contain">
             </div>
         </section>
 
@@ -60,7 +60,7 @@
             <div class="w-full max-w-[480px]">
                 <a href="/" class="auth-enter mb-10 inline-flex items-center gap-2 lg:hidden">
                     <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5b1725] text-xs font-black text-[#f4df9c]">TQ</span>
-                    <span class="text-lg font-bold text-[#5b1725]">TsekQR</span>
+                    <span class="text-lg font-bold text-[#5b1725]">J-CARES</span>
                 </a>
 
                 <div class="auth-enter">

@@ -40,6 +40,10 @@ Route::get('/security/documents/{document}/view', [AdminDocumentController::clas
     ->middleware(['auth', 'role:security'])
     ->name('security.documents.view');
 
+Route::get('/vehicle-owner/documents/{document}/view', [AdminDocumentController::class, 'view'])
+    ->middleware(['auth', 'role:user'])
+    ->name('vehicle-owner.documents.view');
+
 Route::view('/security-dashboard', 'security-dashboard.index')
     ->middleware('auth')
     ->name('security.dashboard');

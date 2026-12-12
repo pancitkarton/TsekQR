@@ -27,7 +27,7 @@ class AccountActivationNotification extends Notification
         );
 
         return (new MailMessage)
-            ->subject('Activate your TsekQR account')
+            ->subject('Activate your J-CARES account')
             ->greeting('Hello '.$notifiable->first_name.'!')
             ->line('Your vehicle registration application has been approved.')
             ->line('Click the button below to activate your account.')

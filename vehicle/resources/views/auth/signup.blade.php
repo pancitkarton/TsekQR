@@ -1,4 +1,4 @@
-<x-layouts.auth title="Create account | TsekQR">
+<x-layouts.auth title="Create account | J-CARES">
     <div class="mb-4">
         <h2 class="mt-2 text-4xl font-semibold tracking-tight text-[#35101a]">Create your account</h2>
         <p class="mt-2 text-sm leading-6 text-[#766a6d]">Sign up to get started.</p>
