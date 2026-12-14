@@ -1,8 +1,5 @@
 <div wire:poll.30s class="space-y-5">
     <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm sm:p-6">
-        <p class="text-xs font-semibold uppercase tracking-[.16em] text-[#800000]">
-            Temporary access
-        </p>
         <h3 class="mt-1 text-lg font-semibold text-[#35101a]">
             Generate temporary vehicle pass
         </h3>
@@ -85,10 +82,9 @@
     @if ($createdVisitor)
         <div x-data x-cloak x-show="true" class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#241a1d]/35 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="pass-created-title">
             <div class="relative max-h-[calc(100vh-2rem)] w-full max-w-2xl overflow-y-auto rounded-3xl border border-[#d9b451] bg-[#fff9e8] p-5 shadow-2xl sm:p-7">
-                <button type="button" wire:click="$set('createdVisitor', null)" class="absolute right-4 top-4 cursor-pointer rounded-xl p-2 text-[#766a6d] hover:bg-white hover:text-[#800000]" aria-label="Close generated pass">✕</button>
+                <button type="button" wire:click="$set('createdVisitor', null)" class="absolute right-4 top-4 cursor-pointer rounded-xl p-2 text-[#766a6d] hover:bg-white hover:text-[#800000]" aria-label="Close generated pass">â</button>
 
                 <div class="pr-10">
-                    <p class="text-xs font-semibold uppercase tracking-[.16em] text-[#8b6b22]">Pass created</p>
                     <h4 id="pass-created-title" class="mt-1 text-2xl font-semibold text-[#35101a]">Temporary vehicle pass</h4>
                     <p class="mt-1 text-sm text-[#766a6d]">The QR pass is ready to print or download.</p>
                 </div>
@@ -98,11 +94,11 @@
 
                     <dl class="grid min-w-0 flex-1 grid-cols-2 gap-4 text-sm">
                         <div><dt class="text-xs text-[#766a6d]">Vehicle owner</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->owner_name }}</dd></div>
-                        <div><dt class="text-xs text-[#766a6d]">Owner contact</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->owner_contact ?: '—' }}</dd></div>
+                        <div><dt class="text-xs text-[#766a6d]">Owner contact</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->owner_contact ?: 'â' }}</dd></div>
                         <div><dt class="text-xs text-[#766a6d]">Reason for visit</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->reason_for_visit }}</dd></div>
                         <div><dt class="text-xs text-[#766a6d]">Plate number</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->vehicle_plate }}</dd></div>
-                        <div><dt class="text-xs text-[#766a6d]">Vehicle</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->vehicle_type }} — {{ trim($createdVisitor->vehicle_make.' '.$createdVisitor->vehicle_model) ?: '—' }}</dd></div>
-                        <div><dt class="text-xs text-[#766a6d]">Color</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->vehicle_color ?: '—' }}</dd></div>
+                        <div><dt class="text-xs text-[#766a6d]">Vehicle</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->vehicle_type }} â {{ trim($createdVisitor->vehicle_make.' '.$createdVisitor->vehicle_model) ?: 'â' }}</dd></div>
+                        <div><dt class="text-xs text-[#766a6d]">Color</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->vehicle_color ?: 'â' }}</dd></div>
                         <div class="col-span-2"><dt class="text-xs text-[#766a6d]">Valid until</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->expires_at->format('M d, Y h:i A') }}</dd></div>
                     </dl>
                 </div>
@@ -116,3 +112,4 @@
         </div>
     @endif
 </div>
+

@@ -26,19 +26,15 @@
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300">
-                <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#766a6d]">Active Vehicles</p>
                 <p class="mt-2 text-3xl font-semibold tracking-tight text-emerald-700">{{ $kpis['active_vehicles'] }}</p>
             </div>
             <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300">
-                <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#766a6d]">Pending Approvals</p>
                 <p class="mt-2 text-3xl font-semibold tracking-tight text-[#8b6b22]">{{ $kpis['pending_approvals'] }}</p>
             </div>
             <div class="rounded-2xl border border-rose-200 bg-rose-50/70 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-rose-300">
-                <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#766a6d]">Suspended User Accounts</p>
                 <p class="mt-2 text-3xl font-semibold tracking-tight text-[#800000]">{{ $kpis['suspended_users'] }}</p>
             </div>
             <div class="rounded-2xl border border-sky-200 bg-sky-50/80 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-300">
-                <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#8b6b22]">Vehicles Registered on Campus</p>
                 <p class="mt-2 text-3xl font-semibold tracking-tight text-[#5b1725]">{{ $kpis['approved_vehicles'] }} <span class="text-xs font-medium text-[#766a6d]">of {{ $kpis['total_vehicles'] }}</span></p>
             </div>
         </div>
@@ -47,7 +43,6 @@
             <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Activity</p>
                         <h2 class="mt-1 text-base font-semibold text-[#35101a]">Recent actions</h2>
                     </div>
                     <button type="button" wire:click="switchTab('audit')" class="cursor-pointer rounded-lg border border-[#e4daca] px-3 py-1.5 text-xs font-semibold text-[#5b1725] transition hover:border-[#d9b451] hover:bg-[#fff9e8]">Audit trail</button>
@@ -68,7 +63,6 @@
             </div>
 
             <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Statistics</p>
                 <h2 class="mt-1 text-base font-semibold text-[#35101a]">Registration status</h2>
                 <div class="mt-4 grid grid-cols-2 gap-3">
                     <div class="rounded-xl bg-[#f0fdf4] p-3"><p class="text-xs text-emerald-700">Approved vehicles</p><p class="mt-1 text-xl font-semibold text-emerald-900">{{ $kpis['approved_vehicles'] }}</p></div>
@@ -84,7 +78,6 @@
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Predictive Analytics</p>
                     </div>
                     <h2 class="mt-1 text-sm font-semibold tracking-tight text-[#35101a]">Campus Vehicle Volume Forecast</h2>
                     <p class="mt-1 text-xs text-[#766a6d]">Example: use previous vehicle-entry volumes to estimate the next month's traffic.</p>
@@ -127,7 +120,6 @@
             <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Needs attention</p>
                         <h2 class="mt-1 text-base font-semibold text-[#35101a]">Pending applications</h2>
                     </div>
                     <button type="button" wire:click="switchTab('approvals')" class="cursor-pointer rounded-lg border border-[#e4daca] px-3 py-1.5 text-xs font-semibold text-[#5b1725] transition hover:border-[#d9b451] hover:bg-[#fff9e8]">View all</button>
@@ -148,7 +140,6 @@
             </div>
 
             <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">System snapshot</p>
                 <h2 class="mt-1 text-base font-semibold text-[#35101a]">Registration activity</h2>
                 <div class="mt-4 grid grid-cols-2 gap-3">
                     <div class="rounded-xl bg-[#f0fdf4] p-3">
@@ -178,7 +169,6 @@
         <div x-data="{ logSearch: '', logMovement: 'ALL' }" class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="flex flex-col gap-3 border-b border-[#eee7da] px-6 py-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Monitoring</p>
                 <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Gate Entry/Exit Logs</h2>
                 </div>
                 <div class="flex flex-col gap-2 sm:flex-row">
@@ -221,7 +211,6 @@
     @if ($activeTab === 'visitors')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="border-b border-[#eee7da] px-6 py-4">
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Monitoring</p>
                 <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Temporary Visitor Gate Records</h2>
             </div>
             <div class="overflow-x-auto">
@@ -239,7 +228,7 @@
                         @foreach ($visitors as $visitor)
                             <tr class="transition hover:bg-[#fbf8f1]/70">
                                 <td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $visitor['visitor_name'] }}</td>
-                                <td class="px-5 py-3.5 font-mono text-[#3d3033]">{{ $visitor['plate_number'] }}</td>
+                                <td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $visitor['plate_number'] }}</td>
                                 <td class="px-5 py-3.5 text-[#766a6d]">{{ $visitor['purpose'] }}</td>
                                 <td class="px-5 py-3.5 text-[#766a6d]">{{ $visitor['time_in'] }}</td>
                                 <td class="px-5 py-3.5">
@@ -259,7 +248,6 @@
     @if ($activeTab === 'account-approvals')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="border-b border-[#eee7da] px-6 py-4">
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Account Review</p>
                 <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Pending Account Approvals</h2>
                 <p class="mt-1 text-xs text-[#766a6d]">Review the applicant account and its submitted vehicle application together.</p>
             </div>
@@ -282,7 +270,6 @@
     @if ($activeTab === 'vehicle-approvals')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="border-b border-[#eee7da] px-6 py-4">
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Vehicle Review</p>
                 <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Pending Vehicle Approvals</h2>
                 <p class="mt-1 text-xs text-[#766a6d]">Review vehicle details and uploaded documents before activating campus access.</p>
             </div>
@@ -306,7 +293,6 @@
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="flex flex-col gap-3 border-b border-[#eee7da] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Registry</p>
                     <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Registered Vehicles &amp; Owners</h2>
                 </div>
                 <div class="flex flex-wrap items-center gap-2.5">
@@ -370,7 +356,7 @@
     @if ($activeTab === 'vehicles' && $editingVehicleId)
         <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#241a1d]/25 p-4 backdrop-blur-sm sm:p-6" style="backdrop-filter: blur(3px);">
             <div @click.stop class="my-4 max-h-[calc(100vh-2rem)] w-full max-w-3xl overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-5 text-[#241a1d] shadow-2xl sm:p-6">
-                <div class="flex items-center justify-between"><div><p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Vehicle maintenance</p><h3 class="mt-1 text-base font-semibold text-[#35101a]">Edit vehicle information</h3></div><button type="button" wire:click="closeVehicleEditor" class="cursor-pointer rounded-lg px-2 py-1 text-sm text-[#766a6d] hover:bg-[#fbf8f1]">&times;</button></div>
+                <div class="flex items-center justify-between"><div><h3 class="mt-1 text-base font-semibold text-[#35101a]">Edit vehicle information</h3></div><button type="button" wire:click="closeVehicleEditor" class="cursor-pointer rounded-lg px-2 py-1 text-sm text-[#766a6d] hover:bg-[#fbf8f1]">&times;</button></div>
             <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Plate number</label><input wire:model.defer="editingVehiclePlateNumber" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
                 <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Vehicle type</label><input wire:model.defer="editingVehicleType" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
@@ -389,7 +375,6 @@
         <div class="space-y-5">
             <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">User Registry</p>
                     <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Registered Users</h2>
                     <p class="mt-1 text-xs text-[#766a6d]">View registered vehicle owners and update basic account details.</p>
                 </div>
@@ -419,7 +404,7 @@
             </div>
             @if (false && $editingVehicleId)
                 <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm sm:p-6">
-                    <div class="flex items-center justify-between"><div><p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Vehicle maintenance</p><h3 class="mt-1 text-base font-semibold text-[#35101a]">Edit vehicle information</h3></div><button type="button" wire:click="closeVehicleEditor" class="cursor-pointer rounded-lg px-2 py-1 text-sm text-[#766a6d] hover:bg-[#fbf8f1]">&times;</button></div>
+                    <div class="flex items-center justify-between"><div><h3 class="mt-1 text-base font-semibold text-[#35101a]">Edit vehicle information</h3></div><button type="button" wire:click="closeVehicleEditor" class="cursor-pointer rounded-lg px-2 py-1 text-sm text-[#766a6d] hover:bg-[#fbf8f1]">&times;</button></div>
                     <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Plate number</label><input wire:model.defer="editingVehiclePlateNumber" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
                         <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Vehicle type</label><input wire:model.defer="editingVehicleType" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
@@ -435,7 +420,7 @@
             @if ($editingUserId)
                 <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#241a1d]/25 p-4 backdrop-blur-sm sm:p-6" style="backdrop-filter: blur(3px);">
                     <div @click.stop class="my-4 max-h-[calc(100vh-2rem)] w-full max-w-2xl overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-5 text-[#241a1d] shadow-2xl sm:p-6">
-                        <div class="flex items-center justify-between"><div><p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Account maintenance</p><h3 class="mt-1 text-base font-semibold text-[#35101a]">Edit user profile</h3></div><button type="button" wire:click="closeUserEditor" class="cursor-pointer rounded-lg px-2 py-1 text-sm text-[#766a6d] hover:bg-[#fbf8f1]">&times;</button></div>
+                        <div class="flex items-center justify-between"><div><h3 class="mt-1 text-base font-semibold text-[#35101a]">Edit user profile</h3></div><button type="button" wire:click="closeUserEditor" class="cursor-pointer rounded-lg px-2 py-1 text-sm text-[#766a6d] hover:bg-[#fbf8f1]">&times;</button></div>
                     <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Full name</label><input wire:model.defer="editingUserName" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">@error('editingUserName')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
                         <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Email</label><input wire:model.defer="editingUserEmail" type="email" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">@error('editingUserEmail')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
@@ -453,7 +438,6 @@
     @if ($activeTab === 'profile')
         <section x-data="{ editingProfile: false }" class="space-y-5">
             <div>
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Account</p>
                 <h2 class="mt-0.5 text-2xl font-semibold tracking-tight text-[#35101a]">My Profile</h2>
                 <p class="mt-1 text-sm text-[#766a6d]">Update your administrator account information and profile picture.</p>
             </div>
@@ -492,7 +476,6 @@
     @if ($activeTab === 'violations')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="border-b border-[#eee7da] px-6 py-4">
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Enforcement</p>
                 <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Violations &amp; User Account Suspensions</h2>
             </div>
             <div class="overflow-x-auto">
@@ -548,7 +531,6 @@
             <div class="my-4 max-h-[90vh] w-full max-w-5xl space-y-6 overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-6 text-[#241a1d] shadow-2xl sm:my-8 sm:p-8 lg:p-10">
                 <div class="flex items-start justify-between border-b border-[#eee7da] pb-4">
                     <div>
-                        <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Violation review</p>
                         <h3 class="mt-1 text-xl font-semibold text-[#35101a]">
                             {{ $this->reviewingViolation->vehicle?->plate_number ?? $this->reviewingViolation->temporaryVisitor?->vehicle_plate ?? 'Temporary pass' }}
                         </h3>
@@ -558,14 +540,12 @@
 
                 <div class="mt-5 grid gap-4 text-sm sm:grid-cols-2">
                     <div class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1] p-4">
-                        <p class="text-[11px] font-semibold uppercase tracking-wide text-[#800000]">Reported vehicle</p>
                         <p class="mt-2 font-semibold text-[#35101a]">{{ $this->reviewingViolation->vehicle?->plate_number ?? $this->reviewingViolation->temporaryVisitor?->vehicle_plate ?? 'Temporary pass' }}</p>
                         <p class="mt-1 text-[#766a6d]">{{ $this->reviewingViolation->vehicle?->vehicle_type ?? $this->reviewingViolation->temporaryVisitor?->vehicle_type ?? 'Temporary vehicle pass' }}</p>
                         <p class="mt-1 text-[#766a6d]">{{ $this->reviewingViolation->vehicle?->make }} {{ $this->reviewingViolation->vehicle?->model }}</p>
                         <p class="mt-1 text-[#766a6d]">Color: {{ $this->reviewingViolation->vehicle?->color ?? $this->reviewingViolation->temporaryVisitor?->vehicle_color ?? 'Not provided' }}</p>
                     </div>
                     <div class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1] p-4">
-                        <p class="text-[11px] font-semibold uppercase tracking-wide text-[#800000]">Reported owner</p>
                         <p class="mt-2 font-semibold text-[#35101a]">{{ $reportedDriver?->name ?? $this->reviewingViolation->temporaryVisitor?->owner_name ?? 'Temporary pass holder' }}</p>
                         <p class="mt-1 text-[#766a6d]">{{ $reportedDriver?->email ?? $this->reviewingViolation->temporaryVisitor?->owner_contact ?? 'No account linked' }}</p>
                         <p class="mt-1 text-[#766a6d]">Reported by: {{ $this->reviewingViolation->reportingOfficer?->name ?? 'Unknown officer' }}</p>
@@ -635,7 +615,6 @@
     @if ($activeTab === 'status')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="border-b border-[#eee7da] px-6 py-4">
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Vehicle Status</p>
                 <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Vehicle Status Overview (Active / Inactive)</h2>
             </div>
             <div class="overflow-x-auto">
@@ -692,7 +671,6 @@
         <div class="space-y-5 rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-sm">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Exports</p>
                     <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Administrative Reports Generator</h2>
                     <p class="mt-1 text-xs text-[#766a6d]">Exports owner-vehicle registry, gate access logs, user suspensions, and Exponential Smoothing forecast.</p>
                 </div>
@@ -723,7 +701,6 @@
     @if ($activeTab === 'calendar')
         <div class="max-w-xl space-y-5 rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-sm">
             <div>
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Schedule Rules</p>
                 <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Academic Validity Cutoffs (AY 2026-2027)</h2>
             </div>
             <div class="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
@@ -748,7 +725,6 @@
     @if ($activeTab === 'audit')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="border-b border-[#eee7da] px-6 py-4">
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Compliance</p>
                 <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Immutable Administrative Audit Trail</h2>
             </div>
             <div class="overflow-x-auto">
@@ -787,7 +763,6 @@
         <div class="my-4 max-h-[90vh] w-full max-w-5xl space-y-6 overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-6 text-[#241a1d] shadow-2xl sm:my-8 sm:p-8 lg:p-10" style="border-radius: 1.5rem;">
                     <div class="flex items-start justify-between border-b border-[#eee7da] pb-4">
                         <div>
-                            <p class="text-xs font-semibold uppercase tracking-[.16em] text-[#800000]">Credential Review</p>
                             <h3 class="mt-1 text-xl font-semibold tracking-tight text-[#35101a]">
                                 Verify Registration - {{ $this->reviewingRecord['plate_number'] }}
                             </h3>
@@ -838,7 +813,6 @@
                                         @endif
 
                                         <div class="space-y-1 p-3">
-                                            <p class="text-xs font-semibold uppercase tracking-wide text-[#5b1725]">{{ str_replace('_', ' ', $document->document_type) }}</p>
                                             <p class="truncate text-xs text-[#766a6d]" title="{{ $document->file_name }}">{{ $document->file_name }}</p>
                                             <a href="{{ $documentUrl }}" target="_blank" rel="noopener" class="inline-block pt-1 text-xs font-semibold text-[#800000] underline hover:text-[#45111d]">
                                                 Open document
@@ -872,7 +846,6 @@
 
                     <div x-show="showDeclinePrompt" x-cloak x-transition.opacity class="fixed inset-0 z-[60] flex items-center justify-center bg-[#241a1d]/20 p-4 backdrop-blur-sm">
                         <div @click.stop class="w-full max-w-lg rounded-2xl border border-[#e8dfce] bg-white p-7 shadow-2xl sm:p-8">
-                            <p class="text-xs font-semibold uppercase tracking-[.16em] text-red-700">Decline registration</p>
                             <h4 class="mt-1 text-lg font-semibold text-[#35101a]">Provide a decline message</h4>
                             <p class="mt-1 text-xs leading-5 text-[#766a6d]">Explain what the applicant needs to correct before submitting again.</p>
                             <textarea id="rejection-reason" wire:model="rejectionReason" rows="4" placeholder="Example: Please upload a clearer copy of the OR/CR." class="mt-4 w-full rounded-xl border border-[#d9b451] bg-white px-3 py-2.5 text-sm text-[#35101a] outline-none transition focus:border-[#800000] focus:ring-2 focus:ring-[#d9b451]/30"></textarea>
@@ -889,6 +862,9 @@
     </template>
     @endif
 </div>
+
+
+
 
 
 
