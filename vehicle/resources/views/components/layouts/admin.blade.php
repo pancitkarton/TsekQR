@@ -181,9 +181,12 @@
           desktopSidebarCollapsed: false,
           notifOpen: false,
           activeSection: 'overview',
-          dashboardType: @js($dashboardType)
+          dashboardType: @js($dashboardType),
+          profileName: @js(auth()->user()->name ?? 'Juan Dela Cruz'),
+          profilePhotoUrl: @js(auth()->user()?->photo_path ? asset('storage/' . auth()->user()->photo_path) : asset('images/pfp.jpg'))
       }"
-      x-on:section-changed.window="activeSection = $event.detail.section; mobileSidebarOpen = false">
+      x-on:section-changed.window="activeSection = $event.detail.section; mobileSidebarOpen = false"
+      x-on:admin-profile-updated.window="profileName = $event.detail.name; profilePhotoUrl = $event.detail.photoUrl">
 
     <div class="flex h-screen overflow-hidden">
         <!-- Mobile Backdrop -->
@@ -473,7 +476,7 @@
                         <img src="{{ asset('images/pfp.jpg') }}" alt="Default profile photo" class="h-9 w-9 shrink-0 rounded-xl object-cover" :class="desktopSidebarCollapsed ? 'h-8 w-8' : 'h-9 w-9'">
                     @endif
                     <div x-show="!desktopSidebarCollapsed" class="min-w-0 flex-1">
-                        <p class="truncate text-xs font-semibold text-white">{{ auth()->user()->name ?? 'Juan Dela Cruz' }}</p>
+                <p x-text="profileName" class="truncate text-xs font-semibold text-white">{{ auth()->user()->name ?? 'Juan Dela Cruz' }}</p>
                         <p class="truncate text-[11px] text-[#f4df9c]/75">{{ $dashboardRole === 'Administration' ? 'Administrator' : $dashboardRole }}</p>
                     </div>
                 </div>

@@ -102,6 +102,48 @@ class AdminDashboard extends Component
             ->toArray();
     }
 
+    public function refreshDashboard(): void
+    {
+        $this->users = User::query()
+            ->where('role', 'user')
+            ->latest('created_at')
+            ->get()
+            ->map(fn (User $user): array => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'id_number' => $user->id_number,
+                'affiliation' => $user->affiliation?->value ?? 'Not provided',
+                'account_status' => $user->account_status?->value ?? 'pending',
+                'photo_path' => $user->photo_path,
+                'vehicle_count' => $user->drivenVehicles()->count(),
+            ])
+            ->toArray();
+
+        $this->records = Vehicle::with('driver')
+            ->withCount('documents')
+            ->get()
+            ->map(function (Vehicle $vehicle): array {
+                return [
+                    'id' => $vehicle->id,
+                    'owner_name' => $vehicle->driver?->name ?? 'Unknown',
+                    'email' => $vehicle->driver?->email ?? '',
+                    'role' => $vehicle->driver?->affiliation?->value ?? '',
+                    'plate_number' => $vehicle->plate_number,
+                    'vehicle_type' => $vehicle->vehicle_type,
+                    'make' => $vehicle->make,
+                    'model' => $vehicle->model,
+                    'color' => $vehicle->color,
+                    'or_expiry' => $vehicle->or_expiry_date?->format('Y-m-d'),
+                    'documents_count' => (int) $vehicle->documents_count,
+                    'registration_status' => strtolower($vehicle->registration_status?->value ?? 'pending'),
+                    'account_status' => ucfirst($vehicle->driver?->account_status?->value ?? 'pending'),
+                    'vehicle_status' => strtoupper($vehicle->status?->value ?? 'inactive'),
+                ];
+            })
+            ->toArray();
+    }
+
     #[On('switch-tab')]
     public function switchTab(string $tab): void
     {
@@ -416,6 +458,13 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         $admin->save();
         $this->profilePhoto = null;
         $this->addAuditLog('ADMIN_PROFILE_UPDATED', $admin->name, implode(' | ', $oldValues));
+        $this->dispatch(
+            'admin-profile-updated',
+            name: $admin->name,
+            photoUrl: $admin->photo_path
+                ? asset('storage/' . $admin->photo_path)
+                : asset('images/pfp.jpg'),
+        );
         session()->flash('message', 'Administrator profile updated and added to the audit trail.');
     }
 

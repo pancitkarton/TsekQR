@@ -1,7 +1,7 @@
 @php
     $activeTab = $activeTab === 'scenarios' ? 'overview' : $activeTab;
 @endphp
-<div x-data class="space-y-6">
+<div x-data wire:poll.15s="refreshDashboard" class="space-y-6">
     <style>
         @keyframes fade-in {
             from { opacity: 0; transform: translateY(5px); }
