@@ -5,13 +5,13 @@
     $isVehicleOwnerDashboard = $dashboardType === 'owner';
     $dashboardRole = $isSecurityDashboard ? 'Security Personnel' : ($isVehicleOwnerDashboard ? 'Vehicle Owner' : 'Administration');
     $notificationCount = 0;
+    $notificationItems = [];
     $pendingRegistrationCount = 0;
-$pendingAccountCount = 0;
-$pendingVehicleCount = 0;
+    $pendingAccountCount = 0;
+    $pendingVehicleCount = 0;
     $openViolationCount = 0;
     $temporaryVisitorCount = 0;
-    $notificationLabel = $isSecurityDashboard ? 'Shift Notifications' : ($isVehicleOwnerDashboard ? 'Account Notifications' : 'Governance Alerts');
-    $notificationMessage = 'You have no new notifications.';
+    $notificationLabel = $isSecurityDashboard ? 'Recent Security Alerts' : ($isVehicleOwnerDashboard ? 'Registration Alerts' : 'Governance Alerts');
 
     if (auth()->check()) {
         if ($isSecurityDashboard) {
@@ -20,16 +20,24 @@ $pendingVehicleCount = 0;
                 ->where('verification_outcome', 'denied')
                 ->where('scanned_at', '>=', now()->subDay())
                 ->count();
-            $notificationMessage = $notificationCount > 0
-                ? $notificationCount . ' denied scan' . ($notificationCount === 1 ? '' : 's') . ' recorded in the last 24 hours.'
-                : 'No denied scans were recorded in the last 24 hours.';
+            if ($notificationCount > 0) {
+                $notificationItems[] = [
+                    'label' => 'Denied scans',
+                    'count' => $notificationCount,
+                    'message' => 'Recorded in the last 24 hours.',
+                ];
+            }
         } elseif ($isVehicleOwnerDashboard) {
             $notificationCount = auth()->user()->drivenVehicles()
-                ->whereIn('registration_status', ['pending', 'rejected'])
+                ->where('registration_status', 'rejected')
                 ->count();
-            $notificationMessage = $notificationCount > 0
-                ? 'Review the status of your vehicle registration.'
-                : 'Your vehicle registrations have no new updates.';
+            if ($notificationCount > 0) {
+                $notificationItems[] = [
+                    'label' => 'Rejected registrations',
+                    'count' => $notificationCount,
+                    'message' => 'Review the rejection details and update your registration.',
+                ];
+            }
         } else {
             $pendingRegistrationCount = \App\Models\Vehicle::query()
                 ->where('registration_status', 'pending')
@@ -42,10 +50,31 @@ $pendingVehicleCount = 0;
             $openViolationCount = \App\Models\ViolationLog::query()
                 ->whereIn('status', ['reported', 'under_review', 'confirmed'])
                 ->count();
-            $notificationCount = $pendingRegistrationCount;
-            $notificationMessage = $notificationCount > 0
-                ? $notificationCount . ' vehicle registration' . ($notificationCount === 1 ? '' : 's') . ' waiting for review.'
-                : 'There are no pending vehicle registrations.';
+            $notificationCount = $pendingAccountCount + $pendingVehicleCount + $openViolationCount;
+
+            if ($pendingAccountCount > 0) {
+                $notificationItems[] = [
+                    'label' => 'Account approvals',
+                    'count' => $pendingAccountCount,
+                    'message' => 'User account' . ($pendingAccountCount === 1 ? ' is' : 's are') . ' waiting for review.',
+                ];
+            }
+
+            if ($pendingVehicleCount > 0) {
+                $notificationItems[] = [
+                    'label' => 'Vehicle approvals',
+                    'count' => $pendingVehicleCount,
+                    'message' => 'Vehicle registration' . ($pendingVehicleCount === 1 ? ' is' : 's are') . ' waiting for review.',
+                ];
+            }
+
+            if ($openViolationCount > 0) {
+                $notificationItems[] = [
+                    'label' => 'Violations',
+                    'count' => $openViolationCount,
+                    'message' => 'Violation record' . ($openViolationCount === 1 ? ' needs' : 's need') . ' attention.',
+                ];
+            }
         }
     }
 @endphp
@@ -507,10 +536,20 @@ $pendingVehicleCount = 0;
                                 <span class="rounded-lg bg-[#f3ead3] px-2 py-0.5 text-[10px] font-bold text-[#5b1725]">{{ $notificationCount }} {{ $notificationCount === 1 ? 'item' : 'items' }}</span>
                             </div>
                             <ul class="mt-2 divide-y divide-[#eee7da] text-xs">
-                                <li class="py-2.5">
-                                    <p class="font-semibold text-[#35101a]">{{ $notificationCount > 0 ? 'Action required' : 'All caught up' }}</p>
-                                    <p class="mt-0.5 text-[#766a6d]">{{ $notificationMessage }}</p>
-                                </li>
+                                @forelse ($notificationItems as $item)
+                                    <li class="py-2.5">
+                                        <div class="flex items-center justify-between gap-3">
+                                            <p class="font-semibold text-[#35101a]">{{ $item['label'] }}</p>
+                                            <span class="rounded-md bg-[#f3ead3] px-1.5 py-0.5 text-[10px] font-bold text-[#5b1725]">{{ $item['count'] }}</span>
+                                        </div>
+                                        <p class="mt-0.5 text-[#766a6d]">{{ $item['message'] }}</p>
+                                    </li>
+                                @empty
+                                    <li class="py-2.5">
+                                        <p class="font-semibold text-[#35101a]">All caught up</p>
+                                        <p class="mt-0.5 text-[#766a6d]">There are no items requiring attention.</p>
+                                    </li>
+                                @endforelse
                             </ul>
                         </div>
                     </div>
