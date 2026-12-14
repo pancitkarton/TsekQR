@@ -12,6 +12,12 @@
     $openViolationCount = 0;
     $temporaryVisitorCount = 0;
     $notificationLabel = $isSecurityDashboard ? 'Recent Security Alerts' : ($isVehicleOwnerDashboard ? 'Registration Alerts' : 'Governance Alerts');
+    $ownerDriverPhoto = $isVehicleOwnerDashboard && auth()->check()
+        ? auth()->user()->documents()->where('document_type', 'driver_photo')->latest('created_at')->first()
+        : null;
+    $ownerDriverPhotoUrl = $ownerDriverPhoto
+        ? route('vehicle-owner.documents.view', $ownerDriverPhoto)
+        : null;
 
     if (auth()->check()) {
         if ($isSecurityDashboard) {
@@ -439,7 +445,9 @@
             <!-- Bottom Profile & Logout Footer -->
             <div class="border-t border-white/10 p-4">
                 <div class="flex items-center gap-3">
-                    @if (auth()->user()?->photo_path)
+                    @if ($ownerDriverPhotoUrl)
+                        <img src="{{ $ownerDriverPhotoUrl }}" alt="Driver 2x2 photo" class="h-9 w-9 shrink-0 rounded-xl border border-[#d9b451]/40 object-cover shadow-sm" :class="desktopSidebarCollapsed ? 'h-8 w-8' : 'h-9 w-9'">
+                    @elseif (auth()->user()?->photo_path)
                         <img src="{{ asset('storage/' . auth()->user()->photo_path) }}" alt="Profile photo" class="h-9 w-9 shrink-0 rounded-xl border border-[#d9b451]/40 object-cover shadow-sm" :class="desktopSidebarCollapsed ? 'h-8 w-8' : 'h-9 w-9'">
                     @else
                         <img src="{{ asset('images/pfp.jpg') }}" alt="Default profile photo" class="h-9 w-9 shrink-0 rounded-xl object-cover" :class="desktopSidebarCollapsed ? 'h-8 w-8' : 'h-9 w-9'">
@@ -556,7 +564,9 @@
 
                     <div x-data="{ profileOpen: false }" class="relative" @click.outside="profileOpen = false">
                         <button type="button" @click="profileOpen = !profileOpen" class="flex cursor-pointer items-center gap-2 rounded-xl border border-[#e4daca] bg-white p-1.5 text-[#5b1725] transition hover:border-[#c8b47a] hover:bg-[#fff9e8] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/20" aria-label="Open user profile menu">
-                            @if (auth()->user()?->photo_path)
+                            @if ($ownerDriverPhotoUrl)
+                                <img src="{{ $ownerDriverPhotoUrl }}" alt="Driver 2x2 photo" class="h-8 w-8 rounded-lg object-cover">
+                            @elseif (auth()->user()?->photo_path)
                                 <img src="{{ asset('storage/' . auth()->user()->photo_path) }}" alt="Profile photo" class="h-8 w-8 rounded-lg object-cover">
                             @else
                                 <img src="{{ asset('images/pfp.jpg') }}" alt="Default profile photo" class="h-8 w-8 rounded-lg object-cover">
