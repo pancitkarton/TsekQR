@@ -337,28 +337,6 @@
 </li>
                         <li>
                             <button type="button"
-                                    @click="$dispatch('switch-tab', { tab: 'vehicles' }); activeSection = 'vehicles'; mobileSidebarOpen = false"
-                                    :class="activeSection === 'vehicles' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
-                                    class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
-                                <svg class="h-4 w-4 shrink-0" :class="activeSection === 'vehicles' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-                                </svg>
-                                <span x-show="!desktopSidebarCollapsed" class="truncate">Registered Vehicles</span>
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button"
-                                    @click="$dispatch('switch-tab', { tab: 'users' }); activeSection = 'users'; mobileSidebarOpen = false"
-                                    :class="activeSection === 'users' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
-                                    class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
-                                <svg class="h-4 w-4 shrink-0" :class="activeSection === 'users' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19a4 4 0 10-6 0M12 13a4 4 0 100-8 4 4 0 000 8z" />
-                                </svg>
-                                <span x-show="!desktopSidebarCollapsed" class="truncate">Registered Users</span>
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button"
                                     @click="$dispatch('switch-tab', { tab: 'violations' }); activeSection = 'violations'; mobileSidebarOpen = false"
                                     :class="activeSection === 'violations' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
                                     class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left transition">
@@ -382,6 +360,28 @@
                         Governance &amp; Records
                     </p>
                     <ul class="mt-2 space-y-0.5">
+                        <li>
+                            <button type="button"
+                                    @click="$dispatch('switch-tab', { tab: 'vehicles' }); activeSection = 'vehicles'; mobileSidebarOpen = false"
+                                    :class="activeSection === 'vehicles' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
+                                    class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
+                                <svg class="h-4 w-4 shrink-0" :class="activeSection === 'vehicles' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                                </svg>
+                                <span x-show="!desktopSidebarCollapsed" class="truncate">Registered Vehicles</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button"
+                                    @click="$dispatch('switch-tab', { tab: 'users' }); activeSection = 'users'; mobileSidebarOpen = false"
+                                    :class="activeSection === 'users' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
+                                    class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
+                                <svg class="h-4 w-4 shrink-0" :class="activeSection === 'users' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19a4 4 0 10-6 0M12 13a4 4 0 100-8 4 4 0 000 8z" />
+                                </svg>
+                                <span x-show="!desktopSidebarCollapsed" class="truncate">Registered Users</span>
+                            </button>
+                        </li>
                         <li>
                             <button type="button"
                                     @click="$dispatch('switch-tab', { tab: 'status' }); activeSection = 'status'; mobileSidebarOpen = false"
@@ -435,6 +435,26 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                 </svg>
                                 <span x-show="!desktopSidebarCollapsed" class="truncate">Audit Trail</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Group 4: Administrator Account -->
+                <div>
+                    <p x-show="!desktopSidebarCollapsed" class="px-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#f4df9c]/70">
+                        Administrator Account
+                    </p>
+                    <ul class="mt-2 space-y-0.5">
+                        <li>
+                            <button type="button"
+                                    @click="$dispatch('switch-tab', { tab: 'profile' }); activeSection = 'profile'; mobileSidebarOpen = false"
+                                    :class="activeSection === 'profile' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
+                                    class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
+                                <svg class="h-4 w-4 shrink-0" :class="activeSection === 'profile' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 21a8 8 0 00-16 0M12 13a4 4 0 100-8 4 4 0 000 8z" />
+                                </svg>
+                                <span x-show="!desktopSidebarCollapsed" class="truncate">My Profile</span>
                             </button>
                         </li>
                     </ul>
@@ -574,7 +594,7 @@
                             <svg class="mr-1 h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" /></svg>
                         </button>
                         <div x-show="profileOpen" x-cloak x-transition.opacity class="absolute right-0 mt-2 w-48 rounded-xl border border-[#e8dfce] bg-white p-1.5 shadow-xl">
-                            <button type="button" @click="profileOpen = false; if (dashboardType !== 'admin') { activeSection = 'profile' }" class="block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-medium text-[#35101a] transition hover:bg-[#fbf8f1]">My Profile</button>
+<button type="button" @click="profileOpen = false; if (dashboardType === 'admin') { $dispatch('switch-tab', { tab: 'profile' }); } else { activeSection = 'profile' }" class="block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-medium text-[#35101a] transition hover:bg-[#fbf8f1]">My Profile</button>
                             @if (\Illuminate\Support\Facades\Route::has('logout'))
                                 <form method="POST" action="{{ route('logout') }}">
                                     @csrf

@@ -485,6 +485,73 @@ unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendB
     <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
     
+    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($activeTab === 'profile'): ?>
+        <section x-data="{ editingProfile: false }" class="space-y-5">
+            <div>
+                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Account</p>
+                <h2 class="mt-0.5 text-2xl font-semibold tracking-tight text-[#35101a]">My Profile</h2>
+                <p class="mt-1 text-sm text-[#766a6d]">Update your administrator account information and profile picture.</p>
+            </div>
+
+            <form wire:submit="saveAdminProfile" enctype="multipart/form-data" class="max-w-3xl rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm sm:p-6">
+                <div class="flex flex-col gap-5 border-b border-[#eee7da] pb-5 sm:flex-row sm:items-center">
+                    <div class="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#e7d7ad] bg-[#fff9e8]">
+                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($profilePhoto): ?>
+                            <img src="<?php echo e($profilePhoto->temporaryUrl()); ?>" alt="New profile preview" class="h-full w-full object-cover">
+                        <?php elseif(auth()->user()?->photo_path): ?>
+                            <img src="<?php echo e(asset('storage/' . auth()->user()->photo_path)); ?>" alt="Administrator profile photo" class="h-full w-full object-cover">
+                        <?php else: ?>
+                            <img src="<?php echo e(asset('images/pfp.jpg')); ?>" alt="Default profile photo" class="h-full w-full object-cover">
+                        <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-[#35101a]">Profile picture</h3>
+                        <p class="mt-1 text-xs text-[#766a6d]">Use a JPG, PNG, or WEBP image up to 5 MB.</p>
+                        <input type="file" wire:model="profilePhoto" accept="image/*" :disabled="!editingProfile" class="mt-3 block w-full cursor-pointer text-xs text-[#5b1725] file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#800000] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">
+                        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php $__errorArgs = ['profilePhoto'];
+$__bag = $errors->getBag($__errorArgs[1] ?? 'default');
+if ($__bag->has($__errorArgs[0])) :
+if (isset($message)) { $__messageOriginal = $message; }
+$message = $__bag->first($__errorArgs[0]); ?><p class="mt-1 text-xs text-red-700"><?php echo e($message); ?></p><?php unset($message);
+if (isset($__messageOriginal)) { $message = $__messageOriginal; }
+endif;
+unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+                    </div>
+                </div>
+
+                <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Full name</label><input wire:model="profileName" type="text" :disabled="!editingProfile" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15 disabled:cursor-not-allowed disabled:bg-[#fbf8f1] disabled:text-[#766a6d]"><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php $__errorArgs = ['profileName'];
+$__bag = $errors->getBag($__errorArgs[1] ?? 'default');
+if ($__bag->has($__errorArgs[0])) :
+if (isset($message)) { $__messageOriginal = $message; }
+$message = $__bag->first($__errorArgs[0]); ?><p class="mt-1 text-xs text-red-700"><?php echo e($message); ?></p><?php unset($message);
+if (isset($__messageOriginal)) { $message = $__messageOriginal; }
+endif;
+unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?></div>
+                    <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Email</label><input wire:model="profileEmail" type="email" :disabled="!editingProfile" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15 disabled:cursor-not-allowed disabled:bg-[#fbf8f1] disabled:text-[#766a6d]"><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php $__errorArgs = ['profileEmail'];
+$__bag = $errors->getBag($__errorArgs[1] ?? 'default');
+if ($__bag->has($__errorArgs[0])) :
+if (isset($message)) { $__messageOriginal = $message; }
+$message = $__bag->first($__errorArgs[0]); ?><p class="mt-1 text-xs text-red-700"><?php echo e($message); ?></p><?php unset($message);
+if (isset($__messageOriginal)) { $message = $__messageOriginal; }
+endif;
+unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?></div>
+                    <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">ID number</label><input wire:model="profileIdNumber" type="text" :disabled="!editingProfile" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15 disabled:cursor-not-allowed disabled:bg-[#fbf8f1] disabled:text-[#766a6d]"><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php $__errorArgs = ['profileIdNumber'];
+$__bag = $errors->getBag($__errorArgs[1] ?? 'default');
+if ($__bag->has($__errorArgs[0])) :
+if (isset($message)) { $__messageOriginal = $message; }
+$message = $__bag->first($__errorArgs[0]); ?><p class="mt-1 text-xs text-red-700"><?php echo e($message); ?></p><?php unset($message);
+if (isset($__messageOriginal)) { $message = $__messageOriginal; }
+endif;
+unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?></div>
+                    <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Role</label><input value="Administrator" disabled class="w-full rounded-xl border border-[#e4daca] bg-[#fbf8f1] px-3 py-2.5 text-sm text-[#766a6d]"></div>
+                </div>
+                <div class="mt-5 flex justify-end gap-3"><button type="button" x-show="!editingProfile" @click="editingProfile = true" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#45111d]">Edit Profile</button><span x-show="editingProfile" class="flex gap-3"><button type="button" @click="editingProfile = false" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:bg-[#fff9e8]">Cancel</button><button type="submit" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">Save profile changes</button></span></div>
+            </form>
+        </section>
+    <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+
+    
     <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($activeTab === 'violations'): ?>
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="border-b border-[#eee7da] px-6 py-4">

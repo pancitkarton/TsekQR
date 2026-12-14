@@ -5,6 +5,8 @@ namespace App\Livewire;
 use App\Models\User;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Livewire\WithFileUploads;
+use Illuminate\Http\UploadedFile;
 use App\Enums\RegistrationStatus;
 use App\Enums\AccountStatus;
 use App\Enums\VehicleStatus;
@@ -15,6 +17,8 @@ use Illuminate\Support\Facades\Schema;
 
 class AdminDashboard extends Component
 {
+    use WithFileUploads;
+
     public string $activeTab = 'overview';
     public string $search = '';
     public string $statusFilter = 'ALL';
@@ -40,6 +44,10 @@ class AdminDashboard extends Component
     public string $editingVehicleModel = '';
     public string $editingVehicleColor = '';
     public string $editingVehicleOrExpiry = '';
+    public string $profileName = '';
+    public string $profileEmail = '';
+    public string $profileIdNumber = '';
+    public ?UploadedFile $profilePhoto = null;
     public array $violations = [];
     public array $accessLogs = [];
     public array $visitors = [];
@@ -48,6 +56,11 @@ class AdminDashboard extends Component
 
     public function mount(): void
     {
+        $admin = auth()->user();
+        $this->profileName = $admin?->name ?? '';
+        $this->profileEmail = $admin?->email ?? '';
+        $this->profileIdNumber = (string) ($admin?->id_number ?? '');
+
         $this->users = User::query()
             ->where('role', 'user')
             ->latest('created_at')
@@ -377,6 +390,33 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
     public function closeVehicleEditor(): void
     {
         $this->editingVehicleId = null;
+    }
+
+    public function saveAdminProfile(): void
+    {
+        $admin = auth()->user();
+
+        $this->validate([
+            'profileName' => ['required', 'string', 'max:255'],
+            'profileEmail' => ['required', 'email', 'max:255', 'unique:users,email,' . $admin->id],
+            'profileIdNumber' => ['nullable', 'string', 'max:50'],
+            'profilePhoto' => ['nullable', 'image', 'max:5120'],
+        ]);
+
+        $oldValues = [$admin->name, $admin->email, $admin->id_number, $admin->photo_path];
+
+        $admin->name = $this->profileName;
+        $admin->email = $this->profileEmail;
+        $admin->id_number = $this->profileIdNumber ?: null;
+
+        if ($this->profilePhoto) {
+            $admin->photo_path = $this->profilePhoto->store('profile-photos', 'public');
+        }
+
+        $admin->save();
+        $this->profilePhoto = null;
+        $this->addAuditLog('ADMIN_PROFILE_UPDATED', $admin->name, implode(' | ', $oldValues));
+        session()->flash('message', 'Administrator profile updated and added to the audit trail.');
     }
 
     public function saveVehicleEdit(): void
