@@ -89,7 +89,7 @@
                         <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Predictive Analytics</p>
                     </div>
                     <h2 class="mt-1 text-sm font-semibold tracking-tight text-[#35101a]">Campus Vehicle Volume Forecast</h2>
-                    <p class="mt-1 text-xs text-[#766a6d]">Example: use previous vehicle-entry volumes to estimate the next monthÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂs traffic.</p>
+                    <p class="mt-1 text-xs text-[#766a6d]">Example: use previous vehicle-entry volumes to estimate the next month's traffic.</p>
                 </div>
                 <span class="inline-flex items-center rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-3 py-1.5 text-xs font-semibold text-[#5b1725]">
                     Projected Next Month: <?php echo e($forecastData['next_prediction']); ?> entries
@@ -140,7 +140,7 @@
                         <button type="button" wire:click="openVerificationModal(<?php echo e($record['id']); ?>)" class="flex w-full cursor-pointer items-center justify-between rounded-xl border border-[#eee7da] px-3 py-2.5 text-left transition hover:border-[#d9b451] hover:bg-[#fffaf0]">
                             <span class="min-w-0">
                                 <span class="block truncate text-sm font-semibold text-[#35101a]"><?php echo e($record['owner_name']); ?></span>
-                                <span class="block text-xs text-[#766a6d]"><?php echo e($record['plate_number']); ?> ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ· <?php echo e($record['vehicle_type']); ?></span>
+                                <span class="block text-xs text-[#766a6d]"><?php echo e($record['plate_number']); ?> - <?php echo e($record['vehicle_type']); ?></span>
                             </span>
                             <span class="ml-3 shrink-0 rounded-lg bg-[#fff9e8] px-2 py-1 text-[10px] font-bold uppercase text-[#8b6b22]">Review</span>
                         </button>
@@ -247,7 +247,7 @@
                                 <td class="px-5 py-3.5 text-[#766a6d]"><?php echo e($visitor['purpose']); ?></td>
                                 <td class="px-5 py-3.5 text-[#766a6d]"><?php echo e($visitor['time_in']); ?></td>
                                 <td class="px-5 py-3.5">
-                                    <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold <?php echo e($visitor['status'] === 'Inside Campus' ? 'border border-[#e7d7ad] bg-[#fff9e8] text-[#8b6b22]' : 'border border-[#e4daca] bg-[#fbf8f1] text-[#5a4d50]'); ?>">
+                                    <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold <?php echo e(in_array($visitor['status'], ['Inside Campus', 'Pass Active'], true) ? 'border border-emerald-200 bg-emerald-50 text-emerald-800' : 'border border-[#e4daca] bg-[#fbf8f1] text-[#5a4d50]'); ?>">
                                         <?php echo e($visitor['status']); ?>
 
                                     </span>
@@ -791,7 +791,7 @@ unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendB
         <div class="max-w-xl space-y-5 rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-sm">
             <div>
                 <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Schedule Rules</p>
-                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Academic Validity Cutoffs (AY 2026ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ2027)</h2>
+                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Academic Validity Cutoffs (AY 2026-2027)</h2>
             </div>
             <div class="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
                 <div>
@@ -856,7 +856,7 @@ unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendB
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-[.16em] text-[#800000]">Credential Review</p>
                             <h3 class="mt-1 text-xl font-semibold tracking-tight text-[#35101a]">
-                                Verify Registration ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ <?php echo e($this->reviewingRecord['plate_number']); ?>
+                                Verify Registration - <?php echo e($this->reviewingRecord['plate_number']); ?>
 
                             </h3>
                         </div>
@@ -965,6 +965,7 @@ unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendB
     </template>
     <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 </div>
+
 
 
 

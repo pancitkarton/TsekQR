@@ -11,6 +11,9 @@ use App\Enums\RegistrationStatus;
 use App\Enums\AccountStatus;
 use App\Enums\VehicleStatus;
 use App\Models\Vehicle;
+use App\Models\AccessLog;
+use App\Models\AdminAuditLog;
+use App\Models\TemporaryVisitor;
 use App\Notifications\AccountActivationNotification;
 use App\Services\QrCodeService;
 use App\Enums\DriverStatus;
@@ -65,7 +68,12 @@ class AdminDashboard extends Component
         $this->profileName = $admin?->name ?? '';
         $this->profileEmail = $admin?->email ?? '';
         $this->profileIdNumber = (string) ($admin?->id_number ?? '');
+        $this->loadAuditLogs();
         $this->loadViolations();
+        $this->loadAccessLogs();
+        $this->loadTemporaryVisitors();
+        $this->loadAccessLogs();
+        $this->loadTemporaryVisitors();
 
         $this->users = User::query()
             ->where('role', 'user')
@@ -111,6 +119,7 @@ class AdminDashboard extends Component
 
     public function refreshDashboard(): void
     {
+        $this->loadAuditLogs();
         $this->loadViolations();
         $this->users = User::query()
             ->where('role', 'user')
@@ -151,6 +160,64 @@ class AdminDashboard extends Component
                 ];
             })
             ->toArray();
+    }
+
+    protected function loadAccessLogs(): void
+    {
+        $this->accessLogs = AccessLog::with([
+            'vehicle',
+            'driver',
+            'temporaryVisitor',
+        ])
+            ->latest('scanned_at')
+            ->get()
+            ->map(function (AccessLog $log): array {
+                $temporary = $log->temporaryVisitor;
+                $direction = $log->event_type?->value ?? 'entry';
+
+                return [
+                    'timestamp' => $log->scanned_at?->format('M d, Y h:i A') ?? 'Not recorded',
+                    'plate_number' => $log->vehicle?->plate_number
+                        ?? $temporary?->vehicle_plate
+                        ?? 'Temporary pass',
+                    'owner_name' => $log->driver?->name
+                        ?? $temporary?->owner_name
+                        ?? 'Temporary pass holder',
+                    'role' => $log->driver?->affiliation?->value ?? 'Temporary pass',
+                    'direction' => $direction === 'entry' ? 'IN' : 'OUT',
+                    'outcome' => $log->verification_outcome?->value ?? 'unknown',
+                ];
+            })
+            ->all();
+    }
+
+    protected function loadTemporaryVisitors(): void
+    {
+        $this->visitors = TemporaryVisitor::with([
+            'accessLogs',
+        ])
+            ->latest('created_at')
+            ->get()
+            ->map(function (TemporaryVisitor $visitor): array {
+                $latestAllowedLog = $visitor->accessLogs
+                    ->filter(fn (AccessLog $log): bool => $log->verification_outcome?->value === 'allowed')
+                    ->first();
+
+                $inside = $latestAllowedLog?->event_type?->value === 'entry';
+
+                return [
+                    'visitor_name' => $visitor->owner_name,
+                    'plate_number' => $visitor->vehicle_plate,
+                    'purpose' => $visitor->reason_for_visit ?? 'Not provided',
+                    'time_in' => $latestAllowedLog?->scanned_at?->format('M d, Y h:i A')
+                        ?? $visitor->valid_from?->format('M d, Y h:i A')
+                        ?? 'Not recorded',
+                    'status' => $inside
+                        ? 'Inside Campus'
+                        : ($visitor->isUsable() ? 'Pass Active' : ucfirst($visitor->status)),
+                ];
+            })
+            ->all();
     }
 
     protected function loadViolations(): void
@@ -698,11 +765,34 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         }
     }
 
+    protected function loadAuditLogs(): void
+    {
+        $this->auditLogs = AdminAuditLog::query()
+            ->latest('created_at')
+            ->limit(50)
+            ->get()
+            ->map(fn (AdminAuditLog $log): array => [
+                'timestamp' => $log->created_at?->format('M d, Y h:i A') ?? 'Not recorded',
+                'admin' => $log->admin?->name ?? 'Administrator',
+                'action' => $log->action,
+                'target' => $log->target ?? 'Not specified',
+                'transition' => $log->transition ?? '',
+            ])
+            ->all();
+    }
+
     protected function addAuditLog(string $action, string $target, string $transition): void
     {
+        AdminAuditLog::create([
+            'admin_user_id' => auth()->id(),
+            'action' => $action,
+            'target' => $target,
+            'transition' => $transition,
+        ]);
+
         array_unshift($this->auditLogs, [
             'timestamp' => now()->format('M d, Y h:i A'),
-            'admin' => 'Administrator',
+            'admin' => auth()->user()?->name ?? 'Administrator',
             'action' => $action,
             'target' => $target,
             'transition' => $transition,
@@ -750,6 +840,10 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         ]);
     }
 }
+
+
+
+
 
 
 
