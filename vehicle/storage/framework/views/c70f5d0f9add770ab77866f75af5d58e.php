@@ -63,7 +63,7 @@ $pendingVehicleCount = 0;
             $pendingRegistrationCount = \App\Models\Vehicle::query()
                 ->where('registration_status', 'pending')
                 ->count();
-            $pendingVehicleCount = \\App\\Models\\Vehicle::query() ->where('registration_status', 'pending') ->whereHas('driver', fn ($query) => $query->where('account_status', 'active')) ->count();
+            $pendingVehicleCount = $pendingRegistrationCount;
             $pendingAccountCount = \App\Models\User::query()
                 ->where('account_status', 'pending')
                 ->where('role', 'user')
