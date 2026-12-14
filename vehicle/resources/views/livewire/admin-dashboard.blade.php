@@ -354,7 +354,7 @@
                                         {{ $record['vehicle_status'] }}
                                     </span>
                                 </td>
-                                <td class="px-5 py-3.5 text-right"><button type="button" wire:click="openVehicleEditor({{ $record['id'] }})" class="cursor-pointer rounded-xl border border-[#d9b451] bg-[#fff9e8] px-3 py-2 text-xs font-semibold text-[#5b1725] transition hover:bg-[#f3ead3]">Edit vehicle</button></td>
+                                <td class="px-5 py-3.5 text-right"><button type="button" wire:click="openVehicleEditor({{ $record['id'] }})" class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#45111d]">Edit vehicle</button></td>
                             </tr>
                         @empty
                             <tr>
@@ -407,7 +407,7 @@
                                     <td class="px-5 py-3.5 text-[#3d3033]">{{ $user['id_number'] ?: 'Not provided' }}</td>
                                     <td class="px-5 py-3.5 text-[#766a6d]">{{ ucfirst($user['affiliation']) }}</td>
                                     <td class="px-5 py-3.5 font-semibold text-[#5b1725]">{{ $user['vehicle_count'] }}</td>
-                                    <td class="px-5 py-3.5"><span class="inline-flex rounded-lg border border-[#e7d7ad] bg-[#fff9e8] px-2.5 py-1 text-[11px] font-semibold uppercase text-[#8b6b22]">{{ $user['account_status'] }}</span></td>
+                                    <td class="px-5 py-3.5"><span class="inline-flex rounded-lg border px-2.5 py-1 text-[11px] font-semibold uppercase {{ $user['account_status'] === 'active' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : ($user['account_status'] === 'disabled' ? 'border-gray-300 bg-gray-100 text-gray-600' : 'border-[#e7d7ad] bg-[#fff9e8] text-[#8b6b22]') }}">{{ $user['account_status'] }}</span></td>
                                     <td class="px-5 py-3.5 text-right"><button type="button" wire:click="openUserEditor({{ $user['id'] }})" class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#45111d]">Edit profile</button></td>
                                 </tr>
                             @empty
