@@ -343,6 +343,17 @@ $pendingVehicleCount = 0;
                         </li>
                         <li>
                             <button type="button"
+                                    @click="$dispatch('switch-tab', { tab: 'users' }); activeSection = 'users'; mobileSidebarOpen = false"
+                                    :class="activeSection === 'users' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
+                                    class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
+                                <svg class="h-4 w-4 shrink-0" :class="activeSection === 'users' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19a4 4 0 10-6 0M12 13a4 4 0 100-8 4 4 0 000 8z" />
+                                </svg>
+                                <span x-show="!desktopSidebarCollapsed" class="truncate">Registered Users</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button"
                                     @click="$dispatch('switch-tab', { tab: 'violations' }); activeSection = 'violations'; mobileSidebarOpen = false"
                                     :class="activeSection === 'violations' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
                                     class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left transition">

@@ -336,6 +336,7 @@
                             <th class="px-5 py-3">OR Expiry</th>
                             <th class="px-5 py-3">User Account</th>
                             <th class="px-5 py-3">Vehicle Status</th>
+                            <th class="px-5 py-3 text-right">Action</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#eee7da]">
@@ -360,15 +361,126 @@
 
                                     </span>
                                 </td>
+                                <td class="px-5 py-3.5 text-right"><button type="button" wire:click="openVehicleEditor(<?php echo e($record['id']); ?>)" class="cursor-pointer rounded-xl border border-[#d9b451] bg-[#fff9e8] px-3 py-2 text-xs font-semibold text-[#5b1725] transition hover:bg-[#f3ead3]">Edit vehicle</button></td>
                             </tr>
                         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
                             <tr>
-                                <td colspan="6" class="px-5 py-8 text-center text-[#766a6d]">No matching records found.</td>
+                                <td colspan="7" class="px-5 py-8 text-center text-[#766a6d]">No matching records found.</td>
                             </tr>
                         <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                     </tbody>
                 </table>
             </div>
+        </div>
+    <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+
+    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($activeTab === 'vehicles' && $editingVehicleId): ?>
+        <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#241a1d]/25 p-4 backdrop-blur-sm sm:p-6" style="backdrop-filter: blur(3px);">
+            <div @click.stop class="my-4 max-h-[calc(100vh-2rem)] w-full max-w-3xl overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-5 text-[#241a1d] shadow-2xl sm:p-6">
+                <div class="flex items-center justify-between"><div><p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Vehicle maintenance</p><h3 class="mt-1 text-base font-semibold text-[#35101a]">Edit vehicle information</h3></div><button type="button" wire:click="closeVehicleEditor" class="cursor-pointer rounded-lg px-2 py-1 text-sm text-[#766a6d] hover:bg-[#fbf8f1]">&times;</button></div>
+            <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Plate number</label><input wire:model.defer="editingVehiclePlateNumber" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Vehicle type</label><input wire:model.defer="editingVehicleType" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Make</label><input wire:model.defer="editingVehicleMake" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Model</label><input wire:model.defer="editingVehicleModel" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Color</label><input wire:model.defer="editingVehicleColor" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">OR/CR expiry</label><input wire:model.defer="editingVehicleOrExpiry" type="date" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+            </div>
+                <div class="mt-5 flex justify-end gap-3"><button type="button" wire:click="closeVehicleEditor" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Cancel</button><button type="button" wire:click="saveVehicleEdit" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">Save changes</button></div>
+            </div>
+        </div>
+    <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+
+    
+    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($activeTab === 'users'): ?>
+        <div class="space-y-5">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">User Registry</p>
+                    <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Registered Users</h2>
+                    <p class="mt-1 text-xs text-[#766a6d]">View registered vehicle owners and update basic account details.</p>
+                </div>
+                <span class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-3 py-1.5 text-xs font-semibold text-[#8b6b22]"><?php echo e(count($users)); ?> users</span>
+            </div>
+
+            <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
+                        <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]"><tr><th class="px-5 py-3">User</th><th class="px-5 py-3">ID Number</th><th class="px-5 py-3">Affiliation</th><th class="px-5 py-3">Vehicles</th><th class="px-5 py-3">Account Status</th><th class="px-5 py-3 text-right">Action</th></tr></thead>
+                        <tbody class="divide-y divide-[#eee7da]">
+                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__empty_1 = true; $__currentLoopData = $users; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $user): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                                <tr class="transition hover:bg-[#fbf8f1]/70">
+                                    <td class="px-5 py-3.5"><div class="font-semibold text-[#35101a]"><?php echo e($user['name']); ?></div><div class="text-[11px] text-[#766a6d]"><?php echo e($user['email']); ?></div></td>
+                                    <td class="px-5 py-3.5 text-[#3d3033]"><?php echo e($user['id_number'] ?: 'Not provided'); ?></td>
+                                    <td class="px-5 py-3.5 text-[#766a6d]"><?php echo e(ucfirst($user['affiliation'])); ?></td>
+                                    <td class="px-5 py-3.5 font-semibold text-[#5b1725]"><?php echo e($user['vehicle_count']); ?></td>
+                                    <td class="px-5 py-3.5"><span class="inline-flex rounded-lg border border-[#e7d7ad] bg-[#fff9e8] px-2.5 py-1 text-[11px] font-semibold uppercase text-[#8b6b22]"><?php echo e($user['account_status']); ?></span></td>
+                                    <td class="px-5 py-3.5 text-right"><button type="button" wire:click="openUserEditor(<?php echo e($user['id']); ?>)" class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#45111d]">Edit profile</button></td>
+                                </tr>
+                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+                                <tr><td colspan="6" class="px-5 py-8 text-center text-[#766a6d]">No registered vehicle owners found.</td></tr>
+                            <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(false && $editingVehicleId): ?>
+                <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm sm:p-6">
+                    <div class="flex items-center justify-between"><div><p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Vehicle maintenance</p><h3 class="mt-1 text-base font-semibold text-[#35101a]">Edit vehicle information</h3></div><button type="button" wire:click="closeVehicleEditor" class="cursor-pointer rounded-lg px-2 py-1 text-sm text-[#766a6d] hover:bg-[#fbf8f1]">&times;</button></div>
+                    <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Plate number</label><input wire:model.defer="editingVehiclePlateNumber" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Vehicle type</label><input wire:model.defer="editingVehicleType" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Make</label><input wire:model.defer="editingVehicleMake" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Model</label><input wire:model.defer="editingVehicleModel" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Color</label><input wire:model.defer="editingVehicleColor" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">OR/CR expiry</label><input wire:model.defer="editingVehicleOrExpiry" type="date" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                    </div>
+                    <div class="mt-5 flex justify-end gap-3"><button type="button" wire:click="closeVehicleEditor" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Cancel</button><button type="button" wire:click="saveVehicleEdit" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">Save changes</button></div>
+                </div>
+            <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+
+            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($editingUserId): ?>
+                <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#241a1d]/25 p-4 backdrop-blur-sm sm:p-6" style="backdrop-filter: blur(3px);">
+                    <div @click.stop class="my-4 max-h-[calc(100vh-2rem)] w-full max-w-2xl overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-5 text-[#241a1d] shadow-2xl sm:p-6">
+                        <div class="flex items-center justify-between"><div><p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Account maintenance</p><h3 class="mt-1 text-base font-semibold text-[#35101a]">Edit user profile</h3></div><button type="button" wire:click="closeUserEditor" class="cursor-pointer rounded-lg px-2 py-1 text-sm text-[#766a6d] hover:bg-[#fbf8f1]">&times;</button></div>
+                    <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Full name</label><input wire:model.defer="editingUserName" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php $__errorArgs = ['editingUserName'];
+$__bag = $errors->getBag($__errorArgs[1] ?? 'default');
+if ($__bag->has($__errorArgs[0])) :
+if (isset($message)) { $__messageOriginal = $message; }
+$message = $__bag->first($__errorArgs[0]); ?><p class="mt-1 text-xs text-red-700"><?php echo e($message); ?></p><?php unset($message);
+if (isset($__messageOriginal)) { $message = $__messageOriginal; }
+endif;
+unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?></div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Email</label><input wire:model.defer="editingUserEmail" type="email" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php $__errorArgs = ['editingUserEmail'];
+$__bag = $errors->getBag($__errorArgs[1] ?? 'default');
+if ($__bag->has($__errorArgs[0])) :
+if (isset($message)) { $__messageOriginal = $message; }
+$message = $__bag->first($__errorArgs[0]); ?><p class="mt-1 text-xs text-red-700"><?php echo e($message); ?></p><?php unset($message);
+if (isset($__messageOriginal)) { $message = $__messageOriginal; }
+endif;
+unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?></div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">ID number</label><input wire:model.defer="editingUserIdNumber" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php $__errorArgs = ['editingUserIdNumber'];
+$__bag = $errors->getBag($__errorArgs[1] ?? 'default');
+if ($__bag->has($__errorArgs[0])) :
+if (isset($message)) { $__messageOriginal = $message; }
+$message = $__bag->first($__errorArgs[0]); ?><p class="mt-1 text-xs text-red-700"><?php echo e($message); ?></p><?php unset($message);
+if (isset($__messageOriginal)) { $message = $__messageOriginal; }
+endif;
+unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?></div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Account status</label><select wire:model.defer="editingUserAccountStatus" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"><option value="pending">Pending</option><option value="active">Active</option><option value="disabled">Disabled</option></select><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php $__errorArgs = ['editingUserAccountStatus'];
+$__bag = $errors->getBag($__errorArgs[1] ?? 'default');
+if ($__bag->has($__errorArgs[0])) :
+if (isset($message)) { $__messageOriginal = $message; }
+$message = $__bag->first($__errorArgs[0]); ?><p class="mt-1 text-xs text-red-700"><?php echo e($message); ?></p><?php unset($message);
+if (isset($__messageOriginal)) { $message = $__messageOriginal; }
+endif;
+unset($__errorArgs, $__bag); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?></div>
+                    </div>
+                        <div class="mt-5 flex justify-end gap-3"><button type="button" wire:click="closeUserEditor" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Cancel</button><button type="button" wire:click="saveUserEdit" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">Save changes</button></div>
+                    </div>
+                </div>
+            <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
         </div>
     <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 

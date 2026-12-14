@@ -27,6 +27,19 @@ class AdminDashboard extends Component
 
     // Registered Owner & Vehicle records
     public array $records = [];
+    public array $users = [];
+    public ?int $editingUserId = null;
+    public string $editingUserName = '';
+    public string $editingUserEmail = '';
+    public string $editingUserIdNumber = '';
+    public string $editingUserAccountStatus = 'pending';
+    public ?int $editingVehicleId = null;
+    public string $editingVehiclePlateNumber = '';
+    public string $editingVehicleType = '';
+    public string $editingVehicleMake = '';
+    public string $editingVehicleModel = '';
+    public string $editingVehicleColor = '';
+    public string $editingVehicleOrExpiry = '';
     public array $violations = [];
     public array $accessLogs = [];
     public array $visitors = [];
@@ -35,6 +48,22 @@ class AdminDashboard extends Component
 
     public function mount(): void
     {
+        $this->users = User::query()
+            ->where('role', 'user')
+            ->latest('created_at')
+            ->get()
+            ->map(fn (User $user): array => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'id_number' => $user->id_number,
+                'affiliation' => $user->affiliation?->value ?? 'Not provided',
+                'account_status' => $user->account_status?->value ?? 'pending',
+                'photo_path' => $user->photo_path,
+                'vehicle_count' => $user->drivenVehicles()->count(),
+            ])
+            ->toArray();
+
         $this->records = Vehicle::with('driver')
             ->withCount('documents')
             ->get()
@@ -46,6 +75,9 @@ class AdminDashboard extends Component
                     'role' => $vehicle->driver?->affiliation?->value ?? '',
                     'plate_number' => $vehicle->plate_number,
                     'vehicle_type' => $vehicle->vehicle_type,
+                    'make' => $vehicle->make,
+                    'model' => $vehicle->model,
+                    'color' => $vehicle->color,
                     'or_expiry' => $vehicle->or_expiry_date?->format('Y-m-d'),
                     'documents_count' => (int) $vehicle->documents_count,
                     'registration_status' => strtolower($vehicle->registration_status?->value ?? 'pending'),
@@ -280,6 +312,113 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         session()->flash('message', 'User account suspension lifted.');
     }
 
+    public function openUserEditor(int $id): void
+    {
+        $user = User::findOrFail($id);
+
+        $this->editingUserId = $user->id;
+        $this->editingUserName = $user->name;
+        $this->editingUserEmail = $user->email;
+        $this->editingUserIdNumber = (string) ($user->id_number ?? '');
+        $this->editingUserAccountStatus = $user->account_status?->value ?? 'pending';
+    }
+
+    public function closeUserEditor(): void
+    {
+        $this->editingUserId = null;
+    }
+
+    public function saveUserEdit(): void
+    {
+        $this->validate([
+            'editingUserName' => ['required', 'string', 'max:255'],
+            'editingUserEmail' => ['required', 'email', 'max:255', 'unique:users,email,' . $this->editingUserId],
+            'editingUserIdNumber' => ['nullable', 'string', 'max:50'],
+            'editingUserAccountStatus' => ['required', 'in:pending,active,disabled'],
+        ]);
+
+        $user = User::findOrFail($this->editingUserId);
+        $oldValues = [$user->name, $user->email, $user->id_number, $user->account_status?->value];
+
+        $user->update([
+            'name' => $this->editingUserName,
+            'email' => $this->editingUserEmail,
+            'id_number' => $this->editingUserIdNumber ?: null,
+            'account_status' => $this->editingUserAccountStatus,
+        ]);
+
+        $this->users = collect($this->users)->map(function (array $item) use ($user): array {
+            return $item['id'] === $user->id ? [
+                ...$item,
+                'name' => $user->name,
+                'email' => $user->email,
+                'id_number' => $user->id_number,
+                'account_status' => $user->account_status?->value ?? 'pending',
+            ] : $item;
+        })->all();
+
+        $this->addAuditLog('USER_PROFILE_UPDATED', $user->name, implode(' | ', $oldValues));
+        $this->closeUserEditor();
+        session()->flash('message', 'User profile updated and added to the audit trail.');
+    }
+
+    public function openVehicleEditor(int $id): void
+    {
+        $vehicle = Vehicle::findOrFail($id);
+        $this->editingVehicleId = $vehicle->id;
+        $this->editingVehiclePlateNumber = $vehicle->plate_number;
+        $this->editingVehicleType = $vehicle->vehicle_type;
+        $this->editingVehicleMake = $vehicle->make ?? '';
+        $this->editingVehicleModel = $vehicle->model ?? '';
+        $this->editingVehicleColor = $vehicle->color ?? '';
+        $this->editingVehicleOrExpiry = $vehicle->or_expiry_date?->format('Y-m-d') ?? '';
+    }
+
+    public function closeVehicleEditor(): void
+    {
+        $this->editingVehicleId = null;
+    }
+
+    public function saveVehicleEdit(): void
+    {
+        $this->validate([
+            'editingVehiclePlateNumber' => ['required', 'string', 'max:30'],
+            'editingVehicleType' => ['required', 'string', 'max:50'],
+            'editingVehicleMake' => ['nullable', 'string', 'max:100'],
+            'editingVehicleModel' => ['nullable', 'string', 'max:100'],
+            'editingVehicleColor' => ['nullable', 'string', 'max:50'],
+            'editingVehicleOrExpiry' => ['nullable', 'date'],
+        ]);
+
+        $vehicle = Vehicle::findOrFail($this->editingVehicleId);
+        $oldValues = [$vehicle->plate_number, $vehicle->vehicle_type, $vehicle->or_expiry_date?->format('Y-m-d')];
+
+        $vehicle->update([
+            'plate_number' => $this->editingVehiclePlateNumber,
+            'vehicle_type' => $this->editingVehicleType,
+            'make' => $this->editingVehicleMake ?: null,
+            'model' => $this->editingVehicleModel ?: null,
+            'color' => $this->editingVehicleColor ?: null,
+            'or_expiry_date' => $this->editingVehicleOrExpiry ?: null,
+        ]);
+
+        $this->records = collect($this->records)->map(function (array $item) use ($vehicle): array {
+            return $item['id'] === $vehicle->id ? [
+                ...$item,
+                'plate_number' => $vehicle->plate_number,
+                'vehicle_type' => $vehicle->vehicle_type,
+                'make' => $vehicle->make,
+                'model' => $vehicle->model,
+                'color' => $vehicle->color,
+                'or_expiry' => $vehicle->or_expiry_date?->format('Y-m-d'),
+            ] : $item;
+        })->all();
+
+        $this->addAuditLog('VEHICLE_PROFILE_UPDATED', $vehicle->plate_number, implode(' | ', $oldValues));
+        $this->closeVehicleEditor();
+        session()->flash('message', 'Vehicle information updated and added to the audit trail.');
+    }
+
     public function saveCutoffs(): void
     {
         $this->addAuditLog('ACADEMIC_CUTOFFS_UPDATED', 'Semester & School Year', "Sem: {$this->semesterCutoff}, SY: {$this->schoolYearCutoff}");
@@ -385,6 +524,7 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
 
         return view('livewire.admin-dashboard', [
             'filteredRecords' => $filteredRecords,
+            'users' => $this->users,
             'pendingRecords' => $pendingRecords,
             'pendingAccountRecords' => $pendingAccountRecords,
             'pendingVehicleRecords' => $pendingVehicleRecords,
