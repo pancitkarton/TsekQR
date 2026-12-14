@@ -28,4 +28,43 @@
 
         <section x-show="activeSection === 'profile'" x-cloak x-transition.opacity.duration.200ms class="space-y-5"><div><h2 class="text-2xl font-semibold tracking-tight text-[#35101a]">My Profile</h2><p class="mt-1 text-sm text-[#766a6d]">Your account information.</p></div><div class="max-w-2xl rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-sm"><div class="flex items-center gap-4 border-b border-[#eee7da] pb-5"><img src="{{ $profilePhoto ? route('vehicle-owner.documents.view', $profilePhoto) : asset('images/pfp.jpg') }}" alt="Profile photo" class="h-16 w-16 rounded-2xl object-cover shadow-sm"><div><h3 class="font-semibold text-[#35101a]">{{ $user->name }}</h3><p class="mt-1 text-xs text-[#766a6d]">Vehicle Owner</p></div></div><dl class="grid gap-4 py-5 sm:grid-cols-2"><div><dt class="text-[10px] font-semibold uppercase tracking-wide text-[#766a6d]">Email</dt><dd class="mt-1 text-sm text-[#35101a]">{{ $user->email }}</dd></div><div><dt class="text-[10px] font-semibold uppercase tracking-wide text-[#766a6d]">Affiliation</dt><dd class="mt-1 text-sm text-[#35101a]">{{ ucfirst($user->affiliation?->value ?? 'Not provided') }}</dd></div><div><dt class="text-[10px] font-semibold uppercase tracking-wide text-[#766a6d]">ID number</dt><dd class="mt-1 text-sm text-[#35101a]">{{ $user->id_number ?: 'Not provided' }}</dd></div><div><dt class="text-[10px] font-semibold uppercase tracking-wide text-[#766a6d]">Account status</dt><dd class="mt-1 text-sm text-emerald-700">{{ ucfirst($user->account_status?->value ?? 'pending') }}</dd></div></dl></div></section>
     </div>
+<dialog id="vehicle-registration-modal" class="m-auto w-[calc(100%-2rem)] max-w-3xl rounded-2xl border border-[#e8dfce] bg-white p-0 text-[#241a1d] shadow-2xl backdrop:bg-[#241a1d]/60">
+    <form method="POST" action="{{ route('vehicle-owner.vehicles.store') }}" enctype="multipart/form-data" class="max-h-[90vh] overflow-y-auto p-6 sm:p-8">
+        @csrf
+        <div class="flex items-start justify-between gap-4 border-b border-[#eee7da] pb-4">
+            <div><p class="text-xs font-semibold uppercase tracking-[.16em] text-[#800000]">Vehicle registration</p><h2 class="mt-1 text-2xl font-semibold text-[#35101a]">Register a new vehicle</h2><p class="mt-1 text-sm text-[#766a6d]">Submit the vehicle details and documents for administrator review.</p></div>
+            <button type="button" onclick="document.getElementById('vehicle-registration-modal').close()" class="cursor-pointer rounded-lg px-2 py-1 text-xl text-[#766a6d] hover:bg-[#fbf8f1]" aria-label="Close">&times;</button>
+        </div>
+        <div class="mt-5 grid gap-4 sm:grid-cols-2">
+            <div><label for="owner-plate-number" class="mb-2 block text-sm font-medium">Plate number</label><input id="owner-plate-number" name="plate_number" required maxlength="20" placeholder="e.g. ABC-1234" class="w-full rounded-xl border border-[#e4daca] px-4 py-3 text-sm uppercase outline-none focus:border-[#8b6b22]"></div>
+            <div><label for="owner-vehicle-type" class="mb-2 block text-sm font-medium">Vehicle type</label><select id="owner-vehicle-type" name="vehicle_type" required class="w-full rounded-xl border border-[#e4daca] px-4 py-3 text-sm outline-none focus:border-[#8b6b22]"><option value="" disabled selected>Select type</option><option>Motorcycle</option><option>Car</option><option>SUV</option><option>Van</option><option>Pickup</option><option>Other</option></select></div>
+            <div><label for="owner-vehicle-make" class="mb-2 block text-sm font-medium">Make</label><input id="owner-vehicle-make" name="vehicle_make" required maxlength="50" placeholder="e.g. Toyota" class="w-full rounded-xl border border-[#e4daca] px-4 py-3 text-sm outline-none focus:border-[#8b6b22]"></div>
+            <div><label for="owner-vehicle-model" class="mb-2 block text-sm font-medium">Model</label><input id="owner-vehicle-model" name="vehicle_model" required maxlength="50" placeholder="e.g. Vios" class="w-full rounded-xl border border-[#e4daca] px-4 py-3 text-sm outline-none focus:border-[#8b6b22]"></div>
+            <div class="sm:col-span-2"><label for="owner-vehicle-color" class="mb-2 block text-sm font-medium">Color</label><input id="owner-vehicle-color" name="vehicle_color" required maxlength="50" placeholder="e.g. Pearl White" class="w-full rounded-xl border border-[#e4daca] px-4 py-3 text-sm outline-none focus:border-[#8b6b22]"></div>
+        </div>
+        <div class="mt-6 border-t border-[#eee7da] pt-5"><h3 class="font-semibold text-[#35101a]">Required documents</h3><p class="mt-1 text-xs text-[#766a6d]">PDF or image files up to 5 MB each.</p><div class="mt-4 grid gap-4 sm:grid-cols-2"><label class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1] p-4 text-sm font-semibold">OR/CR photocopy<input type="file" name="documents[or_cr]" accept=".pdf,image/*" required class="mt-2 block w-full text-xs font-normal"></label><label class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1] p-4 text-sm font-semibold">Valid university ID<input type="file" name="documents[university_id]" accept=".pdf,image/*" required class="mt-2 block w-full text-xs font-normal"></label>@if ($user->affiliation?->value === 'student' || $user->affiliation === 'student')<label class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1] p-4 text-sm font-semibold">Student ID / proof<input type="file" name="documents[student_id]" accept=".pdf,image/*" required class="mt-2 block w-full text-xs font-normal"></label>@endif<label class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1] p-4 text-sm font-semibold">2×2 identification photo<input type="file" name="documents[photo]" accept="image/*" required class="mt-2 block w-full text-xs font-normal"></label></div></div>
+        <div class="mt-6 flex justify-end gap-3 border-t border-[#eee7da] pt-5"><button type="button" onclick="document.getElementById('vehicle-registration-modal').close()" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-sm font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Cancel</button><button type="submit" class="cursor-pointer rounded-xl bg-[#800000] px-5 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#5b1725]">Submit for review</button></div>
+    </form>
+</dialog>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const modal = document.getElementById('vehicle-registration-modal');
+        document.querySelectorAll('#vehicle-registration-modal input[type="file"]').forEach((input) => {
+            input.classList.add('sr-only');
+            const browseButton = document.createElement('button');
+            browseButton.type = 'button';
+            browseButton.textContent = 'Browse file';
+            browseButton.className = 'mt-2 inline-flex cursor-pointer rounded-lg border border-[#d9b451] px-3 py-2 text-xs font-semibold text-[#5b1725] transition hover:-translate-y-0.5 hover:bg-[#fff9e8] hover:shadow-sm active:translate-y-0';
+            browseButton.addEventListener('click', () => input.click());
+            input.parentElement.insertBefore(browseButton, input);
+        });
+        document.querySelectorAll('a').forEach((link) => {
+            if (link.textContent.trim() === 'Register New Vehicle') {
+                link.removeAttribute('href');
+                link.setAttribute('role', 'button');
+                link.addEventListener('click', () => modal?.showModal());
+            }
+        });
+    });
+</script>
 </x-layouts.admin>

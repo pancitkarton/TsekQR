@@ -1,5 +1,7 @@
-@php($activeTab = $activeTab === 'scenarios' ? 'overview' : $activeTab)
-<div class="space-y-6">
+@php
+    $activeTab = $activeTab === 'scenarios' ? 'overview' : $activeTab;
+@endphp
+<div x-data class="space-y-6">
     <style>
         @keyframes fade-in {
             from { opacity: 0; transform: translateY(5px); }
@@ -253,43 +255,22 @@
         </div>
     @endif
 
-    {{-- 4. REGISTRATION APPROVALS --}}
-    @if ($activeTab === 'approvals')
+    {{-- 4. ACCOUNT APPROVALS --}}
+    @if ($activeTab === 'account-approvals')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="border-b border-[#eee7da] px-6 py-4">
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Approvals</p>
-                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Pending Owner &amp; Vehicle Registration Approvals</h2>
+                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Account Review</p>
+                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Pending Account Approvals</h2>
+                <p class="mt-1 text-xs text-[#766a6d]">Review the applicant account and its submitted vehicle application together.</p>
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
-                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]">
-                        <tr>
-                            <th class="px-5 py-3">Applicant</th>
-                            <th class="px-5 py-3">Role</th>
-                            <th class="px-5 py-3">Plate Number</th>
-                            <th class="px-5 py-3">Vehicle Type</th>
-                            <th class="px-5 py-3 text-right">Verification</th>
-                        </tr>
-                    </thead>
+                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]"><tr><th class="px-5 py-3">Applicant</th><th class="px-5 py-3">Email</th><th class="px-5 py-3">Vehicle</th><th class="px-5 py-3 text-right">Action</th></tr></thead>
                     <tbody class="divide-y divide-[#eee7da]">
-                        @forelse ($pendingRecords as $record)
-                            <tr class="transition hover:bg-[#fbf8f1]/70">
-                                <td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $record['owner_name'] }}</td>
-                                <td class="px-5 py-3.5 text-[#766a6d]">{{ $record['role'] }}</td>
-                                <td class="px-5 py-3.5 font-semibold text-[#5b1725]">{{ $record['plate_number'] }}</td>
-                                <td class="px-5 py-3.5 text-[#3d3033]">{{ $record['vehicle_type'] }}</td>
-                                <td class="px-5 py-3.5 text-right">
-                                    <button type="button"
-                                            wire:click="openVerificationModal({{ $record['id'] }})"
-                                            class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
-                                        Review Credentials
-                                    </button>
-                                </td>
-                            </tr>
+                        @forelse ($pendingAccountRecords as $record)
+                            <tr class="transition hover:bg-[#fbf8f1]/70"><td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $record['owner_name'] }}</td><td class="px-5 py-3.5 text-[#766a6d]">{{ $record['email'] }}</td><td class="px-5 py-3.5 font-semibold text-[#5b1725]">{{ $record['plate_number'] }} <span class="font-normal text-[#766a6d]">({{ $record['vehicle_type'] }})</span></td><td class="px-5 py-3.5 text-right"><button type="button" wire:click="openVerificationModal({{ $record['id'] }})" class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#45111d]">Review Account</button></td></tr>
                         @empty
-                            <tr>
-                                <td colspan="5" class="px-5 py-8 text-center text-[#766a6d]">All registrations have been reviewed.</td>
-                            </tr>
+                            <tr><td colspan="4" class="px-5 py-8 text-center text-[#766a6d]">No pending account approvals.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -297,7 +278,30 @@
         </div>
     @endif
 
-    {{-- 5. REGISTERED VEHICLES --}}
+    {{-- 5. VEHICLE APPROVALS --}}
+    @if ($activeTab === 'vehicle-approvals')
+        <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+            <div class="border-b border-[#eee7da] px-6 py-4">
+                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Vehicle Review</p>
+                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Pending Vehicle Approvals</h2>
+                <p class="mt-1 text-xs text-[#766a6d]">Review vehicle details and uploaded documents before activating campus access.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
+                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]"><tr><th class="px-5 py-3">Owner</th><th class="px-5 py-3">Plate Number</th><th class="px-5 py-3">Vehicle Type</th><th class="px-5 py-3 text-right">Action</th></tr></thead>
+                    <tbody class="divide-y divide-[#eee7da]">
+                        @forelse ($pendingVehicleRecords as $record)
+                            <tr class="transition hover:bg-[#fbf8f1]/70"><td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $record['owner_name'] }}</td><td class="px-5 py-3.5 font-semibold text-[#5b1725]">{{ $record['plate_number'] }}</td><td class="px-5 py-3.5 text-[#3d3033]">{{ $record['vehicle_type'] }}</td><td class="px-5 py-3.5 text-right"><button type="button" wire:click="openVerificationModal({{ $record['id'] }})" class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#45111d]">Review Vehicle</button></td></tr>
+                        @empty
+                            <tr><td colspan="4" class="px-5 py-8 text-center text-[#766a6d]">No pending vehicle approvals.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+
+    {{-- 6. REGISTERED VEHICLES --}}
     @if ($activeTab === 'vehicles')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="flex flex-col gap-3 border-b border-[#eee7da] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -338,7 +342,7 @@
                                     <div class="text-[11px] text-[#766a6d]">{{ $record['role'] }}</div>
                                 </td>
                                 <td class="px-5 py-3.5 text-[#3d3033]">{{ $record['vehicle_type'] }}</td>
-                                <td class="px-5 py-3.5 text-[#766a6d]">{{ $record['or_expiry'] }}</td>
+                                <td class="px-5 py-3.5 text-[#766a6d]">{{ $record['or_expiry'] ?? 'Not provided' }}</td>
                                 <td class="px-5 py-3.5">
                                     <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold {{ $record['account_status'] === 'Active' ? 'border border-emerald-200 bg-emerald-50 text-emerald-800' : ($record['account_status'] === 'Suspended' ? 'border border-rose-200 bg-rose-50 text-[#800000]' : 'border border-[#e7d7ad] bg-[#fff9e8] text-[#8b6b22]') }}">
                                         {{ $record['account_status'] }}
@@ -529,52 +533,6 @@
     @endif
 
     {{-- 10. AUDIT TRAIL --}}
-    @if ($activeTab === 'scenarios')
-        <div class="rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
-            <div class="flex flex-col gap-4 border-b border-[#eee7da] p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Demonstration &amp; Verification</p>
-                    <h2 class="mt-1 text-lg font-semibold tracking-tight text-[#35101a]">Test Scenarios</h2>
-                    <p class="mt-1 text-xs leading-5 text-[#766a6d]">Run safe, non-destructive readiness checks for the features currently implemented in TsekQR.</p>
-                    <div class="mt-3 flex items-start gap-2 rounded-xl border border-[#e8dfce] bg-[#fbf8f1] px-3 py-2.5 text-xs leading-5 text-[#766a6d]">
-                        <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#8b6b22]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                        <span>These are live system checks for demonstration. They do not modify records or replace the automated PHPUnit test suite.</span>
-                    </div>
-                </div>
-                <button type="button" wire:click="runScenarioChecks" wire:loading.attr="disabled" class="group inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#5b1725] hover:shadow-md active:translate-y-0 disabled:cursor-wait disabled:opacity-70">
-                    <svg wire:loading wire:target="runScenarioChecks" class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" /><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" /></svg>
-                    <span wire:loading.remove wire:target="runScenarioChecks">Run checks</span>
-                    <span wire:loading wire:target="runScenarioChecks">Running checks...</span>
-                </button>
-            </div>
-
-            @if (count($scenarioResults) === 0)
-                <div class="p-6 text-sm text-[#766a6d]">Click <strong class="font-semibold text-[#5b1725]">Run checks</strong> to verify the current routes, services, database tables, QR workflow, and email notification setup.</div>
-            @else
-                <div wire:loading.flex wire:target="runScenarioChecks" class="items-center justify-center gap-3 border-b border-[#eee7da] bg-[#fffdf8] px-5 py-4 text-xs font-semibold text-[#5b1725]">
-                    <span class="h-2.5 w-2.5 animate-pulse rounded-full bg-[#d9b451]"></span>
-                    Checking routes, services, and database readiness...
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
-                        <thead class="bg-[#fbf8f1] text-[10px] uppercase tracking-[.12em] text-[#766a6d]"><tr><th class="px-5 py-3">ID</th><th class="px-5 py-3">Scenario</th><th class="px-5 py-3">Category</th><th class="px-5 py-3">Result</th><th class="px-5 py-3">Details</th></tr></thead>
-                        <tbody class="divide-y divide-[#f1ebdf]">
-                            @foreach ($scenarioResults as $scenario)
-                                <tr class="animate-[fade-in_.35s_ease-out_both] align-top transition duration-200 hover:-translate-y-px hover:bg-[#fffdf8]" style="animation-delay: {{ $loop->index * 35 }}ms">
-                                    <td class="whitespace-nowrap px-5 py-4 font-mono font-semibold text-[#5b1725]">{{ $scenario['id'] }}</td>
-                                    <td class="px-5 py-4 font-semibold text-[#35101a]">{{ $scenario['name'] }}</td>
-                                    <td class="whitespace-nowrap px-5 py-4 text-[#766a6d]">{{ $scenario['category'] }}</td>
-                                    <td class="whitespace-nowrap px-5 py-4"><span class="rounded-full px-2.5 py-1 text-[10px] font-bold uppercase {{ $scenario['status'] === 'Ready' ? 'bg-emerald-100 text-emerald-700' : ($scenario['status'] === 'Not applicable' ? 'bg-slate-100 text-slate-600' : 'bg-rose-100 text-rose-700') }}">{{ $scenario['status'] }}</span></td>
-                                    <td class="min-w-[20rem] px-5 py-4 leading-5 text-[#766a6d]">{{ $scenario['message'] }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
-        </div>
-    @endif
-
     @if ($activeTab === 'audit')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="border-b border-[#eee7da] px-6 py-4">
@@ -610,105 +568,117 @@
 
     {{-- Manual Credential Verification Modal --}}
     @if ($this->reviewingRecord)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-[#241a1d]/60 p-4">
-            <div class="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl border border-[#e8dfce] bg-white p-6 text-[#241a1d] shadow-2xl sm:p-8">
-                <div class="flex items-start justify-between border-b border-[#eee7da] pb-4">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-[.16em] text-[#800000]">Credential Review</p>
-                        <h3 class="mt-1 text-xl font-semibold tracking-tight text-[#35101a]">
-                            Verify Registration — {{ $this->reviewingRecord['plate_number'] }}
-                        </h3>
-                    </div>
-                    <button type="button" wire:click="closeVerificationModal" class="cursor-pointer rounded-lg p-1 text-lg leading-none text-[#766a6d] transition hover:bg-[#fbf8f1] hover:text-[#35101a]">&times;</button>
-                </div>
-
-                <div class="space-y-2.5 text-sm text-[#3d3033]">
-                    <p><strong class="font-semibold text-[#35101a]">Registered Owner:</strong> {{ $this->reviewingRecord['owner_name'] }} ({{ $this->reviewingRecord['role'] }})</p>
-                    <p><strong class="font-semibold text-[#35101a]">Vehicle Type:</strong> {{ $this->reviewingRecord['vehicle_type'] }}</p>
-                    <p><strong class="font-semibold text-[#35101a]">OR Expiration Date:</strong> {{ $this->reviewingRecord['or_expiry'] }}</p>
-                    <p class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] p-3.5 text-xs leading-5 text-[#5b1725]">
-                        Confirm that the LTO Driver's License (front &amp; back) restriction code matches the vehicle type and that OR/CR and COR/Employee ID are valid.
-                    </p>
-                </div>
-
-                <div class="border-t border-[#eee7da] pt-4">
-                    <h4 class="text-sm font-semibold text-[#35101a]">Uploaded Documents</h4>
-
-                    @php
-                        $uploadedDocuments = collect()
-                            ->merge($this->reviewingVehicle?->documents ?? [])
-                            ->merge($this->reviewingVehicle?->driver?->documents ?? []);
-                    @endphp
-
-                    @if ($uploadedDocuments->isEmpty())
-                        <p class="mt-3 rounded-xl border border-dashed border-[#d9b451] bg-[#fff9e8] p-4 text-sm text-[#766a6d]">
-                            No uploaded documents were found for this registration.
-                        </p>
-                    @else
-                        <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                            @foreach ($uploadedDocuments as $document)
-                                @php
-                                    $documentUrl = route('admin.documents.view', $document->id);
-                                    $isImage = str_starts_with((string) $document->mime_type, 'image/');
-                                @endphp
-
-                                <div class="overflow-hidden rounded-xl border border-[#e8dfce] bg-[#fbf8f1]">
-                                    @if ($isImage)
-                                        <a href="{{ $documentUrl }}" target="_blank" rel="noopener">
-                                            <img src="{{ $documentUrl }}" alt="{{ $document->document_type }}" class="h-40 w-full object-contain bg-white p-2">
-                                        </a>
-                                    @else
-                                        <div class="flex h-40 items-center justify-center bg-[#fff9e8] text-sm font-semibold text-[#800000]">
-                                            {{ strtoupper(pathinfo($document->file_name, PATHINFO_EXTENSION) ?: 'FILE') }} document
-                                        </div>
-                                    @endif
-
-                                    <div class="space-y-1 p-3">
-                                        <p class="text-xs font-semibold uppercase tracking-wide text-[#5b1725]">{{ str_replace('_', ' ', $document->document_type) }}</p>
-                                        <p class="truncate text-xs text-[#766a6d]" title="{{ $document->file_name }}">{{ $document->file_name }}</p>
-                                        <a href="{{ $documentUrl }}" target="_blank" rel="noopener" class="inline-block pt-1 text-xs font-semibold text-[#800000] underline hover:text-[#45111d]">
-                                            Open document
-                                        </a>
-                                    </div>
-                                </div>
-                            @endforeach
+        <template x-teleport="body">
+ <div x-data="{ showDeclinePrompt: false }"
+      class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-[#241a1d]/20 p-4 backdrop-blur-sm sm:p-6"
+      style="backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(1px);">
+        <div class="my-4 max-h-[90vh] w-full max-w-5xl space-y-6 overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-6 text-[#241a1d] shadow-2xl sm:my-8 sm:p-8 lg:p-10" style="border-radius: 1.5rem;">
+                    <div class="flex items-start justify-between border-b border-[#eee7da] pb-4">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-[.16em] text-[#800000]">Credential Review</p>
+                            <h3 class="mt-1 text-xl font-semibold tracking-tight text-[#35101a]">
+                                Verify Registration — {{ $this->reviewingRecord['plate_number'] }}
+                            </h3>
                         </div>
-                    @endif
-                </div>
+                        <button type="button" wire:click="closeVerificationModal" class="cursor-pointer rounded-lg p-1 text-lg leading-none text-[#766a6d] transition hover:bg-[#fbf8f1] hover:text-[#35101a]">&times;</button>
+                    </div>
 
-                <div class="border-t border-[#eee7da] pt-4">
-                    <label for="rejection-reason" class="block text-sm font-semibold text-[#35101a]">Decline message</label>
-                    <p class="mt-1 text-xs text-[#766a6d]">If declining this registration, explain what the applicant needs to correct.</p>
-                    <textarea id="rejection-reason"
-                              wire:model="rejectionReason"
-                              rows="3"
-                              placeholder="Example: Please upload a clearer copy of the OR/CR."
-                              class="mt-2 w-full rounded-xl border border-[#d9b451] bg-white px-3 py-2.5 text-sm text-[#35101a] outline-none transition focus:border-[#800000] focus:ring-2 focus:ring-[#d9b451]/30"></textarea>
-                    @error('rejectionReason')
-                        <p class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>
-                    @enderror
-                </div>
+                    <div class="space-y-2.5 text-sm text-[#3d3033]">
+                        <p><strong class="font-semibold text-[#35101a]">Registered Owner:</strong> {{ $this->reviewingRecord['owner_name'] }} ({{ $this->reviewingRecord['role'] }})</p>
+                        <p><strong class="font-semibold text-[#35101a]">Vehicle Type:</strong> {{ $this->reviewingRecord['vehicle_type'] }}</p>
+ <p><strong class="font-semibold text-[#35101a]">OR Expiration Date:</strong> {{ $this->reviewingRecord['or_expiry'] ?? 'Not provided' }}</p>
+                        <p class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] p-3.5 text-xs leading-5 text-[#5b1725]">
+                            Confirm that the LTO Driver's License (front &amp; back) restriction code matches the vehicle type and that OR/CR and COR/Employee ID are valid.
+                        </p>
+                    </div>
 
-                <div class="flex justify-end gap-3 border-t border-[#eee7da] pt-4">
-                    <button type="button"
-                            wire:click="closeVerificationModal"
-                            class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:bg-[#fff9e8]">
-                        Cancel
-                    </button>
-                    <button type="button"
-                            wire:click="declineRegistration({{ $this->reviewingRecord['id'] }})"
-                            wire:loading.attr="disabled"
-                            class="cursor-pointer rounded-xl border border-red-300 px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">
-                        Decline
-                    </button>
-                    <button type="button"
-                            wire:click="approveRegistration({{ $this->reviewingRecord['id'] }})"
-                            wire:loading.attr="disabled"
-                            class="cursor-pointer rounded-xl bg-[#800000] px-5 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
-                        Approve &amp; Activate
-                    </button>
+                    <div class="border-t border-[#eee7da] pt-4">
+                        <h4 class="text-sm font-semibold text-[#35101a]">Uploaded Documents</h4>
+
+                        @php
+                            $uploadedDocuments = collect()
+                                ->merge($this->reviewingVehicle?->documents ?? [])
+                                ->merge($this->reviewingVehicle?->driver?->documents ?? []);
+                        @endphp
+
+                        @if ($uploadedDocuments->isEmpty())
+                            <p class="mt-3 rounded-xl border border-dashed border-[#d9b451] bg-[#fff9e8] p-4 text-sm text-[#766a6d]">
+                                No uploaded documents were found for this registration.
+                            </p>
+                        @else
+                            <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                                @foreach ($uploadedDocuments as $document)
+                                    @php
+                                        $documentUrl = route('admin.documents.view', $document->id);
+                                        $isImage = str_starts_with((string) $document->mime_type, 'image/');
+                                    @endphp
+
+                                    <div class="overflow-hidden rounded-xl border border-[#e8dfce] bg-[#fbf8f1]">
+                                        @if ($isImage)
+                                            <a href="{{ $documentUrl }}" target="_blank" rel="noopener">
+                                                <img src="{{ $documentUrl }}" alt="{{ $document->document_type }}" class="h-40 w-full object-contain bg-white p-2">
+                                            </a>
+                                        @else
+                                            <div class="flex h-40 items-center justify-center bg-[#fff9e8] text-sm font-semibold text-[#800000]">
+                                                {{ strtoupper(pathinfo($document->file_name, PATHINFO_EXTENSION) ?: 'FILE') }} document
+                                            </div>
+                                        @endif
+
+                                        <div class="space-y-1 p-3">
+                                            <p class="text-xs font-semibold uppercase tracking-wide text-[#5b1725]">{{ str_replace('_', ' ', $document->document_type) }}</p>
+                                            <p class="truncate text-xs text-[#766a6d]" title="{{ $document->file_name }}">{{ $document->file_name }}</p>
+                                            <a href="{{ $documentUrl }}" target="_blank" rel="noopener" class="inline-block pt-1 text-xs font-semibold text-[#800000] underline hover:text-[#45111d]">
+                                                Open document
+                                            </a>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="flex justify-end gap-3 border-t border-[#eee7da] pt-4">
+                        <button type="button"
+                                wire:click="closeVerificationModal"
+                                class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:bg-[#fff9e8]">
+                            Cancel
+                        </button>
+                        <button type="button"
+                                @click="showDeclinePrompt = true"
+                                wire:loading.attr="disabled"
+                                class="cursor-pointer rounded-xl border border-red-300 px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">
+                            Decline
+                        </button>
+                        <button type="button"
+                                wire:click="approveRegistration({{ $this->reviewingRecord['id'] }})"
+                                wire:loading.attr="disabled"
+                                class="cursor-pointer rounded-xl bg-[#800000] px-5 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
+                            {{ $activeTab === 'account-approvals' ? 'Approve Account & Vehicle' : 'Approve Vehicle' }}
+                        </button>
+                    </div>
+
+                    <div x-show="showDeclinePrompt" x-cloak x-transition.opacity class="fixed inset-0 z-[60] flex items-center justify-center bg-[#241a1d]/20 p-4 backdrop-blur-sm">
+                        <div @click.stop class="w-full max-w-lg rounded-2xl border border-[#e8dfce] bg-white p-7 shadow-2xl sm:p-8">
+                            <p class="text-xs font-semibold uppercase tracking-[.16em] text-red-700">Decline registration</p>
+                            <h4 class="mt-1 text-lg font-semibold text-[#35101a]">Provide a decline message</h4>
+                            <p class="mt-1 text-xs leading-5 text-[#766a6d]">Explain what the applicant needs to correct before submitting again.</p>
+                            <textarea id="rejection-reason" wire:model="rejectionReason" rows="4" placeholder="Example: Please upload a clearer copy of the OR/CR." class="mt-4 w-full rounded-xl border border-[#d9b451] bg-white px-3 py-2.5 text-sm text-[#35101a] outline-none transition focus:border-[#800000] focus:ring-2 focus:ring-[#d9b451]/30"></textarea>
+                            @error('rejectionReason') <p class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p> @enderror
+                            <div class="mt-4 flex justify-end gap-3">
+                                <button type="button" @click="showDeclinePrompt = false" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:bg-[#fff9e8]">Cancel</button>
+                                <button type="button" wire:click="declineRegistration({{ $this->reviewingRecord['id'] }})" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-red-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60">Confirm decline</button>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
             </div>
-        </div>
+    </template>
     @endif
 </div>
+
+
+
+
+
+

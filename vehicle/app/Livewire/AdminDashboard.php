@@ -6,6 +6,7 @@ use App\Models\User;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use App\Enums\RegistrationStatus;
+use App\Enums\AccountStatus;
 use App\Enums\VehicleStatus;
 use App\Models\Vehicle;
 use App\Notifications\AccountActivationNotification;
@@ -161,10 +162,9 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
     $qrCodeService->issue($vehicle->fresh());
 
     $user = $vehicle->driver;
-
-    if ($user) {
-        $user->notify(new AccountActivationNotification());
-    }
+        if ($user && $user->account_status?->value !== 'active') {
+            $user->notify(new AccountActivationNotification());
+        }
 
     $this->closeVerificationModal();
     $this->records = array_values(array_filter(
@@ -174,7 +174,9 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
 
     session()->flash(
         'message',
-        'Vehicle approved. An activation email was sent to the registered user.'
+        $user && $user->account_status?->value !== 'active'
+            ? 'Account and initial vehicle approved. An activation email was sent to the registered user.'
+            : 'Additional vehicle approved. The vehicle owner can now use the generated QR code.'
     );
 }
 
@@ -365,10 +367,15 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         });
 
         $pendingRecords = array_filter($this->records, fn ($r) => $r['registration_status'] === 'pending');
+        $pendingAccountRecords = array_filter($pendingRecords, fn ($r) => $r['account_status'] === 'Pending');
+        $pendingVehicleRecords = array_filter(
+            $pendingRecords,
+            fn (array $record): bool => $record['account_status'] === 'Active'
+        );
 
         $kpis = [
             'active_vehicles' => count(array_filter($this->records, fn ($r) => $r['vehicle_status'] === 'ACTIVE')),
-            'pending_approvals' => count($pendingRecords),
+            'pending_approvals' => count($pendingVehicleRecords),
             'suspended_users' => count(array_filter($this->records, fn ($r) => $r['account_status'] === 'Suspended')),
             'visitors_inside' => count(array_filter($this->visitors, fn ($v) => $v['status'] === 'Inside Campus')),
             'total_vehicles' => count($this->records),
@@ -379,8 +386,13 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         return view('livewire.admin-dashboard', [
             'filteredRecords' => $filteredRecords,
             'pendingRecords' => $pendingRecords,
+            'pendingAccountRecords' => $pendingAccountRecords,
+            'pendingVehicleRecords' => $pendingVehicleRecords,
             'kpis' => $kpis,
             'forecastData' => $this->trafficForecast,
         ]);
     }
 }
+
+
+

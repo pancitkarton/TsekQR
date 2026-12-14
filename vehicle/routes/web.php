@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\AccountActivationController;
 use App\Http\Controllers\AdminDocumentController;
 use App\Http\Controllers\VehicleQrCodeController;
+use App\Http\Controllers\VehicleOwnerVehicleController;
 
 Route::redirect('/', '/login');
 
@@ -51,6 +52,9 @@ Route::view('/security-dashboard', 'security-dashboard.index')
 Route::view('/vehicle-owner-dashboard', 'vehicle-owner.index')
     ->middleware('auth')
     ->name('vehicle-owner.dashboard');
+Route::post('/vehicle-owner/vehicles', [VehicleOwnerVehicleController::class, 'store'])
+    ->middleware(['auth', 'role:user'])
+    ->name('vehicle-owner.vehicles.store');
 
 Route::get('/vehicle/{vehicle}/qr-code', [VehicleQrCodeController::class, 'show'])
     ->middleware('auth')

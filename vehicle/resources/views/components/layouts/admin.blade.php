@@ -6,6 +6,8 @@
     $dashboardRole = $isSecurityDashboard ? 'Security Personnel' : ($isVehicleOwnerDashboard ? 'Vehicle Owner' : 'Administration');
     $notificationCount = 0;
     $pendingRegistrationCount = 0;
+$pendingAccountCount = 0;
+$pendingVehicleCount = 0;
     $openViolationCount = 0;
     $temporaryVisitorCount = 0;
     $notificationLabel = $isSecurityDashboard ? 'Shift Notifications' : ($isVehicleOwnerDashboard ? 'Account Notifications' : 'Governance Alerts');
@@ -31,6 +33,11 @@
         } else {
             $pendingRegistrationCount = \App\Models\Vehicle::query()
                 ->where('registration_status', 'pending')
+                ->count();
+            $pendingVehicleCount = $pendingRegistrationCount;
+            $pendingAccountCount = \App\Models\User::query()
+                ->where('account_status', 'pending')
+                ->where('role', 'user')
                 ->count();
             $openViolationCount = \App\Models\ViolationLog::query()
                 ->whereIn('status', ['reported', 'under_review', 'confirmed'])
@@ -282,21 +289,17 @@
                     </p>
                     <ul class="mt-2 space-y-0.5">
                         <li>
-                            <button type="button"
-                                    @click="$dispatch('switch-tab', { tab: 'approvals' }); activeSection = 'approvals'; mobileSidebarOpen = false"
-                                    :class="activeSection === 'approvals' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
-                                    class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left transition">
-                                <span class="flex items-center gap-3 truncate">
-                                    <svg class="h-4 w-4 shrink-0" :class="activeSection === 'approvals' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
-                                    <span x-show="!desktopSidebarCollapsed" class="truncate">Registration Approvals</span>
-                                </span>
-                                @if ($pendingRegistrationCount > 0)
-                                    <span x-show="!desktopSidebarCollapsed" class="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-[#f4df9c]">{{ $pendingRegistrationCount }}</span>
-                                @endif
-                            </button>
-                        </li>
+    <button type="button" @click="$dispatch('switch-tab', { tab: 'account-approvals' }); activeSection = 'account-approvals'; mobileSidebarOpen = false" :class="activeSection === 'account-approvals' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left transition">
+        <span class="flex items-center gap-3 truncate"><span class="text-[#f4df9c]">✓</span><span x-show="!desktopSidebarCollapsed" class="truncate">Account Approvals</span></span>
+        @if ($pendingAccountCount > 0)<span x-show="!desktopSidebarCollapsed" class="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-[#f4df9c]">{{ $pendingAccountCount }}</span>@endif
+    </button>
+</li>
+<li>
+    <button type="button" @click="$dispatch('switch-tab', { tab: 'vehicle-approvals' }); activeSection = 'vehicle-approvals'; mobileSidebarOpen = false" :class="activeSection === 'vehicle-approvals' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left transition">
+        <span class="flex items-center gap-3 truncate"><span class="text-[#f4df9c]">✓</span><span x-show="!desktopSidebarCollapsed" class="truncate">Vehicle Approvals</span></span>
+        @if ($pendingVehicleCount > 0)<span x-show="!desktopSidebarCollapsed" class="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-[#f4df9c]">{{ $pendingVehicleCount }}</span>@endif
+    </button>
+</li>
                         <li>
                             <button type="button"
                                     @click="$dispatch('switch-tab', { tab: 'vehicles' }); activeSection = 'vehicles'; mobileSidebarOpen = false"
@@ -542,3 +545,4 @@
 </script>
 </body>
 </html>
+
