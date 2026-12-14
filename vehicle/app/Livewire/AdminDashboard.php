@@ -13,6 +13,10 @@ use App\Enums\VehicleStatus;
 use App\Models\Vehicle;
 use App\Notifications\AccountActivationNotification;
 use App\Services\QrCodeService;
+use App\Enums\DriverStatus;
+use App\Enums\ViolationStatus;
+use App\Models\ViolationDecision;
+use App\Models\ViolationLog;
 use Illuminate\Support\Facades\Schema;
 
 class AdminDashboard extends Component
@@ -23,6 +27,7 @@ class AdminDashboard extends Component
     public string $search = '';
     public string $statusFilter = 'ALL';
     public ?int $reviewingId = null;
+    public ?int $reviewingViolationId = null;
     public string $rejectionReason = '';
 
     // Academic cutoff controls
@@ -60,6 +65,7 @@ class AdminDashboard extends Component
         $this->profileName = $admin?->name ?? '';
         $this->profileEmail = $admin?->email ?? '';
         $this->profileIdNumber = (string) ($admin?->id_number ?? '');
+        $this->loadViolations();
 
         $this->users = User::query()
             ->where('role', 'user')
@@ -72,6 +78,7 @@ class AdminDashboard extends Component
                 'id_number' => $user->id_number,
                 'affiliation' => $user->affiliation?->value ?? 'Not provided',
                 'account_status' => $user->account_status?->value ?? 'pending',
+                'driver_status' => $user->driver_status?->value ?? 'inactive',
                 'photo_path' => $user->photo_path,
                 'vehicle_count' => $user->drivenVehicles()->count(),
             ])
@@ -104,6 +111,7 @@ class AdminDashboard extends Component
 
     public function refreshDashboard(): void
     {
+        $this->loadViolations();
         $this->users = User::query()
             ->where('role', 'user')
             ->latest('created_at')
@@ -115,6 +123,7 @@ class AdminDashboard extends Component
                 'id_number' => $user->id_number,
                 'affiliation' => $user->affiliation?->value ?? 'Not provided',
                 'account_status' => $user->account_status?->value ?? 'pending',
+                'driver_status' => $user->driver_status?->value ?? 'inactive',
                 'photo_path' => $user->photo_path,
                 'vehicle_count' => $user->drivenVehicles()->count(),
             ])
@@ -142,6 +151,41 @@ class AdminDashboard extends Component
                 ];
             })
             ->toArray();
+    }
+
+    protected function loadViolations(): void
+    {
+        $this->violations = ViolationLog::with([
+            'vehicle',
+            'offendingDriver',
+            'reportingOfficer',
+            'temporaryVisitor',
+            'decision',
+        ])
+            ->latest('recorded_at')
+            ->get()
+            ->map(function (ViolationLog $violation): array {
+                $driver = $violation->offendingDriver;
+                $temporary = $violation->temporaryVisitor;
+                $suspended = $driver?->driver_status === DriverStatus::Suspended;
+
+                return [
+                    'id' => $violation->id,
+                    'plate_number' => $violation->vehicle?->plate_number
+                        ?? $temporary?->vehicle_plate
+                        ?? 'Temporary pass',
+                    'owner_name' => $driver?->name
+                        ?? $temporary?->owner_name
+                        ?? 'Temporary pass holder',
+                    'reported_by' => $violation->reportingOfficer?->name ?? 'Unknown officer',
+                    'description' => $violation->violation_details,
+                    'status' => $suspended
+                        ? 'Suspended'
+                        : ucfirst(str_replace('_', ' ', $violation->status?->value ?? 'reported')),
+                    'has_registered_user' => $driver !== null,
+                ];
+            })
+            ->all();
     }
 
     #[On('switch-tab')]
@@ -367,6 +411,89 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         session()->flash('message', 'User account suspension lifted.');
     }
 
+    public function openViolationReview(int $id): void
+    {
+        $this->reviewingViolationId = $id;
+    }
+
+    public function closeViolationReview(): void
+    {
+        $this->reviewingViolationId = null;
+    }
+
+    public function getReviewingViolationProperty(): ?ViolationLog
+    {
+        if ($this->reviewingViolationId === null) {
+            return null;
+        }
+
+        return ViolationLog::with([
+            'vehicle.documents',
+            'offendingDriver.documents',
+            'reportingOfficer',
+            'temporaryVisitor',
+            'decision',
+        ])->find($this->reviewingViolationId);
+    }
+
+    public function suspendUserForViolation(int $violationId): void
+    {
+        $violation = ViolationLog::with('offendingDriver')->findOrFail($violationId);
+        $user = $violation->offendingDriver;
+
+        if (! $user) {
+            session()->flash('message', 'Temporary-pass violations cannot suspend a registered user.');
+            return;
+        }
+
+        $user->update(['driver_status' => DriverStatus::Suspended]);
+
+        ViolationDecision::updateOrCreate(
+            ['violation_log_id' => $violation->id],
+            [
+                'decided_by_user_id' => auth()->id(),
+                'decision' => 'confirmed',
+                'resulting_driver_status' => DriverStatus::Suspended->value,
+                'penalty_details' => 'Driver access suspended after confirmed violation.',
+                'suspension_start_date' => now()->toDateString(),
+                'remarks' => 'Suspended by administrator.',
+                'decided_at' => now(),
+            ],
+        );
+
+        $violation->update(['status' => ViolationStatus::Confirmed]);
+        $this->loadViolations();
+        $this->refreshDashboard();
+        $this->addAuditLog('USER_SUSPENDED', $user->name, 'Driver status changed to suspended after violation review.');
+        session()->flash('message', 'Violation confirmed and the registered user was suspended.');
+    }
+
+    public function liftViolationSuspension(int $violationId): void
+    {
+        $violation = ViolationLog::with('offendingDriver')->findOrFail($violationId);
+        $user = $violation->offendingDriver;
+
+        if (! $user) {
+            return;
+        }
+
+        $user->update(['driver_status' => DriverStatus::Active]);
+
+        if ($violation->decision) {
+            $violation->decision->update([
+                'resulting_driver_status' => DriverStatus::Active->value,
+                'suspension_end_date' => now()->toDateString(),
+                'remarks' => 'Suspension lifted by administrator.',
+                'decided_at' => now(),
+            ]);
+        }
+
+        $this->loadViolations();
+        $this->refreshDashboard();
+        $this->addAuditLog('USER_SUSPENSION_LIFTED', $user->name, 'Driver status changed to active.');
+        session()->flash('message', 'User suspension was lifted.');
+    }
+
     public function openUserEditor(int $id): void
     {
         $user = User::findOrFail($id);
@@ -409,6 +536,7 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
                 'email' => $user->email,
                 'id_number' => $user->id_number,
                 'account_status' => $user->account_status?->value ?? 'pending',
+                'driver_status' => $user->driver_status?->value ?? 'inactive',
             ] : $item;
         })->all();
 
@@ -604,7 +732,7 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         $kpis = [
             'active_vehicles' => count(array_filter($this->records, fn ($r) => $r['vehicle_status'] === 'ACTIVE')),
             'pending_approvals' => count($pendingVehicleRecords),
-            'suspended_users' => count(array_filter($this->records, fn ($r) => $r['account_status'] === 'Suspended')),
+            'suspended_users' => User::where('role', 'user')->where('driver_status', DriverStatus::Suspended->value)->count(),
             'visitors_inside' => count(array_filter($this->visitors, fn ($v) => $v['status'] === 'Inside Campus')),
             'total_vehicles' => count($this->records),
             'approved_vehicles' => count(array_filter($this->records, fn ($r) => $r['registration_status'] === 'approved')),
@@ -622,6 +750,10 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         ]);
     }
 }
+
+
+
+
 
 
 
