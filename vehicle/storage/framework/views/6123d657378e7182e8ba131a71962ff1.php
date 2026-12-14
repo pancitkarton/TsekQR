@@ -607,9 +607,10 @@
                         <h4 class="text-sm font-semibold text-[#35101a]">Uploaded Documents</h4>
 
                         <?php
-                            $uploadedDocuments = collect()
-                                ->merge($this->reviewingVehicle?->documents ?? [])
-                                ->merge($this->reviewingVehicle?->driver?->documents ?? []);
+                            $uploadedDocuments = collect($this->reviewingVehicle?->documents ?? []);
+                            if ($activeTab === 'account-approvals') {
+                                $uploadedDocuments = $uploadedDocuments->merge($this->reviewingVehicle?->driver?->documents ?? []);
+                            }
                         ?>
 
                         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($uploadedDocuments->isEmpty()): ?>
