@@ -19,7 +19,7 @@
     @if ($activeTab === 'overview')
         <div>
             <h1 class="text-2xl font-semibold tracking-tight text-[#35101a]">
-                Welcome back, {{ auth()->user()?->first_name ?? 'Administrator' }}!
+ Welcome back, {{ auth()->user()?->name ?? 'Administrator' }}!
             </h1>
             <p class="mt-1 text-sm text-[#766a6d]">Here is your campus vehicle access overview for today.</p>
         </div>

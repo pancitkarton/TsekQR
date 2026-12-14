@@ -7,9 +7,22 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\TemporaryVisitorController;
 use App\Http\Controllers\VehicleOwnerVehicleController;
 use App\Http\Controllers\VehicleQrCodeController;
+use App\Enums\UserRole;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/login');
+Route::get('/', function () {
+    if (! auth()->check()) {
+        return redirect()->route('login');
+    }
+
+    $dashboardRoute = match (auth()->user()->role) {
+        UserRole::Administrator => 'admin.dashboard',
+        UserRole::SecurityOfficer => 'security.dashboard',
+        UserRole::RegisteredUser => 'vehicle-owner.dashboard',
+    };
+
+    return redirect()->route($dashboardRoute);
+});
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
