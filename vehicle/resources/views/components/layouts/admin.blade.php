@@ -29,6 +29,7 @@
             if ($notificationCount > 0) {
                 $notificationItems[] = [
                     'label' => 'Denied scans',
+                    'tab' => 'activity',
                     'count' => $notificationCount,
                     'message' => 'Recorded in the last 24 hours.',
                 ];
@@ -40,6 +41,7 @@
             if ($notificationCount > 0) {
                 $notificationItems[] = [
                     'label' => 'Rejected registrations',
+                    'tab' => 'status',
                     'count' => $notificationCount,
                     'message' => 'Review the rejection details and update your registration.',
                 ];
@@ -61,6 +63,7 @@
             if ($pendingAccountCount > 0) {
                 $notificationItems[] = [
                     'label' => 'Account approvals',
+                    'tab' => 'account-approvals',
                     'count' => $pendingAccountCount,
                     'message' => 'User account' . ($pendingAccountCount === 1 ? ' is' : 's are') . ' waiting for review.',
                 ];
@@ -69,6 +72,7 @@
             if ($pendingVehicleCount > 0) {
                 $notificationItems[] = [
                     'label' => 'Vehicle approvals',
+                    'tab' => 'vehicle-approvals',
                     'count' => $pendingVehicleCount,
                     'message' => 'Vehicle registration' . ($pendingVehicleCount === 1 ? ' is' : 's are') . ' waiting for review.',
                 ];
@@ -77,6 +81,7 @@
             if ($openViolationCount > 0) {
                 $notificationItems[] = [
                     'label' => 'Violations',
+                    'tab' => 'violations',
                     'count' => $openViolationCount,
                     'message' => 'Violation record' . ($openViolationCount === 1 ? ' needs' : 's need') . ' attention.',
                 ];
@@ -94,7 +99,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap" rel="stylesheet">
-    <title>{{ $title ?? ($isSecurityDashboard ? 'TsekQR — Security Dashboard' : ($isVehicleOwnerDashboard ? 'TsekQR — Vehicle Owner Dashboard' : 'TsekQR — Administrator Dashboard')) }}</title>
+    <title>{{ $title ?? ($isSecurityDashboard ? 'TsekQR ÃÂ¢ÃÂÃÂ Security Dashboard' : ($isVehicleOwnerDashboard ? 'TsekQR ÃÂ¢ÃÂÃÂ Vehicle Owner Dashboard' : 'TsekQR ÃÂ¢ÃÂÃÂ Administrator Dashboard')) }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     <style>
@@ -243,7 +248,7 @@
                         <p x-show="!desktopSidebarCollapsed" class="px-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#f4df9c]/70">Monitoring</p>
                         <ul class="mt-2 space-y-0.5">
 @foreach ([['overview', 'Overview'], ['scan', 'Scan Vehicle QR'], ['activity', 'Entry/Exit Activity'], ['visitors', 'Temporary Vehicle Passes'], ['violations', 'Report Violation']] as [$section, $label])
-                                <li><button type="button" @click="activeSection = '{{ $section }}'; mobileSidebarOpen = false" :class="activeSection === '{{ $section }}' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition"><span class="flex h-4 w-4 shrink-0 items-center justify-center text-[#f4df9c]">@if ($section === 'overview')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>@elseif ($section === 'scan')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h2v2h-2zM19 15v5M15 19h2" /></svg>@else<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h10" /></svg>@endif</span><span x-show="!desktopSidebarCollapsed" class="truncate">{{ $label }}</span></button></li>
+                                <li><button type="button" @click="activeSection = '{{ $section }}'; mobileSidebarOpen = false" :class="activeSection === '{{ $section }}' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition"><span class="flex h-4 w-4 shrink-0 items-center justify-center text-[#f4df9c]">@if ($section === 'overview')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>@elseif ($section === 'scan')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h2v2h-2zM19 15v5M15 19h2" /></svg>@elseif ($section === 'activity')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v14H4zM8 9h8M8 13h5" /></svg>@elseif ($section === 'visitors')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>@elseif ($section === 'violations')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>@else<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h10" /></svg>@endif</span><span x-show="!desktopSidebarCollapsed" class="truncate">{{ $label }}</span></button></li>
                             @endforeach
                         </ul>
                     </div>
@@ -328,13 +333,13 @@
                     <ul class="mt-2 space-y-0.5">
                         <li>
     <button type="button" @click="$dispatch('switch-tab', { tab: 'account-approvals' }); activeSection = 'account-approvals'; mobileSidebarOpen = false" :class="activeSection === 'account-approvals' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left transition">
-        <span class="flex items-center gap-3 truncate"><span class="text-[#f4df9c]">✓</span><span x-show="!desktopSidebarCollapsed" class="truncate">Account Approvals</span></span>
+        <span class="flex items-center gap-3 truncate"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5h6m-7 0H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2m-5 6h5m-5 4h3" /></svg><span x-show="!desktopSidebarCollapsed" class="truncate">Account Approvals</span></span>
         @if ($pendingAccountCount > 0)<span x-show="!desktopSidebarCollapsed" class="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-[#f4df9c]">{{ $pendingAccountCount }}</span>@endif
     </button>
 </li>
 <li>
     <button type="button" @click="$dispatch('switch-tab', { tab: 'vehicle-approvals' }); activeSection = 'vehicle-approvals'; mobileSidebarOpen = false" :class="activeSection === 'vehicle-approvals' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left transition">
-        <span class="flex items-center gap-3 truncate"><span class="text-[#f4df9c]">✓</span><span x-show="!desktopSidebarCollapsed" class="truncate">Vehicle Approvals</span></span>
+        <span class="flex items-center gap-3 truncate"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13l1.5-4.5A2 2 0 0 1 6.4 7h11.2a2 2 0 0 1 1.9 1.5L21 13m-18 0v5h3v-2h12v2h3v-5M5 13h14M7 16h.01M17 16h.01" /></svg><span x-show="!desktopSidebarCollapsed" class="truncate">Vehicle Approvals</span></span>
         @if ($pendingVehicleCount > 0)<span x-show="!desktopSidebarCollapsed" class="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-[#f4df9c]">{{ $pendingVehicleCount }}</span>@endif
     </button>
 </li>
@@ -369,7 +374,7 @@
                                     :class="activeSection === 'vehicles' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
                                     class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
                                 <svg class="h-4 w-4 shrink-0" :class="activeSection === 'vehicles' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 13l1.5-4.5A2 2 0 016.4 7h11.2a2 2 0 011.9 1.5L21 13m-18 0v5h3v-2h12v2h3v-5M5 13h14M7 16h.01M17 16h.01" />
                                 </svg>
                                 <span x-show="!desktopSidebarCollapsed" class="truncate">Registered Vehicles</span>
                             </button>
@@ -391,7 +396,7 @@
                                     :class="activeSection === 'status' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
                                     class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
                                 <svg class="h-4 w-4 shrink-0" :class="activeSection === 'status' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16M17 10l3 2-3 2" />
                                 </svg>
                                 <span x-show="!desktopSidebarCollapsed" class="truncate">Vehicle Status</span>
                             </button>
@@ -530,9 +535,9 @@
                             {{ $isSecurityDashboard ? 'Security Dashboard' : ($isVehicleOwnerDashboard ? 'Vehicle Owner Dashboard' : 'Administrator Dashboard') }}
                         </h1>
                         <div class="flex items-center gap-3 text-[11px] text-[#766a6d]">
-                            <span>{{ now()->format('D, M j, Y • g:i A') }}</span>
+                            <span>{{ now()->format('D, M j, Y ÃÂ¢ÃÂÃÂ¢ g:i A') }}</span>
                             @if (! $isSecurityDashboard && ! $isVehicleOwnerDashboard)
-                                <span class="hidden text-[#8b6b22] sm:inline">• Term: AY 2026–2027 (1st Sem)</span>
+                                <span class="hidden text-[#8b6b22] sm:inline">ÃÂ¢ÃÂÃÂ¢ Term: AY 2026ÃÂ¢ÃÂÃÂ2027 (1st Sem)</span>
                             @endif
                         </div>
                     </div>
@@ -568,12 +573,16 @@
                             </div>
                             <ul class="mt-2 divide-y divide-[#eee7da] text-xs">
                                 @forelse ($notificationItems as $item)
-                                    <li class="py-2.5">
-                                        <div class="flex items-center justify-between gap-3">
-                                            <p class="font-semibold text-[#35101a]">{{ $item['label'] }}</p>
-                                            <span class="rounded-md bg-[#f3ead3] px-1.5 py-0.5 text-[10px] font-bold text-[#5b1725]">{{ $item['count'] }}</span>
-                                        </div>
-                                        <p class="mt-0.5 text-[#766a6d]">{{ $item['message'] }}</p>
+                                    <li>
+                                        <button type="button"
+                                                @click="activeSection = '{{ $item['tab'] }}'; notifOpen = false; $dispatch('switch-tab', { tab: '{{ $item['tab'] }}' })"
+                                                class="block w-full cursor-pointer py-2.5 text-left transition hover:bg-[#fbf8f1]">
+                                            <div class="flex items-center justify-between gap-3">
+                                                <p class="font-semibold text-[#35101a]">{{ $item['label'] }}</p>
+                                                <span class="rounded-md bg-[#f3ead3] px-1.5 py-0.5 text-[10px] font-bold text-[#5b1725]">{{ $item['count'] }}</span>
+                                            </div>
+                                            <p class="mt-0.5 text-[#766a6d]">{{ $item['message'] }}</p>
+                                        </button>
                                     </li>
                                 @empty
                                     <li class="py-2.5">
@@ -628,4 +637,7 @@
 </script>
 </body>
 </html>
+
+
+
 
