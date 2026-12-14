@@ -14,6 +14,7 @@ class AccessLog extends Model
 
     protected $fillable = [
         'vehicle_id',
+        'temporary_visitor_id',
         'driver_user_id',
         'scanned_by_user_id',
         'gate',
@@ -35,6 +36,11 @@ class AccessLog extends Model
     public function vehicle(): BelongsTo
     {
         return $this->belongsTo(Vehicle::class, 'vehicle_id');
+    }
+
+    public function temporaryVisitor(): BelongsTo
+    {
+        return $this->belongsTo(TemporaryVisitor::class, 'temporary_visitor_id');
     }
 
     public function driver(): BelongsTo

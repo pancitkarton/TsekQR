@@ -14,6 +14,7 @@ class ViolationLog extends Model
 
     protected $fillable = [
         'vehicle_id',
+        'temporary_visitor_id',
         'offending_user_id',
         'reported_by_user_id',
         'incident_gate',
@@ -33,6 +34,11 @@ class ViolationLog extends Model
     public function vehicle(): BelongsTo
     {
         return $this->belongsTo(Vehicle::class, 'vehicle_id');
+    }
+
+    public function temporaryVisitor(): BelongsTo
+    {
+        return $this->belongsTo(TemporaryVisitor::class, 'temporary_visitor_id');
     }
 
     public function offendingDriver(): BelongsTo
