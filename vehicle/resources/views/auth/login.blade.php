@@ -1,6 +1,6 @@
-<x-layouts.auth title="Sign in | J-CARES">
+<x-layouts.auth title="Sign in | TsekQR">
     <div class="mb-4">
-        <h2 class="mt-2 text-4xl font-semibold tracking-tight text-[#35101a]">Sign in to J-CARES</h2>
+        <h2 class="mt-2 text-4xl font-semibold tracking-tight text-[#35101a]">Sign in to TsekQR</h2>
         <p class="mt-2 text-sm leading-6 text-[#766a6d]">Log in to continue.</p>
     </div>
 
@@ -56,5 +56,5 @@
     @endif
 
     <br>
-    <p class="text-center text-sm text-[#766a6d]">New to J-CARES? <a href="{{ route('signup') }}" class="font-semibold text-[#6b1e2d] underline decoration-[#d9b451] decoration-2 underline-offset-4 transition hover:text-[#8b6b22]">Create an account</a></p>
+    <p class="text-center text-sm text-[#766a6d]">New to TsekQR? <a href="{{ route('signup') }}" class="font-semibold text-[#6b1e2d] underline decoration-[#d9b451] decoration-2 underline-offset-4 transition hover:text-[#8b6b22]">Create an account</a></p>
 </x-layouts.auth>

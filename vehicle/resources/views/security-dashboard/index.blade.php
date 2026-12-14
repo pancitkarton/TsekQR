@@ -1,4 +1,4 @@
-<x-layouts.admin dashboard-type="security" title="J-CARES — Security Dashboard">
+<x-layouts.admin dashboard-type="security" title="TsekQR — Security Dashboard">
     @php
         $todayLogs = auth()->user()->accessLogsAsOfficer()->whereDate('scanned_at', today())->get();
         $recentLogs = auth()->user()->accessLogsAsOfficer()->with(['vehicle', 'driver'])->latest('scanned_at')->take(20)->get();

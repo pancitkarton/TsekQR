@@ -544,7 +544,7 @@
                 <div>
                     <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Demonstration &amp; Verification</p>
                     <h2 class="mt-1 text-lg font-semibold tracking-tight text-[#35101a]">Test Scenarios</h2>
-                    <p class="mt-1 text-xs leading-5 text-[#766a6d]">Run safe, non-destructive readiness checks for the features currently implemented in J-CARES.</p>
+                    <p class="mt-1 text-xs leading-5 text-[#766a6d]">Run safe, non-destructive readiness checks for the features currently implemented in TsekQR.</p>
                     <div class="mt-3 flex items-start gap-2 rounded-xl border border-[#e8dfce] bg-[#fbf8f1] px-3 py-2.5 text-xs leading-5 text-[#766a6d]">
                         <svg class="mt-0.5 h-4 w-4 shrink-0 text-[#8b6b22]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                         <span>These are live system checks for demonstration. They do not modify records or replace the automated PHPUnit test suite.</span>

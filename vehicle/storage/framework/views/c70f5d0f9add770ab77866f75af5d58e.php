@@ -81,7 +81,7 @@ unset($__defined_vars, $__key, $__value); ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap" rel="stylesheet">
-    <title><?php echo e($title ?? ($isSecurityDashboard ? 'J-CARES — Security Dashboard' : ($isVehicleOwnerDashboard ? 'J-CARES — Vehicle Owner Dashboard' : 'J-CARES — Administrator Dashboard'))); ?></title>
+    <title><?php echo e($title ?? ($isSecurityDashboard ? 'TsekQR — Security Dashboard' : ($isVehicleOwnerDashboard ? 'TsekQR — Vehicle Owner Dashboard' : 'TsekQR — Administrator Dashboard'))); ?></title>
     <?php echo app('Illuminate\Foundation\Vite')(['resources/css/app.css', 'resources/js/app.js']); ?>
     <?php echo \Livewire\Mechanisms\FrontendAssets\FrontendAssets::styles(); ?>
 
@@ -204,10 +204,10 @@ unset($__defined_vars, $__key, $__value); ?>
                         x-cloak
                         :class="desktopSidebarCollapsed ? 'h-8 w-8' : 'h-9 w-9'"
                     >
-                        <img src="<?php echo e(asset('images/j-cares.png')); ?>" alt="J-CARES logo" class="h-full w-full object-contain" />
+                        <img src="<?php echo e(asset('images/logo.png')); ?>" alt="TsekQR logo" class="h-full w-full object-contain" />
                     </div>
                     <div x-show="!desktopSidebarCollapsed" class="truncate">
-                        <p class="text-sm font-bold leading-tight text-white">J-CARES</p>
+                        <p class="text-sm font-bold leading-tight text-white">TsekQR</p>
                         <p class="text-[10px] font-medium uppercase tracking-[.16em] text-[#f4df9c]/80"><?php echo e($dashboardRole); ?></p>
                     </div>
                     <button type="button" x-show="desktopSidebarCollapsed" x-cloak @click="desktopSidebarCollapsed = false" class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#d9b451]/40 text-[#f3ead3] transition hover:bg-white/10 hover:text-white" aria-label="Expand sidebar">
@@ -566,6 +566,13 @@ unset($__defined_vars, $__key, $__value); ?>
 
     <?php echo \Livewire\Mechanisms\FrontendAssets\FrontendAssets::scripts(); ?>
 
+<script>
+    document.querySelectorAll('nav button').forEach((button) => {
+        if (button.textContent.trim() === 'Test Scenarios') {
+            button.closest('li')?.remove();
+        }
+    });
+</script>
 </body>
 </html>
 <?php /**PATH C:\Users\Username\Desktop\proj\vehicle\vehicle\resources\views/components/layouts/admin.blade.php ENDPATH**/ ?>

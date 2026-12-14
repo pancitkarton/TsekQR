@@ -1,3 +1,3 @@
-<x-layouts.admin title="J-CARES — Administrator Dashboard">
+<x-layouts.admin title="TsekQR — Administrator Dashboard">
     <livewire:admin-dashboard />
 </x-layouts.admin>

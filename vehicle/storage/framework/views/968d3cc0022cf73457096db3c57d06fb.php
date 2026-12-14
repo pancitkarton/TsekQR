@@ -2,7 +2,7 @@
 <?php $attributes ??= new \Illuminate\View\ComponentAttributeBag;
 
 $__newAttributes = [];
-$__propNames = \Illuminate\View\ComponentAttributeBag::extractPropNames((['title' => 'J-CARES | Account access']));
+$__propNames = \Illuminate\View\ComponentAttributeBag::extractPropNames((['title' => 'TsekQR | Account access']));
 
 foreach ($attributes->all() as $__key => $__value) {
     if (in_array($__key, $__propNames)) {
@@ -17,7 +17,7 @@ $attributes = new \Illuminate\View\ComponentAttributeBag($__newAttributes);
 unset($__propNames);
 unset($__newAttributes);
 
-foreach (array_filter((['title' => 'J-CARES | Account access']), 'is_string', ARRAY_FILTER_USE_KEY) as $__key => $__value) {
+foreach (array_filter((['title' => 'TsekQR | Account access']), 'is_string', ARRAY_FILTER_USE_KEY) as $__key => $__value) {
     $$__key = $$__key ?? $__value;
 }
 
@@ -81,7 +81,7 @@ unset($__defined_vars, $__key, $__value); ?>
     <main class="grid min-h-screen lg:grid-cols-[1.02fr_.98fr]">
         <section class="auth-background relative hidden min-h-screen overflow-hidden px-12 py-10 lg:flex lg:flex-col xl:px-20">
             <div class="auth-enter flex w-full flex-1 items-center justify-center py-12">
-                <img src="<?php echo e(asset('images/j-cares.png')); ?>" alt="Logo" class="max-h-120 w-auto object-contain">
+                <img src="<?php echo e(asset('images/logo.png')); ?>" alt="Logo" class="max-h-120 w-auto object-contain">
             </div>
         </section>
 
@@ -89,7 +89,7 @@ unset($__defined_vars, $__key, $__value); ?>
             <div class="w-full max-w-[480px]">
                 <a href="/" class="auth-enter mb-10 inline-flex items-center gap-2 lg:hidden">
                     <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5b1725] text-xs font-black text-[#f4df9c]">TQ</span>
-                    <span class="text-lg font-bold text-[#5b1725]">J-CARES</span>
+                    <span class="text-lg font-bold text-[#5b1725]">TsekQR</span>
                 </a>
 
                 <div class="auth-enter">
