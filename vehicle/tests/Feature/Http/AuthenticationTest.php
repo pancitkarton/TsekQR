@@ -9,7 +9,7 @@ it('shows the login page to guests', function () {
     $this->get('/login')->assertOk()->assertSee('Sign in');
 });
 
-it('authenticates an active user', function () {
+it('authenticates an active administrator and sends them through dashboard routing', function () {
     $user = User::factory()->create([
         'email' => 'admin@test.edu',
         'password' => Hash::make('secret-password'),
@@ -23,6 +23,7 @@ it('authenticates an active user', function () {
     ])->assertRedirect(route('dashboard'));
 
     $this->assertAuthenticatedAs($user);
+    $this->get('/dashboard')->assertRedirect(route('admin.dashboard'));
 });
 
 it('rejects invalid credentials', function () {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ class AdminProfileController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
+        abort_unless($user->role === UserRole::Administrator, 403);
 
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:255'],
