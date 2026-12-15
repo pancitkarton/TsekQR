@@ -1,0 +1,174 @@
+<?php # [BlazeVersion]:{v3} ?>
+<?php if (isset($component)) { $__componentOriginalc8c9fd5d7827a77a31381de67195f0c3 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalc8c9fd5d7827a77a31381de67195f0c3 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.layouts.admin','data' => ['dashboardType' => 'security','title' => 'TsekQR - Security Dashboard']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('layouts.admin'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['dashboard-type' => 'security','title' => 'TsekQR - Security Dashboard']); ?>
+<?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::processComponentKey($component); ?>
+
+    <?php $user = auth()->user(); $profilePhoto = $user->documents()->where('document_type', 'driver_photo')->latest('created_at')->first(); $todayLogs = auth()->user()->accessLogsAsOfficer()->whereDate('scanned_at', today())->get();
+        $recentLogs = auth()->user()->accessLogsAsOfficer()->with(['vehicle', 'driver', 'temporaryVisitor'])->latest('scanned_at')->take(5)->get();
+        $entriesToday = $todayLogs->where('event_type', \App\Enums\AccessEventType::Entry)->count();
+        $exitsToday = $todayLogs->where('event_type', \App\Enums\AccessEventType::Exit)->count();
+        $allowedToday = $todayLogs->filter->isAllowed()->count();
+        $deniedToday = $todayLogs->filter->isDenied()->count();
+    ?>
+
+    <div class="space-y-6">
+        <section x-show="activeSection === 'overview'" x-cloak class="space-y-6">
+            <div><h2 class="text-2xl font-semibold tracking-tight text-[#35101a]">Welcome, <?php echo e(auth()->user()->name); ?>!</h2><p class="mt-1 text-sm text-[#766a6d]">Monitor vehicle movement and review your security activity.</p></div>
+            <div class="security-kpis grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = [['Entries today', $entriesToday, 'text-[#800000]'], ['Exits today', $exitsToday, 'text-sky-700'], ['Allowed today', $allowedToday, 'text-emerald-700'], ['Denied today', $deniedToday, 'text-rose-700']]; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as [$label, $value, $color]): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?><article class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm"><p class="text-xs text-[#766a6d]"><?php echo e($label); ?></p><p class="mt-2 text-3xl font-semibold <?php echo e($color); ?>"><?php echo e($value); ?></p></article><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+            </div>
+            <section class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm"><h3 class="font-semibold text-[#35101a]">Quick action</h3><p class="mt-2 text-sm text-[#766a6d]">Scan a registered vehicle or temporary vehicle pass.</p><button type="button" @click="activeSection = 'scan'" class="mt-5 w-full cursor-pointer rounded-xl bg-[#800000] px-4 py-3 text-sm font-semibold text-white">Scan QR code</button></section>
+            <section class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm"><div class="border-b border-[#eee7da] px-5 py-4"><h3 class="font-semibold text-[#35101a]">Recent vehicle activity</h3></div><div class="overflow-x-auto"><table class="min-w-full text-left text-xs"><thead class="bg-[#fbf8f1] text-[10px] uppercase tracking-wider text-[#766a6d]"><tr><th class="px-5 py-3">Time</th><th class="px-5 py-3">Plate</th><th class="px-5 py-3">Driver/Owner</th><th class="px-5 py-3">Result</th></tr></thead><tbody class="divide-y divide-[#eee7da]"><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__empty_1 = true; $__currentLoopData = $recentLogs; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $log): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?><tr><td class="px-5 py-3.5"><?php echo e($log->scanned_at?->format('M d, h:i A')); ?></td><td class="px-5 py-3.5 font-semibold"><?php echo e($log->vehicle?->plate_number ?? $log->temporaryVisitor?->vehicle_plate ?? '-'); ?></td><td class="px-5 py-3.5"><?php echo e($log->driver?->name ?? $log->temporaryVisitor?->owner_name ?? 'Temporary vehicle owner'); ?></td><td class="px-5 py-3.5"><?php echo e(ucfirst($log->verification_outcome?->value ?? '-')); ?></td></tr><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?><tr><td colspan="4" class="px-5 py-8 text-center text-[#766a6d]">No scans have been recorded yet.</td></tr><?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?></tbody></table></div></section>
+        </section>
+
+        <section x-show="activeSection === 'scan'" x-cloak class="space-y-5"><div><h2 class="text-2xl font-semibold tracking-tight text-[#35101a]">Scan Vehicle QR</h2><p class="mt-1 text-sm text-[#766a6d]">Scan a registered vehicle or temporary vehicle pass, review the details, then record movement.</p></div><?php
+$__split = function ($name, $params = []) {
+    return [$name, $params];
+};
+[$__name, $__params] = $__split('gate-scanner', []);
+
+$__keyOuter = $__key ?? null;
+
+$__key = null;
+$__componentSlots = [];
+
+$__key ??= \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::generateKey('lw-4162995848-0', $__key);
+
+$__html = app('livewire')->mount($__name, $__params, $__key, $__componentSlots);
+
+echo $__html;
+
+unset($__html);
+unset($__key);
+$__key = $__keyOuter;
+unset($__keyOuter);
+unset($__name);
+unset($__params);
+unset($__componentSlots);
+unset($__split);
+?></section>
+
+        <section x-show="activeSection === 'visitors'" x-cloak class="space-y-5"><div><h2 class="text-2xl font-semibold tracking-tight text-[#35101a]">Temporary Vehicle Passes</h2><p class="mt-1 text-sm text-[#766a6d]">Issue a time-limited QR pass for a vehicle owner.</p></div><?php
+$__split = function ($name, $params = []) {
+    return [$name, $params];
+};
+[$__name, $__params] = $__split('temporary-visitor-pass', []);
+
+$__keyOuter = $__key ?? null;
+
+$__key = null;
+$__componentSlots = [];
+
+$__key ??= \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::generateKey('lw-4162995848-1', $__key);
+
+$__html = app('livewire')->mount($__name, $__params, $__key, $__componentSlots);
+
+echo $__html;
+
+unset($__html);
+unset($__key);
+$__key = $__keyOuter;
+unset($__keyOuter);
+unset($__name);
+unset($__params);
+unset($__componentSlots);
+unset($__split);
+?></section>
+
+        <section x-show="activeSection === 'activity'" x-cloak><?php
+$__split = function ($name, $params = []) {
+    return [$name, $params];
+};
+[$__name, $__params] = $__split('security-activity-logs', []);
+
+$__keyOuter = $__key ?? null;
+
+$__key = null;
+$__componentSlots = [];
+
+$__key ??= \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::generateKey('lw-4162995848-2', $__key);
+
+$__html = app('livewire')->mount($__name, $__params, $__key, $__componentSlots);
+
+echo $__html;
+
+unset($__html);
+unset($__key);
+$__key = $__keyOuter;
+unset($__keyOuter);
+unset($__name);
+unset($__params);
+unset($__componentSlots);
+unset($__split);
+?></section>
+
+        <section x-show="activeSection === 'violations'" x-cloak><?php
+$__split = function ($name, $params = []) {
+    return [$name, $params];
+};
+[$__name, $__params] = $__split('security-violation-report', []);
+
+$__keyOuter = $__key ?? null;
+
+$__key = null;
+$__componentSlots = [];
+
+$__key ??= \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::generateKey('lw-4162995848-3', $__key);
+
+$__html = app('livewire')->mount($__name, $__params, $__key, $__componentSlots);
+
+echo $__html;
+
+unset($__html);
+unset($__key);
+$__key = $__keyOuter;
+unset($__keyOuter);
+unset($__name);
+unset($__params);
+unset($__componentSlots);
+unset($__split);
+?></section>
+
+        <section x-show="activeSection === 'profile'" x-cloak class="space-y-5">
+    <div>
+        <h2 class="text-2xl font-semibold tracking-tight text-[#35101a]">My Profile</h2>
+        <p class="mt-1 text-sm text-[#766a6d]">Your account information.</p>
+    </div>
+    <div class="max-w-2xl rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-sm">
+        <div class="flex items-center gap-4 border-b border-[#eee7da] pb-5">
+            <img src="<?php echo e($profilePhoto ? route('security.documents.view', $profilePhoto) : asset('images/pfp.jpg')); ?>" alt="Profile photo" class="h-16 w-16 rounded-2xl object-cover shadow-sm">
+            <div>
+                <h3 class="font-semibold text-[#35101a]"><?php echo e($user->name); ?></h3>
+                <p class="mt-1 text-xs text-[#766a6d]">Security Personnel</p>
+            </div>
+        </div>
+        <dl class="grid gap-4 py-5 sm:grid-cols-2">
+            <div><dt class="text-[10px] font-semibold uppercase tracking-wide text-[#766a6d]">Email</dt><dd class="mt-1 text-sm text-[#35101a]"><?php echo e($user->email); ?></dd></div>
+            <div><dt class="text-[10px] font-semibold uppercase tracking-wide text-[#766a6d]">Affiliation</dt><dd class="mt-1 text-sm text-[#35101a]"><?php echo e(ucfirst($user->affiliation?->value ?? 'Not provided')); ?></dd></div>
+            <div><dt class="text-[10px] font-semibold uppercase tracking-wide text-[#766a6d]">ID number</dt><dd class="mt-1 text-sm text-[#35101a]"><?php echo e($user->id_number ?: 'Not provided'); ?></dd></div>
+            <div><dt class="text-[10px] font-semibold uppercase tracking-wide text-[#766a6d]">Account status</dt><dd class="mt-1 text-sm text-emerald-700"><?php echo e(ucfirst($user->account_status?->value ?? 'active')); ?></dd></div>
+        </dl>
+    </div>
+</section>
+</div>
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalc8c9fd5d7827a77a31381de67195f0c3)): ?>
+<?php $attributes = $__attributesOriginalc8c9fd5d7827a77a31381de67195f0c3; ?>
+<?php unset($__attributesOriginalc8c9fd5d7827a77a31381de67195f0c3); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalc8c9fd5d7827a77a31381de67195f0c3)): ?>
+<?php $component = $__componentOriginalc8c9fd5d7827a77a31381de67195f0c3; ?>
+<?php unset($__componentOriginalc8c9fd5d7827a77a31381de67195f0c3); ?>
+<?php endif; ?>
+
+
+<?php /**PATH C:\Users\Username\Desktop\proj\vehicle\vehicle\resources\views/security-dashboard/index.blade.php ENDPATH**/ ?>

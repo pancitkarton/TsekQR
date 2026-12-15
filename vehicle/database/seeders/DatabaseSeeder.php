@@ -2,12 +2,18 @@
 
 namespace Database\Seeders;
 
+use App\Enums\AccessEventType;
 use App\Enums\AccountStatus;
 use App\Enums\Affiliation;
 use App\Enums\DriverStatus;
 use App\Enums\RegistrationStatus;
 use App\Enums\UserRole;
 use App\Enums\VehicleStatus;
+use App\Enums\VerificationOutcome;
+use App\Models\AccessLog;
+use App\Models\AdminAuditLog;
+use App\Models\Document;
+use App\Models\TemporaryVisitor;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -18,9 +24,6 @@ class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
         $password = 'password';
@@ -33,14 +36,16 @@ class DatabaseSeeder extends Seeder
                 'last_name' => 'Administrator',
                 'password' => $password,
                 'role' => UserRole::Administrator,
+                'id_number' => 'ADMIN-2026-001',
                 'account_status' => AccountStatus::Active,
                 'driver_status' => DriverStatus::Inactive,
                 'address' => 'University Administration Building',
+ 'photo_path' => null,
                 'email_verified_at' => now(),
             ],
         );
 
-        User::updateOrCreate(
+        $securityOfficer = User::updateOrCreate(
             ['email' => 'guard@university.edu'],
             [
                 'name' => 'Campus Security Officer',
@@ -48,9 +53,11 @@ class DatabaseSeeder extends Seeder
                 'last_name' => 'Officer',
                 'password' => $password,
                 'role' => UserRole::SecurityOfficer,
+                'id_number' => 'SEC-2026-001',
                 'account_status' => AccountStatus::Active,
                 'driver_status' => DriverStatus::Inactive,
                 'address' => 'Main Gate Security Office',
+ 'photo_path' => null,
                 'email_verified_at' => now(),
             ],
         );
@@ -74,7 +81,7 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
-        User::updateOrCreate(
+        $studentTwo = User::updateOrCreate(
             ['email' => 'student2@university.edu'],
             [
                 'name' => 'Hev Abi',
@@ -100,13 +107,14 @@ class DatabaseSeeder extends Seeder
                 'make' => 'Toyota',
                 'model' => 'Vios',
                 'color' => 'Silver',
-                // Opaque, vehicle-level identifier; it contains no plate or user data.
                 'qr_code_reference' => hash('sha256', 'vehicle-registration-seed-abc-1234'),
                 'status' => VehicleStatus::Active,
                 'registration_status' => RegistrationStatus::Approved,
                 'driver_user_id' => $studentOne->id,
                 'driver_authorization_status' => 'active',
                 'driver_authorization_active' => true,
+                'driver_authorized_from' => Carbon::now()->startOfDay()->toDateString(),
+                'driver_authorized_until' => Carbon::now()->addMonths(6)->toDateString(),
                 'or_number' => 'OR-2026-000123',
                 'cr_number' => 'CR-2026-000123',
                 'or_expiry_date' => Carbon::now()->addYear()->toDateString(),
@@ -116,13 +124,142 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
-        // Set the authorization period for the vehicle's driver.
-        $vehicle->update([
-            'driver_authorized_from' => Carbon::now()->startOfDay()->toDateString(),
-            'driver_authorized_until' => Carbon::now()->addMonths(6)->toDateString(),
+        $pendingVehicle = Vehicle::updateOrCreate(
+            ['plate_number' => 'XYZ-5678'],
+            [
+                'vehicle_type' => 'Motorcycle',
+                'make' => 'Honda',
+                'model' => 'Click 125i',
+                'color' => 'Matte Black',
+                'qr_code_reference' => null,
+                'status' => VehicleStatus::Inactive,
+                'registration_status' => RegistrationStatus::Pending,
+                'driver_user_id' => $studentTwo->id,
+                'driver_authorization_status' => 'pending',
+                'driver_authorization_active' => false,
+                'driver_authorized_from' => null,
+                'driver_authorized_until' => null,
+                'or_number' => 'OR-2026-000456',
+                'cr_number' => 'CR-2026-000456',
+                'or_expiry_date' => Carbon::now()->addYear()->toDateString(),
+                'semester_end_date' => Carbon::now()->addMonths(6)->toDateString(),
+                'approved_at' => null,
+                'approved_by_user_id' => null,
+            ],
+        );
+
+        $documents = [
+            [$studentOne, 'valid_id', 'seed/documents/student-one-valid-id.jpg', 'student-one-valid-id.jpg', 'image/jpeg'],
+            [$studentOne, 'student_id', 'seed/documents/student-one-student-id.jpg', 'student-one-student-id.jpg', 'image/jpeg'],
+            [$studentOne, 'driver_photo', 'seed/documents/student-one-photo.jpg', 'student-one-photo.jpg', 'image/jpeg'],
+            [$studentOne, 'driver_license', 'seed/documents/student-one-license.jpg', 'student-one-license.jpg', 'image/jpeg'],
+            [$vehicle, 'or_cr', 'seed/documents/abc-1234-or-cr.pdf', 'abc-1234-or-cr.pdf', 'application/pdf'],
+            [$pendingVehicle, 'or_cr', 'seed/documents/xyz-5678-or-cr.pdf', 'xyz-5678-or-cr.pdf', 'application/pdf'],
+        ];
+
+        foreach ($documents as [$documentable, $type, $path, $fileName, $mimeType]) {
+            Document::updateOrCreate(
+                [
+                    'documentable_type' => $documentable::class,
+                    'documentable_id' => $documentable->id,
+                    'document_type' => $type,
+                ],
+                [
+                    'file_path' => $path,
+                    'file_name' => $fileName,
+                    'mime_type' => $mimeType,
+                    'file_size' => 0,
+                    'uploaded_by_user_id' => $studentOne->id,
+                    'verified_at' => now(),
+                    'verified_by_user_id' => $administrator->id,
+                ],
+            );
+        }
+
+        $pendingVehicle->documents()->update([
+            'uploaded_by_user_id' => $studentTwo->id,
+            'verified_at' => null,
+            'verified_by_user_id' => null,
         ]);
 
-        $this->command?->info('Seeded 1 administrator, 1 security officer, 2 student accounts, and 1 approved vehicle with its driver.');
+        $entryTime = Carbon::now()->subHours(2)->startOfMinute();
+        AccessLog::updateOrCreate(
+            [
+                'vehicle_id' => $vehicle->id,
+                'driver_user_id' => $studentOne->id,
+                'scanned_by_user_id' => $securityOfficer->id,
+                'event_type' => AccessEventType::Entry->value,
+                'scanned_at' => $entryTime,
+            ],
+            [
+                'gate' => 'Main Gate',
+                'verification_outcome' => VerificationOutcome::Allowed->value,
+                'denial_reason' => null,
+            ],
+        );
+
+        AccessLog::updateOrCreate(
+            [
+                'vehicle_id' => $vehicle->id,
+                'driver_user_id' => $studentOne->id,
+                'scanned_by_user_id' => $securityOfficer->id,
+                'event_type' => AccessEventType::Exit->value,
+                'scanned_at' => $entryTime->copy()->addHour(),
+            ],
+            [
+                'gate' => 'Main Gate',
+                'verification_outcome' => VerificationOutcome::Allowed->value,
+                'denial_reason' => null,
+            ],
+        );
+
+        $visitor = TemporaryVisitor::updateOrCreate(
+            ['qr_token' => hash('sha256', 'temporary-visitor-seed-001')],
+            [
+                'vehicle_plate' => 'VIS-2026',
+                'vehicle_type' => 'SUV',
+                'vehicle_make' => 'Honda',
+                'vehicle_model' => 'CR-V',
+                'vehicle_color' => 'White',
+                'owner_name' => 'Demo Temporary Visitor',
+                'owner_contact' => '09170000000',
+                'reason_for_visit' => 'Campus appointment',
+                'issued_by_user_id' => $securityOfficer->id,
+                'valid_from' => Carbon::now()->subHour(),
+                'expires_at' => Carbon::now()->addHours(8),
+                'status' => 'active',
+            ],
+        );
+
+        AccessLog::updateOrCreate(
+            [
+                'temporary_visitor_id' => $visitor->id,
+                'scanned_by_user_id' => $securityOfficer->id,
+                'event_type' => AccessEventType::Entry->value,
+                'scanned_at' => $entryTime,
+            ],
+            [
+                'vehicle_id' => null,
+                'driver_user_id' => null,
+                'gate' => 'Main Gate',
+                'verification_outcome' => VerificationOutcome::Allowed->value,
+                'denial_reason' => null,
+            ],
+        );
+
+        AdminAuditLog::updateOrCreate(
+            [
+                'admin_user_id' => $administrator->id,
+                'action' => 'SEEDED_DEMO_DATA',
+                'target' => 'Demo vehicle and access records',
+            ],
+            [
+                'transition' => 'Seeded current-system demonstration records',
+            ],
+        );
+
+        $this->command?->info('Seeded administrator, security officer, students, vehicle documents, access logs, and a temporary visitor.');
         $this->command?->info("Vehicle QR reference: {$vehicle->qr_code_reference}");
+        $this->command?->info("Temporary visitor QR token: {$visitor->qr_token}");
     }
 }
