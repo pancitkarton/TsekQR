@@ -1,10 +1,10 @@
-<h1 align="center">
-  J-CARES - Web-based Vehicle Registration and Monitoring System using QR Code
+<h1 align="center"> 
+  TsekQR 
+  <br>
+  <sub><em>(/ˈtʃɛk.ər/ (CHEK-er)</em></sub>
 </h1>
 
-<p align="center">
-  A QR-based campus vehicle verification and monitoring platform
-</p>
+<p align="center"> Web-based Vehicle Registration and Monitoring System using QR Code and FSM </p>
 
 <p align="center"> 
   <img src="https://img.shields.io/badge/Laravel-13.17-FF2D20?logo=laravel&logoColor=white">
@@ -13,7 +13,8 @@
   <img src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white">
   <br>
   <img src="https://img.shields.io/badge/SQL_Server-Express-CC2927?logo=microsoftsqlserver&logoColor=white">
-  <img src="https://img.shields.io/badge/PHPUnit%20%2F%20Pest-Testing-366488">
+  <img src="https://img.shields.io/badge/Status-In_Development-yellow">
+
 </p>
 
 ## Overview
