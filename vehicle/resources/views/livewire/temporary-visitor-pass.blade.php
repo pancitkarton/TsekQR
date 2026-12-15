@@ -87,7 +87,7 @@
     @if ($createdVisitor)
         <div x-data x-cloak x-show="true" class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-[#241a1d]/20 p-4 backdrop-blur-sm sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="pass-created-title">
             <div class="relative my-auto flex max-h-[calc(100vh-3rem)] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-[#d9b451] bg-[#fff9e8] shadow-2xl">
-                <button type="button" wire:click="$set('createdVisitor', null)" class="absolute right-4 top-4 cursor-pointer rounded-xl p-2 text-[#766a6d] hover:bg-white hover:text-[#800000]" aria-label="Close generated pass">â</button>
+                <button type="button" wire:click="$set('createdVisitor', null)" class="absolute right-4 top-4 cursor-pointer rounded-xl p-2 text-[#766a6d] hover:bg-white hover:text-[#800000]" aria-label="Close generated pass">-</button>
 
                 <div class="shrink-0 p-5 pr-16 sm:p-7 sm:pr-20">
                     <h4 id="pass-created-title" class="mt-1 text-2xl font-semibold text-[#35101a]">Temporary vehicle pass</h4>
@@ -100,11 +100,11 @@
 
                     <dl class="grid min-w-0 flex-1 grid-cols-2 gap-4 text-sm">
                         <div><dt class="text-xs text-[#766a6d]">Vehicle owner</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->owner_name }}</dd></div>
-                        <div><dt class="text-xs text-[#766a6d]">Owner contact</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->owner_contact ?: 'â' }}</dd></div>
+                        <div><dt class="text-xs text-[#766a6d]">Owner contact</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->owner_contact ?: '-' }}</dd></div>
                         <div><dt class="text-xs text-[#766a6d]">Reason for visit</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->reason_for_visit }}</dd></div>
                         <div><dt class="text-xs text-[#766a6d]">Plate number</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->vehicle_plate }}</dd></div>
-                        <div><dt class="text-xs text-[#766a6d]">Vehicle</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->vehicle_type }} â {{ trim($createdVisitor->vehicle_make.' '.$createdVisitor->vehicle_model) ?: 'â' }}</dd></div>
-                        <div><dt class="text-xs text-[#766a6d]">Color</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->vehicle_color ?: 'â' }}</dd></div>
+                        <div><dt class="text-xs text-[#766a6d]">Vehicle</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->vehicle_type }} - {{ trim($createdVisitor->vehicle_make.' '.$createdVisitor->vehicle_model) ?: '-' }}</dd></div>
+                        <div><dt class="text-xs text-[#766a6d]">Color</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->vehicle_color ?: '-' }}</dd></div>
                         <div class="col-span-2"><dt class="text-xs text-[#766a6d]">Valid until</dt><dd class="mt-1 font-semibold">{{ $createdVisitor->expires_at->format('M d, Y h:i A') }}</dd></div>
                     </dl>
                     </div>

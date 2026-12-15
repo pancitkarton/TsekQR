@@ -642,3 +642,42 @@
 
 
 
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('body *').forEach((element) => {
+        element.childNodes.forEach((node) => {
+            if (node.nodeType === Node.TEXT_NODE) {
+                node.nodeValue = node.nodeValue
+                    .replaceAll('Â·', ' - ')
+                    .replaceAll('Â', '')
+                    .replaceAll('â', ' - ')
+                    .replaceAll('â¢', ' - ');
+            }
+        });
+    });
+});
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const seededPhotoPath = @json(auth()->user()?->photo_path);
+
+    if (seededPhotoPath) {
+        document.querySelectorAll('img[alt="Driver 2x2 photo"], img[alt="Profile photo"], img[alt="Default profile photo"]').forEach((image) => {
+            image.src = `{{ asset('storage') }}/${seededPhotoPath}`;
+        });
+    }
+
+    document.querySelectorAll('body *').forEach((element) => {
+        element.childNodes.forEach((node) => {
+            if (node.nodeType === Node.TEXT_NODE) {
+                node.nodeValue = node.nodeValue
+                    .replaceAll('-·', ' - ')
+                    .replaceAll('Â·', ' - ')
+                    .replaceAll('Â', '')
+                    .replaceAll('â', ' - ')
+                    .replaceAll('â¢', ' - ');
+            }
+        });
+    });
+});
+</script>
