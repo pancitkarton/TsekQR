@@ -670,7 +670,7 @@
         </div>
     @endif
 
-<div x-show="showStatusConfirm" x-cloak x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center bg-[#241a1d]/20 p-4 backdrop-blur-sm">
+<div x-show="showStatusConfirm" x-cloak x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center bg-[#241a1d]/20 p-4 backdrop-blur-md">
   <div @click.stop class="w-full max-w-md rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-2xl">
     <h3 class="text-lg font-semibold text-[#35101a]">Change vehicle status?</h3>
     <p class="mt-2 text-sm leading-6 text-[#766a6d]">
@@ -904,6 +904,7 @@
     </template>
     @endif
 </div>
+
 
 
 
