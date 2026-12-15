@@ -7,6 +7,7 @@ use App\Enums\DriverStatus;
 use App\Enums\VehicleStatus;
 use App\Enums\VerificationOutcome;
 use App\Models\AccessLog;
+use App\Models\AcademicCutoff;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Support\Facades\DB;
@@ -55,6 +56,17 @@ class GateVerificationService
 
     protected function denialReason(Vehicle $vehicle, User $driver): ?string
     {
+        $cutoff = AcademicCutoff::query()->latest('id')->first();
+        $cutoffDate = match ($driver->affiliation?->value) {
+            'student' => $cutoff?->semester_cutoff?->toDateString(),
+            'faculty', 'staff' => $cutoff?->school_year_cutoff?->toDateString(),
+            default => null,
+        };
+
+        if ($cutoffDate !== null && now()->toDateString() > $cutoffDate) {
+            return 'Vehicle validity period has expired.';
+        }
+
         if ($vehicle->status !== VehicleStatus::Active) {
             return 'Vehicle is inactive.';
         }

@@ -20,6 +20,7 @@ use App\Enums\DriverStatus;
 use App\Enums\ViolationStatus;
 use App\Models\ViolationDecision;
 use App\Models\ViolationLog;
+use App\Models\AcademicCutoff;
 use Illuminate\Support\Facades\Schema;
 
 class AdminDashboard extends Component
@@ -31,6 +32,8 @@ class AdminDashboard extends Component
     public string $statusFilter = 'ALL';
     public ?int $reviewingId = null;
     public ?int $reviewingViolationId = null;
+    public ?int $pendingStatusVehicleId = null;
+    public ?string $pendingStatusTarget = null;
     public string $rejectionReason = '';
 
     // Academic cutoff controls
@@ -68,6 +71,7 @@ class AdminDashboard extends Component
         $this->profileName = $admin?->name ?? '';
         $this->profileEmail = $admin?->email ?? '';
         $this->profileIdNumber = (string) ($admin?->id_number ?? '');
+        $this->loadAcademicCutoffs();
         $this->loadAuditLogs();
         $this->loadViolations();
         $this->loadAccessLogs();
@@ -119,6 +123,7 @@ class AdminDashboard extends Component
 
     public function refreshDashboard(): void
     {
+        $this->applyAcademicCutoffRules();
         $this->loadAuditLogs();
         $this->loadViolations();
         $this->users = User::query()
@@ -429,6 +434,37 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         session()->flash('message', "Vehicle status updated to {$newStatus}.");
     }
 
+    public function prepareStatusChange(int $id, string $newStatus): void
+    {
+        $newStatus = strtoupper($newStatus);
+
+        if (!in_array($newStatus, ['ACTIVE', 'INACTIVE'], true)) {
+            return;
+        }
+
+        $this->pendingStatusVehicleId = $id;
+        $this->pendingStatusTarget = $newStatus;
+    }
+
+    public function cancelStatusChange(): void
+    {
+        $this->pendingStatusVehicleId = null;
+        $this->pendingStatusTarget = null;
+    }
+
+    public function confirmStatusChange(): void
+    {
+        if ($this->pendingStatusVehicleId === null || $this->pendingStatusTarget === null) {
+            return;
+        }
+
+        $vehicleId = $this->pendingStatusVehicleId;
+        $targetStatus = $this->pendingStatusTarget;
+
+        $this->cancelStatusChange();
+        $this->updateRuleBasedVehicleStatus($vehicleId, $targetStatus);
+    }
+
     public function approveViolationAndSuspendUser(int $violationId): void
     {
         foreach ($this->violations as &$violation) {
@@ -705,8 +741,107 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
 
     public function saveCutoffs(): void
     {
+        $this->validate([
+            'semesterCutoff' => ['required', 'date'],
+            'schoolYearCutoff' => ['required', 'date'],
+        ]);
+
+        AcademicCutoff::query()->latest('id')->first()?->update([
+            'semester_cutoff' => $this->semesterCutoff,
+            'school_year_cutoff' => $this->schoolYearCutoff,
+            'set_by_user_id' => auth()->id(),
+        ]) ?? AcademicCutoff::create([
+            'semester_cutoff' => $this->semesterCutoff,
+            'school_year_cutoff' => $this->schoolYearCutoff,
+            'set_by_user_id' => auth()->id(),
+        ]);
+
         $this->addAuditLog('ACADEMIC_CUTOFFS_UPDATED', 'Semester & School Year', "Sem: {$this->semesterCutoff}, SY: {$this->schoolYearCutoff}");
+        $this->applyAcademicCutoffRules();
         session()->flash('message', 'Academic validity cutoffs updated.');
+    }
+
+    protected function loadAcademicCutoffs(): void
+    {
+        $cutoff = AcademicCutoff::query()->latest('id')->first();
+
+        if ($cutoff) {
+            $this->semesterCutoff = $cutoff->semester_cutoff?->format('Y-m-d') ?? $this->semesterCutoff;
+            $this->schoolYearCutoff = $cutoff->school_year_cutoff?->format('Y-m-d') ?? $this->schoolYearCutoff;
+        }
+    }
+
+    protected function applyAcademicCutoffRules(): void
+    {
+        $cutoff = AcademicCutoff::query()->latest('id')->first();
+
+        if (! $cutoff) {
+            return;
+        }
+
+        $today = now()->toDateString();
+        $vehicles = Vehicle::with('driver')->where('status', VehicleStatus::Active->value)->get();
+
+        foreach ($vehicles as $vehicle) {
+            $affiliation = $vehicle->driver?->affiliation?->value;
+            $applicableCutoff = match ($affiliation) {
+                'student' => $cutoff->semester_cutoff?->toDateString(),
+                'faculty', 'staff' => $cutoff->school_year_cutoff?->toDateString(),
+                default => null,
+            };
+
+            if ($applicableCutoff === null || $today <= $applicableCutoff) {
+                continue;
+            }
+
+            $vehicle->update(['status' => VehicleStatus::Inactive]);
+            $this->addAuditLog(
+                'ACADEMIC_CUTOFF_VEHICLE_DEACTIVATED',
+                $vehicle->plate_number,
+                "ACTIVE -> INACTIVE after {$affiliation} validity cutoff ({$applicableCutoff})",
+            );
+        }
+    }
+
+    public function exportReport()
+    {
+        $fileName = 'vehicle-access-report-' . now()->format('Y-m-d_H-i-s') . '.csv';
+        $records = $this->records;
+        $accessLogs = $this->accessLogs;
+        $violations = $this->violations;
+        $auditLogs = $this->auditLogs;
+
+        return response()->streamDownload(function () use ($records, $accessLogs, $violations, $auditLogs): void {
+            $output = fopen('php://output', 'w');
+
+            fputcsv($output, ['TsekQR Administrative Report']);
+            fputcsv($output, ['Generated at', now()->format('Y-m-d H:i:s')]);
+            fputcsv($output, []);
+            fputcsv($output, ['REGISTERED VEHICLES']);
+            fputcsv($output, ['Plate Number', 'Owner', 'Email', 'Affiliation', 'Vehicle Type', 'Make', 'Model', 'Color', 'OR Expiry', 'Registration Status', 'Account Status', 'Vehicle Status']);
+            foreach ($records as $record) {
+                fputcsv($output, [$record['plate_number'], $record['owner_name'], $record['email'], $record['role'], $record['vehicle_type'], $record['make'], $record['model'], $record['color'], $record['or_expiry'] ?? 'Not provided', $record['registration_status'], $record['account_status'], $record['vehicle_status']]);
+            }
+            fputcsv($output, []);
+            fputcsv($output, ['GATE ENTRY/EXIT LOGS']);
+            fputcsv($output, ['Timestamp', 'Plate Number', 'Owner', 'Role', 'Direction', 'Outcome']);
+            foreach ($accessLogs as $log) {
+                fputcsv($output, [$log['timestamp'], $log['plate_number'], $log['owner_name'], $log['role'], $log['direction'], $log['outcome']]);
+            }
+            fputcsv($output, []);
+            fputcsv($output, ['VIOLATIONS']);
+            fputcsv($output, ['Plate Number', 'Owner', 'Reported By', 'Description', 'Status']);
+            foreach ($violations as $violation) {
+                fputcsv($output, [$violation['plate_number'], $violation['owner_name'], $violation['reported_by'], $violation['description'], $violation['status']]);
+            }
+            fputcsv($output, []);
+            fputcsv($output, ['ADMINISTRATIVE AUDIT TRAIL']);
+            fputcsv($output, ['Timestamp', 'Admin', 'Action', 'Target', 'Transition']);
+            foreach ($auditLogs as $audit) {
+                fputcsv($output, [$audit['timestamp'], $audit['admin'], $audit['action'], $audit['target'], $audit['transition']]);
+            }
+            fclose($output);
+        }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function getTrafficForecastProperty(): array

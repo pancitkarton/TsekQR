@@ -1,7 +1,7 @@
 @php
     $activeTab = $activeTab === 'scenarios' ? 'overview' : $activeTab;
 @endphp
-<div x-data wire:poll.15s="refreshDashboard" class="space-y-6">
+<div x-data="{ showStatusConfirm: false, statusTarget: '' }" wire:poll.15s="refreshDashboard" class="space-y-6">
     <style>
         @keyframes fade-in {
             from { opacity: 0; transform: translateY(5px); }
@@ -650,13 +650,13 @@
                                 <td class="px-5 py-3.5 text-right">
                                     @if ($record['vehicle_status'] === 'ACTIVE')
                                         <button type="button"
-                                                wire:click="updateRuleBasedVehicleStatus({{ $record['id'] }}, 'INACTIVE')"
+ wire:click="prepareStatusChange({{ $record['id'] }}, 'INACTIVE')" @click="statusTarget = 'INACTIVE'; showStatusConfirm = true"
                                                 class="cursor-pointer rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-3.5 py-2 text-xs font-semibold text-[#8b6b22] transition hover:bg-[#f3ead3]">
                                             Set INACTIVE
                                         </button>
                                     @else
                                         <button type="button"
-                                                wire:click="updateRuleBasedVehicleStatus({{ $record['id'] }}, 'ACTIVE')"
+ wire:click="prepareStatusChange({{ $record['id'] }}, 'ACTIVE')" @click="statusTarget = 'ACTIVE'; showStatusConfirm = true"
                                                 class="cursor-pointer rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100">
                                             Set ACTIVE
                                         </button>
@@ -670,7 +670,21 @@
         </div>
     @endif
 
-    {{-- 8. REPORTS GENERATOR --}}
+<div x-show="showStatusConfirm" x-cloak x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center bg-[#241a1d]/20 p-4 backdrop-blur-sm">
+  <div @click.stop class="w-full max-w-md rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-2xl">
+    <h3 class="text-lg font-semibold text-[#35101a]">Change vehicle status?</h3>
+    <p class="mt-2 text-sm leading-6 text-[#766a6d]">
+      Are you sure you want to set this vehicle to
+      <strong class="text-[#800000]" x-text="statusTarget"></strong>?
+    </p>
+    <div class="mt-5 flex justify-end gap-3">
+      <button type="button" wire:click="cancelStatusChange" @click="showStatusConfirm = false" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:bg-[#fff9e8]">Cancel</button>
+      <button type="button" wire:click="confirmStatusChange" @click="showStatusConfirm = false" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">Confirm change</button>
+    </div>
+  </div>
+</div>
+
+{{-- 8. REPORTS GENERATOR --}}
     @if ($activeTab === 'reports')
         <div class="space-y-5 rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-sm">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -679,9 +693,11 @@
                     <p class="mt-1 text-xs text-[#766a6d]">Exports owner-vehicle registry, gate access logs, user suspensions, and Exponential Smoothing forecast.</p>
                 </div>
                 <button type="button"
-                        onclick="window.print()"
-                        class="no-print cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
-                    Print / Save PDF Report
+                        wire:click="exportReport"
+                        wire:loading.attr="disabled"
+                        class="no-print cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30 disabled:cursor-not-allowed disabled:opacity-60">
+                    <span wire:loading.remove wire:target="exportReport">Download CSV Report</span>
+                    <span wire:loading wire:target="exportReport">Preparing report...</span>
                 </button>
             </div>
             <div class="grid grid-cols-1 gap-4 text-xs sm:grid-cols-3">
@@ -888,6 +904,7 @@
     </template>
     @endif
 </div>
+
 
 
 
