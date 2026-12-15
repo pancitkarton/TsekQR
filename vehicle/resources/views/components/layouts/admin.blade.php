@@ -1,7 +1,94 @@
 @props(['dashboardType' => 'admin'])
-@php($isSecurityDashboard = $dashboardType === 'security')
-@php($isVehicleOwnerDashboard = $dashboardType === 'owner')
-@php($dashboardRole = $isSecurityDashboard ? 'Security Personnel' : ($isVehicleOwnerDashboard ? 'Vehicle Owner' : 'Administration'))
+@php
+    $dashboardType = $dashboardType ?? 'admin';
+    $isSecurityDashboard = $dashboardType === 'security';
+    $isVehicleOwnerDashboard = $dashboardType === 'owner';
+    $dashboardRole = $isSecurityDashboard ? 'Security Personnel' : ($isVehicleOwnerDashboard ? 'Vehicle Owner' : 'Administration');
+    $notificationCount = 0;
+    $notificationItems = [];
+    $pendingRegistrationCount = 0;
+    $pendingAccountCount = 0;
+    $pendingVehicleCount = 0;
+    $openViolationCount = 0;
+    $temporaryVisitorCount = 0;
+    $notificationLabel = $isSecurityDashboard ? 'Recent Security Alerts' : ($isVehicleOwnerDashboard ? 'Registration Alerts' : 'Governance Alerts');
+    $ownerDriverPhoto = $isVehicleOwnerDashboard && auth()->check()
+        ? auth()->user()->documents()->where('document_type', 'driver_photo')->latest('created_at')->first()
+        : null;
+    $ownerDriverPhotoUrl = $ownerDriverPhoto
+        ? route('vehicle-owner.documents.view', $ownerDriverPhoto)
+        : null;
+
+    if (auth()->check()) {
+        if ($isSecurityDashboard) {
+            $notificationCount = \App\Models\AccessLog::query()
+                ->where('scanned_by_user_id', auth()->id())
+                ->where('verification_outcome', 'denied')
+                ->where('scanned_at', '>=', now()->subDay())
+                ->count();
+            if ($notificationCount > 0) {
+                $notificationItems[] = [
+                    'label' => 'Denied scans',
+                    'tab' => 'activity',
+                    'count' => $notificationCount,
+                    'message' => 'Recorded in the last 24 hours.',
+                ];
+            }
+        } elseif ($isVehicleOwnerDashboard) {
+            $notificationCount = auth()->user()->drivenVehicles()
+                ->where('registration_status', 'rejected')
+                ->count();
+            if ($notificationCount > 0) {
+                $notificationItems[] = [
+                    'label' => 'Rejected registrations',
+                    'tab' => 'status',
+                    'count' => $notificationCount,
+                    'message' => 'Review the rejection details and update your registration.',
+                ];
+            }
+        } else {
+            $pendingRegistrationCount = \App\Models\Vehicle::query()
+                ->where('registration_status', 'pending')
+                ->count();
+            $pendingVehicleCount = $pendingRegistrationCount;
+            $pendingAccountCount = \App\Models\User::query()
+                ->where('account_status', 'pending')
+                ->where('role', 'user')
+                ->count();
+            $openViolationCount = \App\Models\ViolationLog::query()
+                ->whereIn('status', ['reported', 'under_review', 'confirmed'])
+                ->count();
+            $notificationCount = $pendingAccountCount + $pendingVehicleCount + $openViolationCount;
+
+            if ($pendingAccountCount > 0) {
+                $notificationItems[] = [
+                    'label' => 'Account approvals',
+                    'tab' => 'account-approvals',
+                    'count' => $pendingAccountCount,
+                    'message' => 'User account' . ($pendingAccountCount === 1 ? ' is' : 's are') . ' waiting for review.',
+                ];
+            }
+
+            if ($pendingVehicleCount > 0) {
+                $notificationItems[] = [
+                    'label' => 'Vehicle approvals',
+                    'tab' => 'vehicle-approvals',
+                    'count' => $pendingVehicleCount,
+                    'message' => 'Vehicle registration' . ($pendingVehicleCount === 1 ? ' is' : 's are') . ' waiting for review.',
+                ];
+            }
+
+            if ($openViolationCount > 0) {
+                $notificationItems[] = [
+                    'label' => 'Violations',
+                    'tab' => 'violations',
+                    'count' => $openViolationCount,
+                    'message' => 'Violation record' . ($openViolationCount === 1 ? ' needs' : 's need') . ' attention.',
+                ];
+            }
+        }
+    }
+@endphp
 
 <!DOCTYPE html>
 <html lang="en">
@@ -12,7 +99,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap" rel="stylesheet">
-    <title>{{ $title ?? ($isSecurityDashboard ? 'TsekQR — Security Dashboard' : ($isVehicleOwnerDashboard ? 'TsekQR — Vehicle Owner Dashboard' : 'TsekQR — Administrator Dashboard')) }}</title>
+    <title>{{ $title ?? ($isSecurityDashboard ? 'TsekQR - Security Dashboard' : ($isVehicleOwnerDashboard ? 'TsekQR - Vehicle Owner Dashboard' : 'TsekQR - Administrator Dashboard')) }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     <style>
@@ -99,9 +186,12 @@
           desktopSidebarCollapsed: false,
           notifOpen: false,
           activeSection: 'overview',
-          dashboardType: @js($dashboardType)
+          dashboardType: @js($dashboardType),
+          profileName: @js(auth()->user()->name ?? 'Juan Dela Cruz'),
+          profilePhotoUrl: @js(auth()->user()?->photo_path ? asset('storage/' . auth()->user()->photo_path) : asset('images/pfp.jpg'))
       }"
-      x-on:section-changed.window="activeSection = $event.detail.section; mobileSidebarOpen = false">
+      x-on:section-changed.window="activeSection = $event.detail.section; mobileSidebarOpen = false"
+      x-on:admin-profile-updated.window="profileName = $event.detail.name; profilePhotoUrl = $event.detail.photoUrl">
 
     <div class="flex h-screen overflow-hidden">
         <!-- Mobile Backdrop -->
@@ -129,12 +219,12 @@
                     :class="desktopSidebarCollapsed ? 'w-full justify-center' : ''"
                 >
                     <div
-                        class="flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#d9b451]/40 bg-[#800000] text-[9px] font-extrabold uppercase tracking-wide text-[#f4df9c] shadow-sm"
+                        class="flex shrink-0 items-center justify-center overflow-hidden"
                         x-show="!desktopSidebarCollapsed"
                         x-cloak
                         :class="desktopSidebarCollapsed ? 'h-8 w-8' : 'h-9 w-9'"
                     >
-                        <span aria-label="Logo placeholder">Logo</span>
+                        <img src="{{ asset('images/logo.png') }}" alt="TsekQR logo" class="h-full w-full object-contain" />
                     </div>
                     <div x-show="!desktopSidebarCollapsed" class="truncate">
                         <p class="text-sm font-bold leading-tight text-white">TsekQR</p>
@@ -157,15 +247,15 @@
                     <div>
                         <p x-show="!desktopSidebarCollapsed" class="px-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#f4df9c]/70">Monitoring</p>
                         <ul class="mt-2 space-y-0.5">
-                            @foreach ([['overview', 'Overview'], ['scan', 'Scan Vehicle QR'], ['activity', 'Entry/Exit Activity']] as [$section, $label])
-                                <li><button type="button" @click="activeSection = '{{ $section }}'; mobileSidebarOpen = false" :class="activeSection === '{{ $section }}' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition"><span class="flex h-4 w-4 shrink-0 items-center justify-center text-[#f4df9c]">@if ($section === 'overview')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2v-2z" /></svg>@elseif ($section === 'scan')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h2v2h-2zM19 15v5M15 19h2" /></svg>@else<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h10" /></svg>@endif</span><span x-show="!desktopSidebarCollapsed" class="truncate">{{ $label }}</span></button></li>
+@foreach ([['overview', 'Overview'], ['scan', 'Scan Vehicle QR'], ['activity', 'Entry/Exit Activity'], ['visitors', 'Temporary Vehicle Passes'], ['violations', 'Report Violation']] as [$section, $label])
+                                <li><button type="button" @click="activeSection = '{{ $section }}'; mobileSidebarOpen = false" :class="activeSection === '{{ $section }}' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition"><span class="flex h-4 w-4 shrink-0 items-center justify-center text-[#f4df9c]">@if ($section === 'overview')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>@elseif ($section === 'scan')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h2v2h-2zM19 15v5M15 19h2" /></svg>@elseif ($section === 'activity')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5h16v14H4zM8 9h8M8 13h5" /></svg>@elseif ($section === 'visitors')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>@elseif ($section === 'violations')<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>@else<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h10" /></svg>@endif</span><span x-show="!desktopSidebarCollapsed" class="truncate">{{ $label }}</span></button></li>
                             @endforeach
                         </ul>
                     </div>
                     <div>
                         <p x-show="!desktopSidebarCollapsed" class="px-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#f4df9c]/70">Account</p>
                         <ul class="mt-2 space-y-0.5">
-                            @foreach ([['notifications', 'Notifications'], ['profile', 'My Profile']] as [$section, $label])
+                            @foreach ([['profile', 'My Profile']] as [$section, $label])
                                 <li><button type="button" @click="activeSection = '{{ $section }}'; mobileSidebarOpen = false" :class="activeSection === '{{ $section }}' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">@if ($section === 'notifications')<path stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />@else<path stroke-linecap="round" stroke-linejoin="round" d="M20 21a8 8 0 00-16 0M12 13a4 4 0 100-8 4 4 0 000 8z" />@endif</svg><span x-show="!desktopSidebarCollapsed" class="truncate">{{ $label }}</span></button></li>
                             @endforeach
                         </ul>
@@ -174,15 +264,15 @@
                     <div>
                         <p x-show="!desktopSidebarCollapsed" class="px-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#f4df9c]/70">My Campus Access</p>
                         <ul class="mt-2 space-y-0.5">
-                            @foreach ([['overview', 'Overview'], ['vehicle', 'My Vehicle & Documents'], ['history', 'Entry/Exit History'], ['status', 'Status & Notices']] as [$section, $label])
-                                <li><button type="button" @click="activeSection = '{{ $section }}'; mobileSidebarOpen = false" :class="activeSection === '{{ $section }}' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">@if ($section === 'overview')<path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2v-2z" />@elseif ($section === 'vehicle')<path stroke-linecap="round" stroke-linejoin="round" d="M3 13l1.5-4.5A2 2 0 016.4 7h11.2a2 2 0 011.9 1.5L21 13m-18 0v5h3v-2h12v2h3v-5M5 13h14M7 16h.01M17 16h.01" />@elseif ($section === 'history')<path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8m0-5v5h5m4-1v5l4 2" />@else<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 4h.01M10.3 3.86L2.8 17a2 2 0 001.74 3h14.92a2 2 0 001.74-3l-7.5-13.14a2 2 0 00-3.4 0z" />@endif</svg><span x-show="!desktopSidebarCollapsed" class="truncate">{{ $label }}</span></button></li>
+                            @foreach ([['overview', 'Overview'], ['vehicle', 'My Vehicle'], ['documents', 'My Documents'], ['history', 'Entry/Exit History'], ['status', 'Status & Notices']] as [$section, $label])
+                                <li><button type="button" @click="activeSection = '{{ $section }}'; mobileSidebarOpen = false" :class="activeSection === '{{ $section }}' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">@if ($section === 'overview')<path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />@elseif ($section === 'vehicle')<path stroke-linecap="round" stroke-linejoin="round" d="M3 13l1.5-4.5A2 2 0 016.4 7h11.2a2 2 0 011.9 1.5L21 13m-18 0v5h3v-2h12v2h3v-5M5 13h14M7 16h.01M17 16h.01" />@elseif ($section === 'documents')<path stroke-linecap="round" stroke-linejoin="round" d="M10.125 2.25h-4.5c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125v-9M10.125 2.25h.375a9 9 0 0 1 9 9v.375M10.125 2.25A3.375 3.375 0 0 1 13.5 5.625v1.5c0 .621.504 1.125 1.125 1.125h1.5a3.375 3.375 0 0 1 3.375 3.375M9 15l2.25 2.25L15 12" />@elseif ($section === 'history')<path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8m0-5v5h5m4-1v5l4 2" />@else<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 4h.01M10.3 3.86L2.8 17a2 2 0 001.74 3h14.92a2 2 0 001.74-3l-7.5-13.14a2 2 0 00-3.4 0z" />@endif</svg><span x-show="!desktopSidebarCollapsed" class="truncate">{{ $label }}</span></button></li>
                             @endforeach
                         </ul>
                     </div>
                     <div>
                         <p x-show="!desktopSidebarCollapsed" class="px-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#f4df9c]/70">Account</p>
                         <ul class="mt-2 space-y-0.5">
-                            @foreach ([['notifications', 'Notifications'], ['profile', 'My Profile']] as [$section, $label])
+                            @foreach ([['profile', 'My Profile']] as [$section, $label])
                                 <li><button type="button" @click="activeSection = '{{ $section }}'; mobileSidebarOpen = false" :class="activeSection === '{{ $section }}' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">@if ($section === 'notifications')<path stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />@else<path stroke-linecap="round" stroke-linejoin="round" d="M20 21a8 8 0 00-16 0M12 13a4 4 0 100-8 4 4 0 000 8z" />@endif</svg><span x-show="!desktopSidebarCollapsed" class="truncate">{{ $label }}</span></button></li>
                             @endforeach
                         </ul>
@@ -200,7 +290,7 @@
                                     :class="activeSection === 'overview' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
                                     class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
                                 <svg class="h-4 w-4 shrink-0" :class="activeSection === 'overview' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
                                 </svg>
                                 <span x-show="!desktopSidebarCollapsed" class="truncate">Overview</span>
                             </button>
@@ -227,7 +317,9 @@
                                     </svg>
                                     <span x-show="!desktopSidebarCollapsed" class="truncate">Temporary Visitors</span>
                                 </span>
-                                <span x-show="!desktopSidebarCollapsed" class="rounded-md bg-[#d9b451] px-1.5 py-0.5 text-[10px] font-bold text-[#35101a]">2</span>
+                                @if ($temporaryVisitorCount > 0)
+                                    <span x-show="!desktopSidebarCollapsed" class="rounded-md bg-[#d9b451] px-1.5 py-0.5 text-[10px] font-bold text-[#35101a]">{{ $temporaryVisitorCount }}</span>
+                                @endif
                             </button>
                         </li>
                     </ul>
@@ -240,30 +332,17 @@
                     </p>
                     <ul class="mt-2 space-y-0.5">
                         <li>
-                            <button type="button"
-                                    @click="$dispatch('switch-tab', { tab: 'approvals' }); activeSection = 'approvals'; mobileSidebarOpen = false"
-                                    :class="activeSection === 'approvals' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
-                                    class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left transition">
-                                <span class="flex items-center gap-3 truncate">
-                                    <svg class="h-4 w-4 shrink-0" :class="activeSection === 'approvals' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
-                                    <span x-show="!desktopSidebarCollapsed" class="truncate">Registration Approvals</span>
-                                </span>
-                                <span x-show="!desktopSidebarCollapsed" class="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-[#f4df9c]">2</span>
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button"
-                                    @click="$dispatch('switch-tab', { tab: 'vehicles' }); activeSection = 'vehicles'; mobileSidebarOpen = false"
-                                    :class="activeSection === 'vehicles' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
-                                    class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
-                                <svg class="h-4 w-4 shrink-0" :class="activeSection === 'vehicles' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-                                </svg>
-                                <span x-show="!desktopSidebarCollapsed" class="truncate">Registered Vehicles</span>
-                            </button>
-                        </li>
+    <button type="button" @click="$dispatch('switch-tab', { tab: 'account-approvals' }); activeSection = 'account-approvals'; mobileSidebarOpen = false" :class="activeSection === 'account-approvals' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left transition">
+        <span class="flex items-center gap-3 truncate"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5h6m-7 0H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2m-5 6h5m-5 4h3" /></svg><span x-show="!desktopSidebarCollapsed" class="truncate">Account Approvals</span></span>
+        @if ($pendingAccountCount > 0)<span x-show="!desktopSidebarCollapsed" class="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-[#f4df9c]">{{ $pendingAccountCount }}</span>@endif
+    </button>
+</li>
+<li>
+    <button type="button" @click="$dispatch('switch-tab', { tab: 'vehicle-approvals' }); activeSection = 'vehicle-approvals'; mobileSidebarOpen = false" :class="activeSection === 'vehicle-approvals' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left transition">
+        <span class="flex items-center gap-3 truncate"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13l1.5-4.5A2 2 0 0 1 6.4 7h11.2a2 2 0 0 1 1.9 1.5L21 13m-18 0v5h3v-2h12v2h3v-5M5 13h14M7 16h.01M17 16h.01" /></svg><span x-show="!desktopSidebarCollapsed" class="truncate">Vehicle Approvals</span></span>
+        @if ($pendingVehicleCount > 0)<span x-show="!desktopSidebarCollapsed" class="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-[#f4df9c]">{{ $pendingVehicleCount }}</span>@endif
+    </button>
+</li>
                         <li>
                             <button type="button"
                                     @click="$dispatch('switch-tab', { tab: 'violations' }); activeSection = 'violations'; mobileSidebarOpen = false"
@@ -275,7 +354,9 @@
                                     </svg>
                                     <span x-show="!desktopSidebarCollapsed" class="truncate">Violations &amp; Suspensions</span>
                                 </span>
-                                <span x-show="!desktopSidebarCollapsed" class="rounded-md bg-[#800000] px-1.5 py-0.5 text-[10px] font-bold text-[#f4df9c] ring-1 ring-[#d9b451]/40">2</span>
+                                @if ($openViolationCount > 0)
+                                    <span x-show="!desktopSidebarCollapsed" class="rounded-md bg-[#800000] px-1.5 py-0.5 text-[10px] font-bold text-[#f4df9c] ring-1 ring-[#d9b451]/40">{{ $openViolationCount }}</span>
+                                @endif
                             </button>
                         </li>
                     </ul>
@@ -289,11 +370,33 @@
                     <ul class="mt-2 space-y-0.5">
                         <li>
                             <button type="button"
+                                    @click="$dispatch('switch-tab', { tab: 'vehicles' }); activeSection = 'vehicles'; mobileSidebarOpen = false"
+                                    :class="activeSection === 'vehicles' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
+                                    class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
+                                <svg class="h-4 w-4 shrink-0" :class="activeSection === 'vehicles' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 13l1.5-4.5A2 2 0 016.4 7h11.2a2 2 0 011.9 1.5L21 13m-18 0v5h3v-2h12v2h3v-5M5 13h14M7 16h.01M17 16h.01" />
+                                </svg>
+                                <span x-show="!desktopSidebarCollapsed" class="truncate">Registered Vehicles</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button"
+                                    @click="$dispatch('switch-tab', { tab: 'users' }); activeSection = 'users'; mobileSidebarOpen = false"
+                                    :class="activeSection === 'users' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
+                                    class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
+                                <svg class="h-4 w-4 shrink-0" :class="activeSection === 'users' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19a4 4 0 10-6 0M12 13a4 4 0 100-8 4 4 0 000 8z" />
+                                </svg>
+                                <span x-show="!desktopSidebarCollapsed" class="truncate">Registered Users</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button"
                                     @click="$dispatch('switch-tab', { tab: 'status' }); activeSection = 'status'; mobileSidebarOpen = false"
                                     :class="activeSection === 'status' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
                                     class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
                                 <svg class="h-4 w-4 shrink-0" :class="activeSection === 'status' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16M17 10l3 2-3 2" />
                                 </svg>
                                 <span x-show="!desktopSidebarCollapsed" class="truncate">Vehicle Status</span>
                             </button>
@@ -306,7 +409,7 @@
                                 <svg class="h-4 w-4 shrink-0" :class="activeSection === 'reports' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                 </svg>
-                                <span x-show="!desktopSidebarCollapsed" class="truncate">Reports Generator</span>
+                                <span x-show="!desktopSidebarCollapsed" class="truncate">Export Reports</span>
                             </button>
                         </li>
                         <li>
@@ -322,6 +425,17 @@
                         </li>
                         <li>
                             <button type="button"
+                                    @click="$dispatch('switch-tab', { tab: 'scenarios' }); activeSection = 'scenarios'; mobileSidebarOpen = false"
+                                    :class="activeSection === 'scenarios' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
+                                    class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
+                                <svg class="h-4 w-4 shrink-0" :class="activeSection === 'scenarios' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.75h4.5l.75 2.25h2.25A1.5 1.5 0 0118.75 7.5v10.75a2 2 0 01-2 2H7.25a2 2 0 01-2-2V7.5a1.5 1.5 0 011.5-1.5H9l.75-2.25zM9 11.25h6M9 15h4.5" />
+                                </svg>
+                                <span x-show="!desktopSidebarCollapsed" class="truncate">Test Scenarios</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button"
                                     @click="$dispatch('switch-tab', { tab: 'audit' }); activeSection = 'audit'; mobileSidebarOpen = false"
                                     :class="activeSection === 'audit' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
                                     class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
@@ -333,21 +447,41 @@
                         </li>
                     </ul>
                 </div>
+
+                <!-- Group 4: Administrator Account -->
+                <div>
+                    <p x-show="!desktopSidebarCollapsed" class="px-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#f4df9c]/70">
+                        Administrator Account
+                    </p>
+                    <ul class="mt-2 space-y-0.5">
+                        <li>
+                            <button type="button"
+                                    @click="$dispatch('switch-tab', { tab: 'profile' }); activeSection = 'profile'; mobileSidebarOpen = false"
+                                    :class="activeSection === 'profile' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
+                                    class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
+                                <svg class="h-4 w-4 shrink-0" :class="activeSection === 'profile' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 21a8 8 0 00-16 0M12 13a4 4 0 100-8 4 4 0 000 8z" />
+                                </svg>
+                                <span x-show="!desktopSidebarCollapsed" class="truncate">My Profile</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
                 @endif
             </nav>
 
             <!-- Bottom Profile & Logout Footer -->
             <div class="border-t border-white/10 p-4">
                 <div class="flex items-center gap-3">
-                    @if (auth()->user()?->photo_path)
+                    @if ($ownerDriverPhotoUrl)
+                        <img src="{{ $ownerDriverPhotoUrl }}" alt="Driver 2x2 photo" class="h-9 w-9 shrink-0 rounded-xl border border-[#d9b451]/40 object-cover shadow-sm" :class="desktopSidebarCollapsed ? 'h-8 w-8' : 'h-9 w-9'">
+                    @elseif (auth()->user()?->photo_path)
                         <img src="{{ asset('storage/' . auth()->user()->photo_path) }}" alt="Profile photo" class="h-9 w-9 shrink-0 rounded-xl border border-[#d9b451]/40 object-cover shadow-sm" :class="desktopSidebarCollapsed ? 'h-8 w-8' : 'h-9 w-9'">
                     @else
-                        <div class="flex shrink-0 items-center justify-center rounded-xl border border-[#d9b451]/40 bg-[#800000] text-xs font-extrabold tracking-wide text-[#f4df9c] shadow-sm" :class="desktopSidebarCollapsed ? 'h-8 w-8' : 'h-9 w-9'">
-                            {{ collect(explode(' ', auth()->user()->name ?? 'Juan Dela Cruz'))->map(fn ($n) => strtoupper(substr($n, 0, 1)))->take(2)->implode('') }}
-                        </div>
+                        <img src="{{ asset('images/pfp.jpg') }}" alt="Default profile photo" class="h-9 w-9 shrink-0 rounded-xl object-cover" :class="desktopSidebarCollapsed ? 'h-8 w-8' : 'h-9 w-9'">
                     @endif
                     <div x-show="!desktopSidebarCollapsed" class="min-w-0 flex-1">
-                        <p class="truncate text-xs font-semibold text-white">{{ auth()->user()->name ?? 'Juan Dela Cruz' }}</p>
+                <p x-text="profileName" class="truncate text-xs font-semibold text-white">{{ auth()->user()->name ?? 'Juan Dela Cruz' }}</p>
                         <p class="truncate text-[11px] text-[#f4df9c]/75">{{ $dashboardRole === 'Administration' ? 'Administrator' : $dashboardRole }}</p>
                     </div>
                 </div>
@@ -401,13 +535,9 @@
                             {{ $isSecurityDashboard ? 'Security Dashboard' : ($isVehicleOwnerDashboard ? 'Vehicle Owner Dashboard' : 'Administrator Dashboard') }}
                         </h1>
                         <div class="flex items-center gap-3 text-[11px] text-[#766a6d]">
-                            <span>{{ now()->format('D, M j, Y • g:i A') }}</span>
-                            @if ($isSecurityDashboard)
-                                <span class="hidden text-[#8b6b22] sm:inline">• Security Personnel</span>
-                            @elseif ($isVehicleOwnerDashboard)
-                                <span class="hidden text-[#8b6b22] sm:inline">• Personal vehicle access</span>
-                            @else
-                                <span class="hidden text-[#8b6b22] sm:inline">• Term: AY 2026–2027 (1st Sem)</span>
+                            <span>{{ now()->format('D, M j, Y - g:i A') }}</span>
+                            @if (! $isSecurityDashboard && ! $isVehicleOwnerDashboard)
+                                <Term: AY 2026-2027 (1st Sem)</span>
                             @endif
                         </div>
                     </div>
@@ -417,13 +547,15 @@
                 <div class="flex shrink-0 items-center gap-2.5">
                     <div class="relative" @click.outside="notifOpen = false">
                         <button type="button"
-                                @click="notifOpen = !notifOpen; if (dashboardType !== 'admin') activeSection = 'notifications'"
+                                @click="notifOpen = !notifOpen"
                                 class="relative cursor-pointer rounded-xl border border-[#e4daca] bg-white p-2.5 text-[#5b1725] transition hover:border-[#c8b47a] hover:bg-[#fff9e8] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/20"
                                 aria-label="Notifications">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                             </svg>
-                            <span class="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-md bg-[#d9b451] text-[10px] font-bold text-[#35101a]">{{ $isSecurityDashboard ? '2' : ($isVehicleOwnerDashboard ? '1' : '3') }}</span>
+                            @if ($notificationCount > 0)
+                                <span class="absolute -top-1.5 -right-1.5 flex min-h-4 min-w-4 items-center justify-center rounded-md bg-[#d9b451] px-1 text-[10px] font-bold text-[#35101a]">{{ $notificationCount > 99 ? '99+' : $notificationCount }}</span>
+                            @endif
                         </button>
 
                         <div x-show="notifOpen"
@@ -436,44 +568,45 @@
                              class="absolute right-0 mt-2 w-80 rounded-2xl border border-[#e8dfce] bg-white p-4 shadow-2xl"
                              style="display: none;">
                             <div class="flex items-center justify-between border-b border-[#eee7da] pb-2.5">
-                                <span class="text-xs font-semibold tracking-[.12em] text-[#800000] uppercase">{{ $isSecurityDashboard ? 'Shift Notifications' : ($isVehicleOwnerDashboard ? 'Account Notifications' : 'Governance Alerts') }}</span>
-                                <span class="rounded-lg bg-[#f3ead3] px-2 py-0.5 text-[10px] font-bold text-[#5b1725]">{{ $isSecurityDashboard ? '2 Unread' : ($isVehicleOwnerDashboard ? '1 Unread' : '3 Unread') }}</span>
+                                <span class="text-xs font-semibold tracking-[.12em] text-[#800000] uppercase">{{ $notificationLabel }}</span>
+                                <span class="rounded-lg bg-[#f3ead3] px-2 py-0.5 text-[10px] font-bold text-[#5b1725]">{{ $notificationCount }} {{ $notificationCount === 1 ? 'item' : 'items' }}</span>
                             </div>
                             <ul class="mt-2 divide-y divide-[#eee7da] text-xs">
-                                @if ($isSecurityDashboard)
-                                    <li class="py-2.5"><p class="font-semibold text-[#35101a]">Denied vehicle scan recorded</p><p class="mt-0.5 text-[#766a6d]">A recent denied scan may need follow-up.</p></li>
-                                    <li class="py-2.5"><p class="font-semibold text-[#35101a]">Shift reminder</p><p class="mt-0.5 text-[#766a6d]">Review the current shift activity before handover.</p></li>
-                                @elseif ($isVehicleOwnerDashboard)
-                                    <li class="py-2.5"><p class="font-semibold text-[#35101a]">Vehicle registration update</p><p class="mt-0.5 text-[#766a6d]">Review your latest vehicle and document status.</p></li>
-                                @else
-                                <li class="py-2.5">
-                                    <p class="font-semibold text-[#35101a]">Pending Vehicle Registrations</p>
-                                    <p class="mt-0.5 text-[#766a6d]">Awaiting OR/CR and LTO restriction verification.</p>
-                                </li>
-                                <li class="py-2.5">
-                                    <p class="font-semibold text-[#35101a]">Violation Reports Submitted</p>
-                                    <p class="mt-0.5 text-[#766a6d]">Flagged by gate security for user account suspension review.</p>
-                                </li>
-                                <li class="py-2.5">
-                                    <p class="font-semibold text-[#35101a]">Temporary Visitor Logs</p>
-                                    <p class="mt-0.5 text-[#766a6d]">Gate officer logged visitor plate entries.</p>
-                                </li>
-                                @endif
+                                @forelse ($notificationItems as $item)
+                                    <li>
+                                        <button type="button"
+                                                @click="activeSection = '{{ $item['tab'] }}'; notifOpen = false; $dispatch('switch-tab', { tab: '{{ $item['tab'] }}' })"
+                                                class="block w-full cursor-pointer py-2.5 text-left transition hover:bg-[#fbf8f1]">
+                                            <div class="flex items-center justify-between gap-3">
+                                                <p class="font-semibold text-[#35101a]">{{ $item['label'] }}</p>
+                                                <span class="rounded-md bg-[#f3ead3] px-1.5 py-0.5 text-[10px] font-bold text-[#5b1725]">{{ $item['count'] }}</span>
+                                            </div>
+                                            <p class="mt-0.5 text-[#766a6d]">{{ $item['message'] }}</p>
+                                        </button>
+                                    </li>
+                                @empty
+                                    <li class="py-2.5">
+                                        <p class="font-semibold text-[#35101a]">All caught up</p>
+                                        <p class="mt-0.5 text-[#766a6d]">There are no items requiring attention.</p>
+                                    </li>
+                                @endforelse
                             </ul>
                         </div>
                     </div>
 
                     <div x-data="{ profileOpen: false }" class="relative" @click.outside="profileOpen = false">
                         <button type="button" @click="profileOpen = !profileOpen" class="flex cursor-pointer items-center gap-2 rounded-xl border border-[#e4daca] bg-white p-1.5 text-[#5b1725] transition hover:border-[#c8b47a] hover:bg-[#fff9e8] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/20" aria-label="Open user profile menu">
-                            @if (auth()->user()?->photo_path)
+                            @if ($ownerDriverPhotoUrl)
+                                <img src="{{ $ownerDriverPhotoUrl }}" alt="Driver 2x2 photo" class="h-8 w-8 rounded-lg object-cover">
+                            @elseif (auth()->user()?->photo_path)
                                 <img src="{{ asset('storage/' . auth()->user()->photo_path) }}" alt="Profile photo" class="h-8 w-8 rounded-lg object-cover">
                             @else
-                                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#800000] text-[10px] font-bold text-[#f4df9c]">{{ collect(explode(' ', auth()->user()->name ?? 'User'))->map(fn ($n) => strtoupper(substr($n, 0, 1)))->take(2)->implode('') }}</span>
+                                <img src="{{ asset('images/pfp.jpg') }}" alt="Default profile photo" class="h-8 w-8 rounded-lg object-cover">
                             @endif
                             <svg class="mr-1 h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" /></svg>
                         </button>
                         <div x-show="profileOpen" x-cloak x-transition.opacity class="absolute right-0 mt-2 w-48 rounded-xl border border-[#e8dfce] bg-white p-1.5 shadow-xl">
-                            <button type="button" @click="profileOpen = false; if (dashboardType !== 'admin') { activeSection = 'profile' }" class="block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-medium text-[#35101a] transition hover:bg-[#fbf8f1]">Edit profile</button>
+<button type="button" @click="profileOpen = false; if (dashboardType === 'admin') { $dispatch('switch-tab', { tab: 'profile' }); } else { activeSection = 'profile' }" class="block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-medium text-[#35101a] transition hover:bg-[#fbf8f1]">My Profile</button>
                             @if (\Illuminate\Support\Facades\Route::has('logout'))
                                 <form method="POST" action="{{ route('logout') }}">
                                     @csrf
@@ -495,5 +628,17 @@
     </div>
 
     @livewireScripts
+<script>
+    document.querySelectorAll('nav button').forEach((button) => {
+        if (button.textContent.trim() === 'Test Scenarios') {
+            button.closest('li')?.remove();
+        }
+    });
+</script>
 </body>
 </html>
+
+
+
+
+

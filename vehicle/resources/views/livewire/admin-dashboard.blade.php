@@ -1,48 +1,90 @@
-<div class="space-y-6">
+@php
+    $activeTab = $activeTab === 'scenarios' ? 'overview' : $activeTab;
+@endphp
+<div x-data="{ showStatusConfirm: false, statusTarget: '' }" wire:poll.15s="refreshDashboard" class="space-y-6">
+    <style>
+        @keyframes fade-in {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+
     @if (session()->has('message'))
         <div class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-4 py-3 text-sm font-medium text-[#5b1725] shadow-2xs">
             {{ session('message') }}
         </div>
     @endif
 
-    <div>
-        <h1 class="text-2xl font-semibold tracking-tight text-[#35101a]">
-            Welcome back, {{ auth()->user()?->first_name ?? 'Administrator' }}!
-        </h1>
-        <p class="mt-1 text-sm text-[#766a6d]">Here is your campus vehicle access overview for today.</p>
-    </div>
-
     {{-- 1. MAIN OVERVIEW --}}
     @if ($activeTab === 'overview')
+        <div>
+            <h1 class="text-2xl font-semibold tracking-tight text-[#35101a]">
+ Welcome back, {{ auth()->user()?->name ?? 'Administrator' }}!
+            </h1>
+            <p class="mt-1 text-sm text-[#766a6d]">Here is your campus vehicle access overview for today.</p>
+        </div>
+
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300">
-                <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#766a6d]">Active Vehicles</p>
+            <p class="text-sm font-semibold text-[#766a6d]">Active Vehicles</p>
                 <p class="mt-2 text-3xl font-semibold tracking-tight text-emerald-700">{{ $kpis['active_vehicles'] }}</p>
             </div>
             <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300">
-                <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#766a6d]">Pending Approvals</p>
+            <p class="text-sm font-semibold text-[#766a6d]">Pending Approvals</p>
                 <p class="mt-2 text-3xl font-semibold tracking-tight text-[#8b6b22]">{{ $kpis['pending_approvals'] }}</p>
             </div>
             <div class="rounded-2xl border border-rose-200 bg-rose-50/70 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-rose-300">
-                <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#766a6d]">Suspended User Accounts</p>
+            <p class="text-sm font-semibold text-[#766a6d]">Suspended User Accounts</p>
                 <p class="mt-2 text-3xl font-semibold tracking-tight text-[#800000]">{{ $kpis['suspended_users'] }}</p>
             </div>
             <div class="rounded-2xl border border-sky-200 bg-sky-50/80 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-300">
-                <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-[#8b6b22]">Next Month Forecast (&alpha;={{ $forecastData['alpha'] }})</p>
-                <p class="mt-2 text-3xl font-semibold tracking-tight text-[#5b1725]">{{ $forecastData['next_prediction'] }} <span class="text-xs font-medium text-[#766a6d]">vehicles</span></p>
+            <p class="text-sm font-semibold text-[#766a6d]">Vehicles Registered on Campus</p>
+                <p class="mt-2 text-3xl font-semibold tracking-tight text-[#5b1725]">{{ $kpis['approved_vehicles'] }} <span class="text-xs font-medium text-[#766a6d]">of {{ $kpis['total_vehicles'] }}</span></p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="mt-1 text-base font-semibold text-[#35101a]">Recent actions</h2>
+                    </div>
+                    <button type="button" wire:click="switchTab('audit')" class="cursor-pointer rounded-lg border border-[#e4daca] px-3 py-1.5 text-xs font-semibold text-[#5b1725] transition hover:border-[#d9b451] hover:bg-[#fff9e8]">Audit trail</button>
+                </div>
+                <div class="mt-4 space-y-2">
+                    @forelse (array_slice($auditLogs, 0, 4) as $audit)
+                        <div class="flex items-start justify-between gap-3 rounded-xl border border-[#eee7da] px-3 py-2.5">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-semibold text-[#35101a]">{{ $audit['action'] }}</p>
+                                <p class="truncate text-xs text-[#766a6d]">{{ $audit['target'] }}</p>
+                            </div>
+                            <span class="shrink-0 text-[10px] text-[#766a6d]">{{ $audit['timestamp'] }}</span>
+                        </div>
+                    @empty
+                        <p class="rounded-xl bg-[#fbf8f1] px-3 py-4 text-sm text-[#766a6d]">Recent administrator actions will appear here.</p>
+                    @endforelse
+                </div>
+            </div>
+
+            <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
+                <h2 class="mt-1 text-base font-semibold text-[#35101a]">Registration status</h2>
+                <div class="mt-4 grid grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-[#f0fdf4] p-3"><p class="text-xs text-emerald-700">Approved vehicles</p><p class="mt-1 text-xl font-semibold text-emerald-900">{{ $kpis['approved_vehicles'] }}</p></div>
+                    <div class="rounded-xl bg-[#eff6ff] p-3"><p class="text-xs text-blue-700">Total records</p><p class="mt-1 text-xl font-semibold text-blue-900">{{ $kpis['total_vehicles'] }}</p></div>
+                    <div class="rounded-xl bg-[#fff9e8] p-3"><p class="text-xs text-amber-700">Pending review</p><p class="mt-1 text-xl font-semibold text-amber-900">{{ $kpis['pending_approvals'] }}</p></div>
+                    <div class="rounded-xl bg-[#fff1f2] p-3"><p class="text-xs text-rose-700">Suspended accounts</p><p class="mt-1 text-xl font-semibold text-rose-900">{{ $kpis['suspended_users'] }}</p></div>
+                </div>
             </div>
         </div>
 
         {{-- Single Exponential Smoothing Forecast Card --}}
-        <div class="space-y-4 rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-sm">
+        <div class="space-y-3 rounded-2xl border border-[#e8dfce] bg-white p-4 shadow-sm">
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Predictive Analytics</p>
-                        <span class="rounded-md bg-sky-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-800">Trend estimate</span>
                     </div>
-                    <h2 class="mt-1 text-lg font-semibold tracking-tight text-[#35101a]">Campus Vehicle Volume Forecast (Single Exponential Smoothing)</h2>
-                    <p class="mt-1 text-xs text-[#766a6d]">Example: use previous vehicle-entry volumes to estimate the next month’s traffic.</p>
+                    <h2 class="mt-1 text-sm font-semibold tracking-tight text-[#35101a]">Campus Vehicle Volume Forecast</h2>
+                    <p class="mt-1 text-xs text-[#766a6d]">Example: use previous vehicle-entry volumes to estimate the next month's traffic.</p>
                 </div>
                 <span class="inline-flex items-center rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-3 py-1.5 text-xs font-semibold text-[#5b1725]">
                     Projected Next Month: {{ $forecastData['next_prediction'] }} entries
@@ -58,11 +100,11 @@
                     <span class="font-semibold text-[#35101a]">Monthly vehicle-entry volume</span>
                     <span class="text-[#766a6d]">Next estimate: <strong class="text-[#800000]">{{ $forecastData['next_prediction'] }}</strong></span>
                 </div>
-                <div class="flex h-40 items-end gap-3 sm:gap-5">
+                <div class="flex h-24 items-end gap-3 sm:gap-5">
                     @foreach ($forecastData['series'] as $point)
                         <div class="flex min-w-0 flex-1 flex-col items-center gap-2">
                             <span class="text-[10px] font-semibold text-[#5b1725]">{{ $point['actual'] }}</span>
-                            <div class="flex h-28 w-full items-end justify-center gap-1">
+                            <div class="flex h-14 w-full items-end justify-center gap-1">
                                 <div class="w-1/2 rounded-t-md bg-[#800000]" style="height: {{ max(8, ($point['actual'] / $forecastData['chart_max']) * 100) }}%" title="Actual: {{ $point['actual'] }}"></div>
                                 <div class="w-1/2 rounded-t-md bg-[#d9b451]" style="height: {{ max(8, ($point['forecast'] / $forecastData['chart_max']) * 100) }}%" title="Forecast: {{ $point['forecast'] }}"></div>
                             </div>
@@ -76,35 +118,67 @@
                 </div>
             </div>
 
-            <div class="overflow-x-auto rounded-xl border border-[#eee7da]">
-                <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
-                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]">
-                        <tr>
-                            <th class="px-4 py-3">Period</th>
-                            <th class="px-4 py-3">Baseline Entries (Y<sub>t</sub>)</th>
-                            <th class="px-4 py-3">Smoothed Forecast (F<sub>t</sub>)</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-[#eee7da] bg-white">
-                        @foreach ($forecastData['series'] as $point)
-                            <tr class="transition hover:bg-[#fbf8f1]/70">
-                                <td class="px-4 py-3 font-medium text-[#35101a]">{{ $point['month'] }}</td>
-                                <td class="px-4 py-3 text-[#3d3033]">{{ $point['actual'] }}</td>
-                                <td class="px-4 py-3 font-medium text-[#5b1725]">{{ $point['forecast'] }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="mt-1 text-base font-semibold text-[#35101a]">Pending applications</h2>
+                    </div>
+                    <button type="button" wire:click="switchTab('approvals')" class="cursor-pointer rounded-lg border border-[#e4daca] px-3 py-1.5 text-xs font-semibold text-[#5b1725] transition hover:border-[#d9b451] hover:bg-[#fff9e8]">View all</button>
+                </div>
+                <div class="mt-4 space-y-2">
+                    @forelse (array_slice($pendingRecords, 0, 4) as $record)
+                        <button type="button" wire:click="openVerificationModal({{ $record['id'] }})" class="flex w-full cursor-pointer items-center justify-between rounded-xl border border-[#eee7da] px-3 py-2.5 text-left transition hover:border-[#d9b451] hover:bg-[#fffaf0]">
+                            <span class="min-w-0">
+                                <span class="block truncate text-sm font-semibold text-[#35101a]">{{ $record['owner_name'] }}</span>
+                                <span class="block text-xs text-[#766a6d]">{{ $record['plate_number'] }} - {{ $record['vehicle_type'] }}</span>
+                            </span>
+                            <span class="ml-3 shrink-0 rounded-lg bg-[#fff9e8] px-2 py-1 text-[10px] font-bold uppercase text-[#8b6b22]">Review</span>
+                        </button>
+                    @empty
+                        <p class="rounded-xl bg-[#fbf8f1] px-3 py-4 text-sm text-[#766a6d]">No applications are waiting for review.</p>
+                    @endforelse
+                </div>
+            </div>
+
+            <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
+                <h2 class="mt-1 text-base font-semibold text-[#35101a]">Registration activity</h2>
+                <div class="mt-4 grid grid-cols-2 gap-3">
+                    <div class="rounded-xl bg-[#f0fdf4] p-3">
+                        <p class="text-xs text-emerald-700">Approved vehicles</p>
+                        <p class="mt-1 text-xl font-semibold text-emerald-900">{{ $kpis['approved_vehicles'] }}</p>
+                    </div>
+                    <div class="rounded-xl bg-[#eff6ff] p-3">
+                        <p class="text-xs text-blue-700">Total records</p>
+                        <p class="mt-1 text-xl font-semibold text-blue-900">{{ $kpis['total_vehicles'] }}</p>
+                    </div>
+                    <div class="rounded-xl bg-[#fff1f2] p-3">
+                        <p class="text-xs text-rose-700">Suspended accounts</p>
+                        <p class="mt-1 text-xl font-semibold text-rose-900">{{ $kpis['suspended_users'] }}</p>
+                    </div>
+                    <div class="rounded-xl bg-[#fffbeb] p-3">
+                        <p class="text-xs text-amber-700">Visitors inside</p>
+                        <p class="mt-1 text-xl font-semibold text-amber-900">{{ $kpis['visitors_inside'] }}</p>
+                    </div>
+                </div>
+                <button type="button" wire:click="switchTab('vehicles')" class="mt-4 w-full cursor-pointer rounded-xl border border-[#e4daca] px-3 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:border-[#d9b451] hover:bg-[#fff9e8]">Open vehicle registry</button>
             </div>
         </div>
     @endif
 
     {{-- 2. GATE ENTRY/EXIT LOGS --}}
     @if ($activeTab === 'logs')
-        <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
-            <div class="border-b border-[#eee7da] px-6 py-4">
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Monitoring</p>
+        <div x-data="{ logSearch: '', logMovement: 'ALL' }" class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+            <div class="flex flex-col gap-3 border-b border-[#eee7da] px-6 py-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
                 <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Gate Entry/Exit Logs</h2>
+                </div>
+                <div class="flex flex-col gap-2 sm:flex-row">
+                    <input x-model="logSearch" type="search" placeholder="Search plate or owner..." class="rounded-xl border border-[#e4daca] px-3 py-2 text-xs outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">
+                    <select x-model="logMovement" class="rounded-xl border border-[#e4daca] px-3 py-2 text-xs outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"><option value="ALL">All movements</option><option value="IN">Entry</option><option value="OUT">Exit</option></select>
+                </div>
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
@@ -119,7 +193,7 @@
                     </thead>
                     <tbody class="divide-y divide-[#eee7da]">
                         @foreach ($accessLogs as $log)
-                            <tr class="transition hover:bg-[#fbf8f1]/70">
+                            <tr x-show="(logSearch === '' || {{ Js::from(strtolower($log['plate_number'].' '.$log['owner_name'].' '.$log['role'])) }}.includes(logSearch.toLowerCase())) && (logMovement === 'ALL' || logMovement === {{ Js::from($log['direction']) }})" class="transition hover:bg-[#fbf8f1]/70">
                                 <td class="px-5 py-3.5 text-[#766a6d]">{{ $log['timestamp'] }}</td>
                                 <td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $log['plate_number'] }}</td>
                                 <td class="px-5 py-3.5 text-[#241a1d]">{{ $log['owner_name'] }}</td>
@@ -141,7 +215,6 @@
     @if ($activeTab === 'visitors')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="border-b border-[#eee7da] px-6 py-4">
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Monitoring</p>
                 <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Temporary Visitor Gate Records</h2>
             </div>
             <div class="overflow-x-auto">
@@ -159,11 +232,11 @@
                         @foreach ($visitors as $visitor)
                             <tr class="transition hover:bg-[#fbf8f1]/70">
                                 <td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $visitor['visitor_name'] }}</td>
-                                <td class="px-5 py-3.5 font-mono text-[#3d3033]">{{ $visitor['plate_number'] }}</td>
+                                <td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $visitor['plate_number'] }}</td>
                                 <td class="px-5 py-3.5 text-[#766a6d]">{{ $visitor['purpose'] }}</td>
                                 <td class="px-5 py-3.5 text-[#766a6d]">{{ $visitor['time_in'] }}</td>
                                 <td class="px-5 py-3.5">
-                                    <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold {{ $visitor['status'] === 'Inside Campus' ? 'border border-[#e7d7ad] bg-[#fff9e8] text-[#8b6b22]' : 'border border-[#e4daca] bg-[#fbf8f1] text-[#5a4d50]' }}">
+                                    <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold {{ in_array($visitor['status'], ['Inside Campus', 'Pass Active'], true) ? 'border border-emerald-200 bg-emerald-50 text-emerald-800' : 'border border-[#e4daca] bg-[#fbf8f1] text-[#5a4d50]' }}">
                                         {{ $visitor['status'] }}
                                     </span>
                                 </td>
@@ -175,43 +248,21 @@
         </div>
     @endif
 
-    {{-- 4. REGISTRATION APPROVALS --}}
-    @if ($activeTab === 'approvals')
+    {{-- 4. ACCOUNT APPROVALS --}}
+    @if ($activeTab === 'account-approvals')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="border-b border-[#eee7da] px-6 py-4">
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Approvals</p>
-                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Pending Owner &amp; Vehicle Registration Approvals</h2>
+                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Pending Account Approvals</h2>
+                <p class="mt-1 text-xs text-[#766a6d]">Review the applicant account and its submitted vehicle application together.</p>
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
-                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]">
-                        <tr>
-                            <th class="px-5 py-3">Applicant</th>
-                            <th class="px-5 py-3">Role</th>
-                            <th class="px-5 py-3">Plate Number</th>
-                            <th class="px-5 py-3">Vehicle Type</th>
-                            <th class="px-5 py-3 text-right">Verification</th>
-                        </tr>
-                    </thead>
+                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]"><tr><th class="px-5 py-3">Applicant</th><th class="px-5 py-3">Email</th><th class="px-5 py-3">Vehicle</th><th class="px-5 py-3 text-right">Action</th></tr></thead>
                     <tbody class="divide-y divide-[#eee7da]">
-                        @forelse ($pendingRecords as $record)
-                            <tr class="transition hover:bg-[#fbf8f1]/70">
-                                <td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $record['owner_name'] }}</td>
-                                <td class="px-5 py-3.5 text-[#766a6d]">{{ $record['role'] }}</td>
-                                <td class="px-5 py-3.5 font-semibold text-[#5b1725]">{{ $record['plate_number'] }}</td>
-                                <td class="px-5 py-3.5 text-[#3d3033]">{{ $record['vehicle_type'] }}</td>
-                                <td class="px-5 py-3.5 text-right">
-                                    <button type="button"
-                                            wire:click="openVerificationModal({{ $record['id'] }})"
-                                            class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
-                                        Review Credentials
-                                    </button>
-                                </td>
-                            </tr>
+                        @forelse ($pendingAccountRecords as $record)
+                            <tr class="transition hover:bg-[#fbf8f1]/70"><td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $record['owner_name'] }}</td><td class="px-5 py-3.5 text-[#766a6d]">{{ $record['email'] }}</td><td class="px-5 py-3.5 font-semibold text-[#5b1725]">{{ $record['plate_number'] }} <span class="font-normal text-[#766a6d]">({{ $record['vehicle_type'] }})</span></td><td class="px-5 py-3.5 text-right"><button type="button" wire:click="openVerificationModal({{ $record['id'] }})" class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#45111d]">Review Account</button></td></tr>
                         @empty
-                            <tr>
-                                <td colspan="5" class="px-5 py-8 text-center text-[#766a6d]">All registrations have been reviewed.</td>
-                            </tr>
+                            <tr><td colspan="4" class="px-5 py-8 text-center text-[#766a6d]">No pending account approvals.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -219,12 +270,33 @@
         </div>
     @endif
 
-    {{-- 5. REGISTERED VEHICLES --}}
+    {{-- 5. VEHICLE APPROVALS --}}
+    @if ($activeTab === 'vehicle-approvals')
+        <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+            <div class="border-b border-[#eee7da] px-6 py-4">
+                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Pending Vehicle Approvals</h2>
+                <p class="mt-1 text-xs text-[#766a6d]">Review vehicle details and uploaded documents before activating campus access.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
+                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]"><tr><th class="px-5 py-3">Owner</th><th class="px-5 py-3">Plate Number</th><th class="px-5 py-3">Vehicle Type</th><th class="px-5 py-3 text-right">Action</th></tr></thead>
+                    <tbody class="divide-y divide-[#eee7da]">
+                        @forelse ($pendingVehicleRecords as $record)
+                            <tr class="transition hover:bg-[#fbf8f1]/70"><td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $record['owner_name'] }}</td><td class="px-5 py-3.5 font-semibold text-[#5b1725]">{{ $record['plate_number'] }}</td><td class="px-5 py-3.5 text-[#3d3033]">{{ $record['vehicle_type'] }}</td><td class="px-5 py-3.5 text-right"><button type="button" wire:click="openVerificationModal({{ $record['id'] }})" class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#45111d]">Review Vehicle</button></td></tr>
+                        @empty
+                            <tr><td colspan="4" class="px-5 py-8 text-center text-[#766a6d]">No pending vehicle approvals.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+
+    {{-- 6. REGISTERED VEHICLES --}}
     @if ($activeTab === 'vehicles')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="flex flex-col gap-3 border-b border-[#eee7da] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Registry</p>
                     <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Registered Vehicles &amp; Owners</h2>
                 </div>
                 <div class="flex flex-wrap items-center gap-2.5">
@@ -249,6 +321,7 @@
                             <th class="px-5 py-3">OR Expiry</th>
                             <th class="px-5 py-3">User Account</th>
                             <th class="px-5 py-3">Vehicle Status</th>
+                            <th class="px-5 py-3 text-right">Action</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#eee7da]">
@@ -260,7 +333,7 @@
                                     <div class="text-[11px] text-[#766a6d]">{{ $record['role'] }}</div>
                                 </td>
                                 <td class="px-5 py-3.5 text-[#3d3033]">{{ $record['vehicle_type'] }}</td>
-                                <td class="px-5 py-3.5 text-[#766a6d]">{{ $record['or_expiry'] }}</td>
+                                <td class="px-5 py-3.5 text-[#766a6d]">{{ $record['or_expiry'] ?? 'Not provided' }}</td>
                                 <td class="px-5 py-3.5">
                                     <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold {{ $record['account_status'] === 'Active' ? 'border border-emerald-200 bg-emerald-50 text-emerald-800' : ($record['account_status'] === 'Suspended' ? 'border border-rose-200 bg-rose-50 text-[#800000]' : 'border border-[#e7d7ad] bg-[#fff9e8] text-[#8b6b22]') }}">
                                         {{ $record['account_status'] }}
@@ -271,10 +344,11 @@
                                         {{ $record['vehicle_status'] }}
                                     </span>
                                 </td>
+                                <td class="px-5 py-3.5 text-right"><button type="button" wire:click="openVehicleEditor({{ $record['id'] }})" class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#45111d]">Edit vehicle</button></td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-5 py-8 text-center text-[#766a6d]">No matching records found.</td>
+                                <td colspan="7" class="px-5 py-8 text-center text-[#766a6d]">No matching records found.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -283,11 +357,133 @@
         </div>
     @endif
 
-    {{-- 6. VIOLATIONS & USER-LEVEL SUSPENSIONS --}}
+    @if ($activeTab === 'vehicles' && $editingVehicleId)
+        <template x-teleport="body">
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-[#241a1d]/20 p-4 backdrop-blur-sm sm:p-6" style="backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(1px);">
+            <div @click.stop class="my-4 max-h-[90vh] w-full max-w-5xl space-y-6 overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-6 text-[#241a1d] shadow-2xl sm:my-8 sm:p-8 lg:p-10">
+                <div class="flex items-center justify-between"><div><h3 class="mt-1 text-base font-semibold text-[#35101a]">Edit vehicle information</h3></div><button type="button" wire:click="closeVehicleEditor" class="cursor-pointer rounded-lg px-2 py-1 text-sm text-[#766a6d] hover:bg-[#fbf8f1]">&times;</button></div>
+            <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Plate number</label><input wire:model.defer="editingVehiclePlateNumber" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Vehicle type</label><input wire:model.defer="editingVehicleType" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Make</label><input wire:model.defer="editingVehicleMake" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Model</label><input wire:model.defer="editingVehicleModel" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Color</label><input wire:model.defer="editingVehicleColor" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">OR/CR expiry</label><input wire:model.defer="editingVehicleOrExpiry" type="date" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+            </div>
+                <div class="mt-5 flex justify-end gap-3"><button type="button" wire:click="closeVehicleEditor" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Cancel</button><button type="button" wire:click="saveVehicleEdit" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">Save changes</button></div>
+            </div>
+        </div>
+        </template>
+    @endif
+
+    {{-- 6. REGISTERED USERS --}}
+    @if ($activeTab === 'users')
+        <div class="space-y-5">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Registered Users</h2>
+                    <p class="mt-1 text-xs text-[#766a6d]">View registered vehicle owners and update basic account details.</p>
+                </div>
+                <span class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-3 py-1.5 text-xs font-semibold text-[#8b6b22]">{{ count($users) }} users</span>
+            </div>
+
+            <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
+                        <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]"><tr><th class="px-5 py-3">User</th><th class="px-5 py-3">ID Number</th><th class="px-5 py-3">Affiliation</th><th class="px-5 py-3">Vehicles</th><th class="px-5 py-3">Account Status</th><th class="px-5 py-3 text-right">Action</th></tr></thead>
+                        <tbody class="divide-y divide-[#eee7da]">
+                            @forelse ($users as $user)
+                                <tr class="transition hover:bg-[#fbf8f1]/70">
+                                    <td class="px-5 py-3.5"><div class="font-semibold text-[#35101a]">{{ $user['name'] }}</div><div class="text-[11px] text-[#766a6d]">{{ $user['email'] }}</div></td>
+                                    <td class="px-5 py-3.5 text-[#3d3033]">{{ $user['id_number'] ?: 'Not provided' }}</td>
+                                    <td class="px-5 py-3.5 text-[#766a6d]">{{ ucfirst($user['affiliation']) }}</td>
+                                    <td class="px-5 py-3.5 font-semibold text-[#5b1725]">{{ $user['vehicle_count'] }}</td>
+                                    <td class="px-5 py-3.5"><span class="inline-flex rounded-lg border px-2.5 py-1 text-[11px] font-semibold uppercase {{ $user['driver_status'] === 'suspended' ? 'border-rose-200 bg-rose-50 text-[#800000]' : ($user['account_status'] === 'active' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : ($user['account_status'] === 'disabled' ? 'border-gray-300 bg-gray-100 text-gray-600' : 'border-[#e7d7ad] bg-[#fff9e8] text-[#8b6b22]')) }}">{{ $user['driver_status'] === 'suspended' ? 'Suspended' : $user['account_status'] }}</span></td>
+                                    <td class="px-5 py-3.5 text-right"><button type="button" wire:click="openUserEditor({{ $user['id'] }})" class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#45111d]">Edit profile</button></td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="6" class="px-5 py-8 text-center text-[#766a6d]">No registered vehicle owners found.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            @if (false && $editingVehicleId)
+                <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm sm:p-6">
+                    <div class="flex items-center justify-between"><div><h3 class="mt-1 text-base font-semibold text-[#35101a]">Edit vehicle information</h3></div><button type="button" wire:click="closeVehicleEditor" class="cursor-pointer rounded-lg px-2 py-1 text-sm text-[#766a6d] hover:bg-[#fbf8f1]">&times;</button></div>
+                    <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Plate number</label><input wire:model.defer="editingVehiclePlateNumber" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Vehicle type</label><input wire:model.defer="editingVehicleType" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Make</label><input wire:model.defer="editingVehicleMake" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Model</label><input wire:model.defer="editingVehicleModel" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Color</label><input wire:model.defer="editingVehicleColor" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">OR/CR expiry</label><input wire:model.defer="editingVehicleOrExpiry" type="date" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                    </div>
+                    <div class="mt-5 flex justify-end gap-3"><button type="button" wire:click="closeVehicleEditor" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Cancel</button><button type="button" wire:click="saveVehicleEdit" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">Save changes</button></div>
+                </div>
+            @endif
+
+            @if ($editingUserId)
+                <template x-teleport="body">
+                <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-[#241a1d]/20 p-4 backdrop-blur-sm sm:p-6" style="backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(1px);">
+                    <div @click.stop class="my-4 max-h-[90vh] w-full max-w-5xl space-y-6 overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-6 text-[#241a1d] shadow-2xl sm:my-8 sm:p-8 lg:p-10">
+                        <div class="flex items-center justify-between"><div><h3 class="mt-1 text-base font-semibold text-[#35101a]">Edit user profile</h3></div><button type="button" wire:click="closeUserEditor" class="cursor-pointer rounded-lg px-2 py-1 text-sm text-[#766a6d] hover:bg-[#fbf8f1]">&times;</button></div>
+                    <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Full name</label><input wire:model.defer="editingUserName" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">@error('editingUserName')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Email</label><input wire:model.defer="editingUserEmail" type="email" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">@error('editingUserEmail')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">ID number</label><input wire:model.defer="editingUserIdNumber" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">@error('editingUserIdNumber')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Account status</label><select wire:model.defer="editingUserAccountStatus" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"><option value="pending">Pending</option><option value="active">Active</option><option value="disabled">Disabled</option></select>@error('editingUserAccountStatus')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
+                    </div>
+                        <div class="mt-5 flex justify-end gap-3"><button type="button" wire:click="closeUserEditor" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Cancel</button><button type="button" wire:click="saveUserEdit" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">Save changes</button></div>
+                    </div>
+                </div>
+                </template>
+            @endif
+        </div>
+    @endif
+
+    {{-- 7. ADMIN PROFILE --}}
+    @if ($activeTab === 'profile')
+        <section x-data="{ editingProfile: false }" class="space-y-5">
+            <div>
+                <h2 class="mt-0.5 text-2xl font-semibold tracking-tight text-[#35101a]">My Profile</h2>
+                <p class="mt-1 text-sm text-[#766a6d]">Update your administrator account information and profile picture.</p>
+            </div>
+
+            <form wire:submit="saveAdminProfile" enctype="multipart/form-data" class="max-w-3xl rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm sm:p-6">
+                <div class="flex flex-col gap-5 border-b border-[#eee7da] pb-5 sm:flex-row sm:items-center">
+                    <div class="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#e7d7ad] bg-[#fff9e8]">
+                        @if ($profilePhoto)
+                            <img src="{{ $profilePhoto->temporaryUrl() }}" alt="New profile preview" class="h-full w-full object-cover">
+                        @elseif (auth()->user()?->photo_path)
+                            <img src="{{ asset('storage/' . auth()->user()->photo_path) }}" alt="Administrator profile photo" class="h-full w-full object-cover">
+                        @else
+                            <img src="{{ asset('images/pfp.jpg') }}" alt="Default profile photo" class="h-full w-full object-cover">
+                        @endif
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-[#35101a]">Profile picture</h3>
+                        <p class="mt-1 text-xs text-[#766a6d]">Use a JPG, PNG, or WEBP image up to 5 MB.</p>
+                        <input type="file" wire:model="profilePhoto" accept="image/*" :disabled="!editingProfile" class="mt-3 block w-full cursor-pointer text-xs text-[#5b1725] file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#800000] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">
+                        @error('profilePhoto')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+
+                <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Full name</label><input wire:model="profileName" type="text" :disabled="!editingProfile" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15 disabled:cursor-not-allowed disabled:bg-[#fbf8f1] disabled:text-[#766a6d]">@error('profileName')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
+                    <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Email</label><input wire:model="profileEmail" type="email" :disabled="!editingProfile" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15 disabled:cursor-not-allowed disabled:bg-[#fbf8f1] disabled:text-[#766a6d]">@error('profileEmail')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
+                    <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">ID number</label><input wire:model="profileIdNumber" type="text" :disabled="!editingProfile" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15 disabled:cursor-not-allowed disabled:bg-[#fbf8f1] disabled:text-[#766a6d]">@error('profileIdNumber')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
+                    <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Role</label><input value="Administrator" disabled class="w-full rounded-xl border border-[#e4daca] bg-[#fbf8f1] px-3 py-2.5 text-sm text-[#766a6d]"></div>
+                </div>
+                <div class="mt-5 flex justify-end gap-3"><button type="button" x-show="!editingProfile" @click="editingProfile = true" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#45111d]">Edit Profile</button><span x-show="editingProfile" class="flex gap-3"><button type="button" @click="editingProfile = false" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:bg-[#fff9e8]">Cancel</button><button type="submit" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">Save profile changes</button></span></div>
+            </form>
+        </section>
+    @endif
+
+    {{-- 8. VIOLATIONS & USER-LEVEL SUSPENSIONS --}}
     @if ($activeTab === 'violations')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="border-b border-[#eee7da] px-6 py-4">
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Enforcement</p>
                 <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Violations &amp; User Account Suspensions</h2>
             </div>
             <div class="overflow-x-auto">
@@ -303,7 +499,7 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#eee7da]">
-                        @foreach ($violations as $violation)
+                        @forelse ($violations as $violation)
                             <tr class="transition hover:bg-[#fbf8f1]/70">
                                 <td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $violation['plate_number'] }}</td>
                                 <td class="px-5 py-3.5 text-[#241a1d]">{{ $violation['owner_name'] }}</td>
@@ -315,33 +511,118 @@
                                     </span>
                                 </td>
                                 <td class="px-5 py-3.5 text-right">
-                                    @if ($violation['status'] !== 'Suspended')
-                                        <button type="button"
-                                                wire:click="approveViolationAndSuspendUser({{ $violation['id'] }})"
-                                                class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
-                                            Suspend User
-                                        </button>
-                                    @else
-                                        <button type="button"
-                                                wire:click="liftUserSuspension({{ $violation['record_id'] }})"
-                                                class="cursor-pointer rounded-xl border border-[#d9b451] bg-[#fff9e8] px-3.5 py-2 text-xs font-semibold text-[#5b1725] transition hover:bg-[#f3ead3]">
-                                            Lift Suspension
-                                        </button>
-                                    @endif
+                                    <button type="button"
+                                            wire:click="openViolationReview({{ $violation['id'] }})"
+                                            class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#45111d]">
+                                        Review report
+                                    </button>
                                 </td>
                             </tr>
-                        @endforeach
+                        @empty
+                                <tr><td colspan="6" class="px-5 py-8 text-center text-[#766a6d]">No violation reports have been submitted.</td></tr>
+                            @endforelse
                     </tbody>
                 </table>
             </div>
         </div>
     @endif
 
-    {{-- 7. VEHICLE STATUS OVERVIEW --}}
+        
+    @if ($this->reviewingViolation)
+        <template x-teleport="body">
+        @php
+            $reportedVehicleDocuments = collect($this->reviewingViolation->vehicle?->documents ?? []);
+            $reportedUserDocuments = collect($this->reviewingViolation->offendingDriver?->documents ?? []);
+            $reportedDriver = $this->reviewingViolation->offendingDriver;
+        @endphp
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-[#241a1d]/20 p-4 backdrop-blur-sm sm:p-6" style="backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);">
+            <div class="my-4 max-h-[90vh] w-full max-w-5xl space-y-6 overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-6 text-[#241a1d] shadow-2xl sm:my-8 sm:p-8 lg:p-10">
+                <div class="flex items-start justify-between border-b border-[#eee7da] pb-4">
+                    <div>
+                        <h3 class="mt-1 text-xl font-semibold text-[#35101a]">
+                            {{ $this->reviewingViolation->vehicle?->plate_number ?? $this->reviewingViolation->temporaryVisitor?->vehicle_plate ?? 'Temporary pass' }}
+                        </h3>
+                    </div>
+                    <button type="button" wire:click="closeViolationReview" class="cursor-pointer rounded-lg px-2 py-1 text-lg text-[#766a6d] hover:bg-[#fbf8f1]">&times;</button>
+                </div>
+
+                <div class="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+                    <div class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1] p-4">
+                        <p class="mt-2 font-semibold text-[#35101a]">{{ $this->reviewingViolation->vehicle?->plate_number ?? $this->reviewingViolation->temporaryVisitor?->vehicle_plate ?? 'Temporary pass' }}</p>
+                        <p class="mt-1 text-[#766a6d]">{{ $this->reviewingViolation->vehicle?->vehicle_type ?? $this->reviewingViolation->temporaryVisitor?->vehicle_type ?? 'Temporary vehicle pass' }}</p>
+                        <p class="mt-1 text-[#766a6d]">{{ $this->reviewingViolation->vehicle?->make }} {{ $this->reviewingViolation->vehicle?->model }}</p>
+                        <p class="mt-1 text-[#766a6d]">Color: {{ $this->reviewingViolation->vehicle?->color ?? $this->reviewingViolation->temporaryVisitor?->vehicle_color ?? 'Not provided' }}</p>
+                    </div>
+                    <div class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1] p-4">
+                        <p class="mt-2 font-semibold text-[#35101a]">{{ $reportedDriver?->name ?? $this->reviewingViolation->temporaryVisitor?->owner_name ?? 'Temporary pass holder' }}</p>
+                        <p class="mt-1 text-[#766a6d]">{{ $reportedDriver?->email ?? $this->reviewingViolation->temporaryVisitor?->owner_contact ?? 'No account linked' }}</p>
+                        <p class="mt-1 text-[#766a6d]">Reported by: {{ $this->reviewingViolation->reportingOfficer?->name ?? 'Unknown officer' }}</p>
+                    </div>
+                </div>
+
+                <div class="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+                    <p class="font-semibold">Violation details</p>
+                    <p class="mt-1">{{ $this->reviewingViolation->violation_details }}</p>
+                </div>
+
+                <div class="mt-6 space-y-5">
+                    <div>
+                        <h4 class="text-sm font-semibold text-[#35101a]">One-time user documents</h4>
+                        @if ($reportedUserDocuments->isEmpty())
+                            <p class="mt-2 rounded-xl border border-dashed border-[#d9b451] bg-[#fff9e8] p-3 text-xs text-[#766a6d]">No personal documents were uploaded.</p>
+                        @else
+                            <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                                @foreach ($reportedUserDocuments as $document)
+                                    @php $documentUrl = route('admin.documents.view', $document->id); @endphp
+                                    <a href="{{ $documentUrl }}" target="_blank" rel="noopener" class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1] p-3 transition hover:border-[#d9b451]">
+                                        <p class="text-xs font-semibold uppercase text-[#5b1725]">{{ str_replace('_', ' ', $document->document_type) }}</p>
+                                        <p class="mt-1 truncate text-xs text-[#766a6d]">{{ $document->file_name }}</p>
+                                        <p class="mt-2 text-xs font-semibold text-[#800000]">View document</p>
+                                    </a>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+
+                    <div>
+                        <h4 class="text-sm font-semibold text-[#35101a]">Documents for this reported vehicle</h4>
+                        @if ($reportedVehicleDocuments->isEmpty())
+                            <p class="mt-2 rounded-xl border border-dashed border-[#d9b451] bg-[#fff9e8] p-3 text-xs text-[#766a6d]">No vehicle documents were uploaded.</p>
+                        @else
+                            <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                                @foreach ($reportedVehicleDocuments as $document)
+                                    @php $documentUrl = route('admin.documents.view', $document->id); @endphp
+                                    <a href="{{ $documentUrl }}" target="_blank" rel="noopener" class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1] p-3 transition hover:border-[#d9b451]">
+                                        <p class="text-xs font-semibold uppercase text-[#5b1725]">{{ str_replace('_', ' ', $document->document_type) }}</p>
+                                        <p class="mt-1 truncate text-xs text-[#766a6d]">{{ $document->file_name }}</p>
+                                        <p class="mt-2 text-xs font-semibold text-[#800000]">View document</p>
+                                    </a>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="mt-6 flex flex-wrap justify-end gap-3 border-t border-[#eee7da] pt-5">
+                    <button type="button" wire:click="closeViolationReview" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Close</button>
+                    @if ($reportedDriver)
+                        @if ($reportedDriver->driver_status?->value === 'suspended')
+                            <button type="button" wire:click="liftViolationSuspension({{ $this->reviewingViolation->id }})" class="cursor-pointer rounded-xl border border-[#d9b451] bg-[#fff9e8] px-4 py-2.5 text-xs font-semibold text-[#5b1725] hover:bg-[#f3ead3]">Lift suspension</button>
+                        @else
+                            <button type="button" wire:click="suspendUserForViolation({{ $this->reviewingViolation->id }})" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#45111d]">Suspend user</button>
+                        @endif
+                    @else
+                        <span class="rounded-xl bg-[#fbf8f1] px-4 py-2.5 text-xs text-[#766a6d]">No registered user to suspend</span>
+                    @endif
+                </div>
+            </div>
+        </div>
+        </template>
+    @endif
+{{-- 7. VEHICLE STATUS OVERVIEW --}}
     @if ($activeTab === 'status')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="border-b border-[#eee7da] px-6 py-4">
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Vehicle Status</p>
                 <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Vehicle Status Overview (Active / Inactive)</h2>
             </div>
             <div class="overflow-x-auto">
@@ -373,13 +654,13 @@
                                 <td class="px-5 py-3.5 text-right">
                                     @if ($record['vehicle_status'] === 'ACTIVE')
                                         <button type="button"
-                                                wire:click="updateRuleBasedVehicleStatus({{ $record['id'] }}, 'INACTIVE')"
+ wire:click="prepareStatusChange({{ $record['id'] }}, 'INACTIVE')" @click="statusTarget = 'INACTIVE'; showStatusConfirm = true"
                                                 class="cursor-pointer rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-3.5 py-2 text-xs font-semibold text-[#8b6b22] transition hover:bg-[#f3ead3]">
                                             Set INACTIVE
                                         </button>
                                     @else
                                         <button type="button"
-                                                wire:click="updateRuleBasedVehicleStatus({{ $record['id'] }}, 'ACTIVE')"
+ wire:click="prepareStatusChange({{ $record['id'] }}, 'ACTIVE')" @click="statusTarget = 'ACTIVE'; showStatusConfirm = true"
                                                 class="cursor-pointer rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100">
                                             Set ACTIVE
                                         </button>
@@ -393,19 +674,34 @@
         </div>
     @endif
 
-    {{-- 8. REPORTS GENERATOR --}}
+<div x-show="showStatusConfirm" x-cloak x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center bg-[#241a1d]/20 p-4 backdrop-blur-md">
+  <div @click.stop class="w-full max-w-md rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-2xl">
+    <h3 class="text-lg font-semibold text-[#35101a]">Change vehicle status?</h3>
+    <p class="mt-2 text-sm leading-6 text-[#766a6d]">
+      Are you sure you want to set this vehicle to
+      <strong class="text-[#800000]" x-text="statusTarget"></strong>?
+    </p>
+    <div class="mt-5 flex justify-end gap-3">
+      <button type="button" wire:click="cancelStatusChange" @click="showStatusConfirm = false" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:bg-[#fff9e8]">Cancel</button>
+      <button type="button" wire:click="confirmStatusChange" @click="showStatusConfirm = false" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">Confirm change</button>
+    </div>
+  </div>
+</div>
+
+{{-- 8. REPORTS GENERATOR --}}
     @if ($activeTab === 'reports')
         <div class="space-y-5 rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-sm">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Exports</p>
                     <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Administrative Reports Generator</h2>
                     <p class="mt-1 text-xs text-[#766a6d]">Exports owner-vehicle registry, gate access logs, user suspensions, and Exponential Smoothing forecast.</p>
                 </div>
                 <button type="button"
-                        onclick="window.print()"
-                        class="no-print cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
-                    Print / Save PDF Report
+                        wire:click="exportReport"
+                        wire:loading.attr="disabled"
+                        class="no-print cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30 disabled:cursor-not-allowed disabled:opacity-60">
+                    <span wire:loading.remove wire:target="exportReport">Download CSV Report</span>
+                    <span wire:loading wire:target="exportReport">Preparing report...</span>
                 </button>
             </div>
             <div class="grid grid-cols-1 gap-4 text-xs sm:grid-cols-3">
@@ -429,8 +725,7 @@
     @if ($activeTab === 'calendar')
         <div class="max-w-xl space-y-5 rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-sm">
             <div>
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Schedule Rules</p>
-                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Academic Validity Cutoffs (AY 2026–2027)</h2>
+                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Academic Validity Cutoffs (AY 2026-2027)</h2>
             </div>
             <div class="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
                 <div>
@@ -454,7 +749,6 @@
     @if ($activeTab === 'audit')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="border-b border-[#eee7da] px-6 py-4">
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-[#800000]">Compliance</p>
                 <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Immutable Administrative Audit Trail</h2>
             </div>
             <div class="overflow-x-auto">
@@ -486,105 +780,156 @@
 
     {{-- Manual Credential Verification Modal --}}
     @if ($this->reviewingRecord)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-[#241a1d]/60 p-4">
-            <div class="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl border border-[#e8dfce] bg-white p-6 text-[#241a1d] shadow-2xl sm:p-8">
-                <div class="flex items-start justify-between border-b border-[#eee7da] pb-4">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-[.16em] text-[#800000]">Credential Review</p>
-                        <h3 class="mt-1 text-xl font-semibold tracking-tight text-[#35101a]">
-                            Verify Registration — {{ $this->reviewingRecord['plate_number'] }}
-                        </h3>
+        <template x-teleport="body">
+ <div x-data="{ showDeclinePrompt: false }"
+      class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-[#241a1d]/20 p-4 backdrop-blur-sm sm:p-6"
+      style="backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(1px);">
+        <div class="my-4 max-h-[90vh] w-full max-w-5xl space-y-6 overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-6 text-[#241a1d] shadow-2xl sm:my-8 sm:p-8 lg:p-10" style="border-radius: 1.5rem;">
+                    <div class="flex items-start justify-between border-b border-[#eee7da] pb-4">
+                        <div>
+                            <h3 class="mt-1 text-xl font-semibold tracking-tight text-[#35101a]">
+                                Verify Registration - {{ $this->reviewingRecord['plate_number'] }}
+                            </h3>
+                        </div>
+                        <button type="button" wire:click="closeVerificationModal" class="cursor-pointer rounded-lg p-1 text-lg leading-none text-[#766a6d] transition hover:bg-[#fbf8f1] hover:text-[#35101a]">&times;</button>
                     </div>
-                    <button type="button" wire:click="closeVerificationModal" class="cursor-pointer rounded-lg p-1 text-lg leading-none text-[#766a6d] transition hover:bg-[#fbf8f1] hover:text-[#35101a]">&times;</button>
-                </div>
 
-                <div class="space-y-2.5 text-sm text-[#3d3033]">
-                    <p><strong class="font-semibold text-[#35101a]">Registered Owner:</strong> {{ $this->reviewingRecord['owner_name'] }} ({{ $this->reviewingRecord['role'] }})</p>
-                    <p><strong class="font-semibold text-[#35101a]">Vehicle Type:</strong> {{ $this->reviewingRecord['vehicle_type'] }}</p>
-                    <p><strong class="font-semibold text-[#35101a]">OR Expiration Date:</strong> {{ $this->reviewingRecord['or_expiry'] }}</p>
-                    <p class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] p-3.5 text-xs leading-5 text-[#5b1725]">
-                        Confirm that the LTO Driver's License (front &amp; back) restriction code matches the vehicle type and that OR/CR and COR/Employee ID are valid.
-                    </p>
-                </div>
+                    <div class="space-y-2.5 text-sm text-[#3d3033]">
+                        <p><strong class="font-semibold text-[#35101a]">Registered Owner:</strong> {{ $this->reviewingRecord['owner_name'] }} ({{ $this->reviewingRecord['role'] }})</p>
+                        <p><strong class="font-semibold text-[#35101a]">Vehicle Type:</strong> {{ $this->reviewingRecord['vehicle_type'] }}</p>
+                    <div>
+                        <label for="reviewing-or-expiry" class="font-semibold text-[#35101a]">OR/CR Expiration Date:</label>
+                        <input id="reviewing-or-expiry" type="date" wire:model="reviewingOrExpiry" required class="mt-2 block w-full rounded-xl border border-[#e4daca] bg-white px-3 py-2.5 text-sm text-[#241a1d] outline-none transition focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">
+                        @error('reviewingOrExpiry')
+                            <p class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>
+                        @enderror
+                    </div>
+                        <p class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] p-3.5 text-xs leading-5 text-[#5b1725]">
+                            Confirm that the LTO Driver's License (front &amp; back) restriction code matches the vehicle type and that OR/CR and COR/Employee ID are valid.
+                        </p>
+                    </div>
 
-                <div class="border-t border-[#eee7da] pt-4">
-                    <h4 class="text-sm font-semibold text-[#35101a]">Uploaded Documents</h4>
+                    <div class="border-t border-[#eee7da] pt-4">
+                        <h4 class="text-sm font-semibold text-[#35101a]">Uploaded Documents</h4>
 
-                    @php
-                        $uploadedDocuments = collect()
-                            ->merge($this->reviewingVehicle?->documents ?? [])
-                            ->merge($this->reviewingVehicle?->driver?->documents ?? []);
-                    @endphp
+                        @php
+                            $uploadedDocuments = collect($this->reviewingVehicle?->documents ?? []);
+                    $violationEvidence = collect($this->reviewingViolation->documents ?? []);
+                            if ($activeTab === 'account-approvals') {
+                                $uploadedDocuments = $uploadedDocuments->merge($this->reviewingVehicle?->driver?->documents ?? []);
+                            }
+                        @endphp
 
-                    @if ($uploadedDocuments->isEmpty())
-                        <p class="mt-3 rounded-xl border border-dashed border-[#d9b451] bg-[#fff9e8] p-4 text-sm text-[#766a6d]">
-                            No uploaded documents were found for this registration.
+                        @if ($uploadedDocuments->isEmpty())
+                            <p class="mt-3 rounded-xl border border-dashed border-[#d9b451] bg-[#fff9e8] p-4 text-sm text-[#766a6d]">
+                                No uploaded documents were found for this registration.
+                            </p>
+                        @else
+                            <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                                @foreach ($uploadedDocuments as $document)
+                                    @php
+                                        $documentUrl = route('admin.documents.view', $document->id);
+                                        $isImage = str_starts_with((string) $document->mime_type, 'image/');
+                                    @endphp
+
+                                    <div class="overflow-hidden rounded-xl border border-[#e8dfce] bg-[#fbf8f1]">
+                                        @if ($isImage)
+                                            <a href="{{ $documentUrl }}" target="_blank" rel="noopener">
+                                                <img src="{{ $documentUrl }}" alt="{{ $document->document_type }}" class="h-40 w-full object-contain bg-white p-2">
+                                            </a>
+                                        @else
+                                            <div class="flex h-40 items-center justify-center bg-[#fff9e8] text-sm font-semibold text-[#800000]">
+                                                {{ strtoupper(pathinfo($document->file_name, PATHINFO_EXTENSION) ?: 'FILE') }} document
+                                            </div>
+                                        @endif
+
+                                        <div class="space-y-1 p-3">
+                                            <p class="truncate text-xs text-[#766a6d]" title="{{ $document->file_name }}">{{ $document->file_name }}</p>
+                                            <a href="{{ $documentUrl }}" target="_blank" rel="noopener" class="inline-block pt-1 text-xs font-semibold text-[#800000] underline hover:text-[#45111d]">
+                                                Open document
+                                            </a>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="border-t border-[#eee7da] pt-4">
+                    <h4 class="text-sm font-semibold text-[#35101a]">Proof photos</h4>
+                    @if ($violationEvidence->isEmpty())
+                        <p class="mt-2 rounded-xl border border-dashed border-[#d9b451] bg-[#fff9e8] p-3 text-xs text-[#766a6d]">
+                            No proof photos were attached to this report.
                         </p>
                     @else
-                        <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                            @foreach ($uploadedDocuments as $document)
+                        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                            @foreach ($violationEvidence as $document)
                                 @php
                                     $documentUrl = route('admin.documents.view', $document->id);
-                                    $isImage = str_starts_with((string) $document->mime_type, 'image/');
                                 @endphp
-
-                                <div class="overflow-hidden rounded-xl border border-[#e8dfce] bg-[#fbf8f1]">
-                                    @if ($isImage)
-                                        <a href="{{ $documentUrl }}" target="_blank" rel="noopener">
-                                            <img src="{{ $documentUrl }}" alt="{{ $document->document_type }}" class="h-40 w-full object-contain bg-white p-2">
-                                        </a>
-                                    @else
-                                        <div class="flex h-40 items-center justify-center bg-[#fff9e8] text-sm font-semibold text-[#800000]">
-                                            {{ strtoupper(pathinfo($document->file_name, PATHINFO_EXTENSION) ?: 'FILE') }} document
-                                        </div>
-                                    @endif
-
-                                    <div class="space-y-1 p-3">
-                                        <p class="text-xs font-semibold uppercase tracking-wide text-[#5b1725]">{{ str_replace('_', ' ', $document->document_type) }}</p>
-                                        <p class="truncate text-xs text-[#766a6d]" title="{{ $document->file_name }}">{{ $document->file_name }}</p>
-                                        <a href="{{ $documentUrl }}" target="_blank" rel="noopener" class="inline-block pt-1 text-xs font-semibold text-[#800000] underline hover:text-[#45111d]">
-                                            Open document
-                                        </a>
-                                    </div>
-                                </div>
+                                <a href="{{ $documentUrl }}" target="_blank" rel="noopener" class="overflow-hidden rounded-xl border border-[#e8dfce] bg-[#fbf8f1] transition hover:border-[#d9b451]">
+                                    <img src="{{ $documentUrl }}" alt="{{ $document->file_name }}" class="h-40 w-full object-contain bg-white p-2">
+                                    <span class="block truncate px-3 py-2 text-xs font-semibold text-[#800000]">{{ $document->file_name }}</span>
+                                </a>
                             @endforeach
                         </div>
                     @endif
                 </div>
 
-                <div class="border-t border-[#eee7da] pt-4">
-                    <label for="rejection-reason" class="block text-sm font-semibold text-[#35101a]">Decline message</label>
-                    <p class="mt-1 text-xs text-[#766a6d]">If declining this registration, explain what the applicant needs to correct.</p>
-                    <textarea id="rejection-reason"
-                              wire:model="rejectionReason"
-                              rows="3"
-                              placeholder="Example: Please upload a clearer copy of the OR/CR."
-                              class="mt-2 w-full rounded-xl border border-[#d9b451] bg-white px-3 py-2.5 text-sm text-[#35101a] outline-none transition focus:border-[#800000] focus:ring-2 focus:ring-[#d9b451]/30"></textarea>
-                    @error('rejectionReason')
-                        <p class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>
-                    @enderror
-                </div>
-
                 <div class="flex justify-end gap-3 border-t border-[#eee7da] pt-4">
-                    <button type="button"
-                            wire:click="closeVerificationModal"
-                            class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:bg-[#fff9e8]">
-                        Cancel
-                    </button>
-                    <button type="button"
-                            wire:click="declineRegistration({{ $this->reviewingRecord['id'] }})"
-                            wire:loading.attr="disabled"
-                            class="cursor-pointer rounded-xl border border-red-300 px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">
-                        Decline
-                    </button>
-                    <button type="button"
-                            wire:click="approveRegistration({{ $this->reviewingRecord['id'] }})"
-                            wire:loading.attr="disabled"
-                            class="cursor-pointer rounded-xl bg-[#800000] px-5 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
-                        Approve &amp; Activate
-                    </button>
+                        <button type="button"
+                                wire:click="closeVerificationModal"
+                                class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:bg-[#fff9e8]">
+                            Cancel
+                        </button>
+                        <button type="button"
+                                @click="showDeclinePrompt = true"
+                                wire:loading.attr="disabled"
+                                class="cursor-pointer rounded-xl border border-red-300 px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">
+                            Decline
+                        </button>
+                        <button type="button"
+                                wire:click="approveRegistration({{ $this->reviewingRecord['id'] }})"
+                                wire:loading.attr="disabled"
+                                class="cursor-pointer rounded-xl bg-[#800000] px-5 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
+                            {{ $activeTab === 'account-approvals' ? 'Approve Account & Vehicle' : 'Approve Vehicle' }}
+                        </button>
+                    </div>
+
+                    <div x-show="showDeclinePrompt" x-cloak x-transition.opacity class="fixed inset-0 z-[60] flex items-center justify-center bg-[#241a1d]/20 p-4 backdrop-blur-sm">
+                        <div @click.stop class="w-full max-w-lg rounded-2xl border border-[#e8dfce] bg-white p-7 shadow-2xl sm:p-8">
+                            <h4 class="mt-1 text-lg font-semibold text-[#35101a]">Provide a decline message</h4>
+                            <p class="mt-1 text-xs leading-5 text-[#766a6d]">Explain what the applicant needs to correct before submitting again.</p>
+                            <textarea id="rejection-reason" wire:model="rejectionReason" rows="4" placeholder="Example: Please upload a clearer copy of the OR/CR." class="mt-4 w-full rounded-xl border border-[#d9b451] bg-white px-3 py-2.5 text-sm text-[#35101a] outline-none transition focus:border-[#800000] focus:ring-2 focus:ring-[#d9b451]/30"></textarea>
+                            @error('rejectionReason') <p class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p> @enderror
+                            <div class="mt-4 flex justify-end gap-3">
+                                <button type="button" @click="showDeclinePrompt = false" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:bg-[#fff9e8]">Cancel</button>
+                                <button type="button" wire:click="declineRegistration({{ $this->reviewingRecord['id'] }})" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-red-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60">Confirm decline</button>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
             </div>
-        </div>
+    </template>
     @endif
 </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -7,10 +7,13 @@
 /storage/*.key
 /storage/pail
 /vendor
+/storage/framework/views/*
 .env
 .env.keys
+.env.local
 .env.backup
 .env.production
+!.env.example
 .phpactor.json
 .phpunit.result.cache
 Homestead.json

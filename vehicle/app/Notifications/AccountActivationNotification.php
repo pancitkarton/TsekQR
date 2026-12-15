@@ -13,7 +13,9 @@ class AccountActivationNotification extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        // Existing active owners do not need another activation email when
+        // they register an additional vehicle.
+        return $notifiable->account_status?->value === 'active' ? [] : ['mail'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -21,9 +23,7 @@ class AccountActivationNotification extends Notification
         $activationUrl = URL::temporarySignedRoute(
             'account.activate',
             now()->addHours(24),
-            [
-                'user' => $notifiable->id,
-            ]
+            ['user' => $notifiable->id],
         );
 
         return (new MailMessage)

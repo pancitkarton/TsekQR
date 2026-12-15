@@ -16,26 +16,12 @@ class Vehicle extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'plate_number',
-        'vehicle_type',
-        'make',
-        'model',
-        'color',
-        'qr_code_reference',
-        'status',
-        'registration_status',
-        'driver_user_id',
-        'driver_authorization_status',
-        'driver_authorization_active',
-        'driver_authorized_from',
-        'driver_authorized_until',
-        'or_number',
-        'cr_number',
-        'or_expiry_date',
-        'semester_end_date',
-        'rejection_reason',
-        'approved_at',
-        'approved_by_user_id',
+        'plate_number', 'vehicle_type', 'make', 'model', 'color',
+        'qr_code_reference', 'status', 'registration_status', 'driver_user_id',
+        'driver_authorization_status', 'driver_authorization_active',
+        'driver_authorized_from', 'driver_authorized_until', 'or_number',
+        'cr_number', 'or_expiry_date', 'semester_end_date', 'rejection_reason',
+        'approved_at', 'approved_by_user_id',
     ];
 
     protected function casts(): array
@@ -52,84 +38,36 @@ class Vehicle extends Model
         ];
     }
 
-    /** The single user authorized to drive this vehicle. */
-    public function driver(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'driver_user_id');
-    }
+    public function driver(): BelongsTo { return $this->belongsTo(User::class, 'driver_user_id'); }
+    public function approver(): BelongsTo { return $this->belongsTo(User::class, 'approved_by_user_id'); }
+    public function statusHistories(): HasMany { return $this->hasMany(VehicleStatusHistory::class, 'vehicle_id')->latest('created_at'); }
+    public function accessLogs(): HasMany { return $this->hasMany(AccessLog::class, 'vehicle_id')->latest('scanned_at'); }
+    public function violationLogs(): HasMany { return $this->hasMany(ViolationLog::class, 'vehicle_id')->latest('recorded_at'); }
+    public function documents(): MorphMany { return $this->morphMany(Document::class, 'documentable'); }
 
-    /**
-     * The administrator who approved this vehicle registration.
-     */
-    public function approver(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'approved_by_user_id');
-    }
-
-    /** Audit history for this vehicle's status changes. */
-    public function statusHistories(): HasMany
-    {
-        return $this->hasMany(VehicleStatusHistory::class, 'vehicle_id')->latest('created_at');
-    }
-
-    /**
-     * Access logs for this vehicle at campus gates.
-     */
-    public function accessLogs(): HasMany
-    {
-        return $this->hasMany(AccessLog::class, 'vehicle_id')->latest('scanned_at');
-    }
-
-    /**
-     * Violations involving this vehicle.
-     */
-    public function violationLogs(): HasMany
-    {
-        return $this->hasMany(ViolationLog::class, 'vehicle_id')->latest('recorded_at');
-    }
-
-    /**
-     * Uploaded vehicle documents (OR/CR, photos, etc.).
-     */
-    public function documents(): MorphMany
-    {
-        return $this->morphMany(Document::class, 'documentable');
-    }
-
-    /* --------------------------------------------------------------------------
-     * Helper methods
-     * -------------------------------------------------------------------------- */
-
-    public function isActive(): bool
-    {
-        return $this->status === VehicleStatus::Active;
-    }
-
-    public function isInactive(): bool
-    {
-        return $this->status === VehicleStatus::Inactive;
-    }
-
-    public function isApproved(): bool
-    {
-        return $this->registration_status === RegistrationStatus::Approved;
-    }
-
-    public function isPending(): bool
-    {
-        return $this->registration_status === RegistrationStatus::Pending;
-    }
-
-    public function isRejected(): bool
-    {
-        return $this->registration_status === RegistrationStatus::Rejected;
-    }
+    public function isActive(): bool { return $this->status === VehicleStatus::Active; }
+    public function isInactive(): bool { return $this->status === VehicleStatus::Inactive; }
+    public function isApproved(): bool { return $this->registration_status === RegistrationStatus::Approved; }
+    public function isPending(): bool { return $this->registration_status === RegistrationStatus::Pending; }
+    public function isRejected(): bool { return $this->registration_status === RegistrationStatus::Rejected; }
 
     public function hasValidDriverAuthorization(User $driver): bool
     {
-        // Each vehicle has one registered driver. The relationship itself is
-        // the authorization; vehicle and driver status are checked separately
-        // by GateVerificationService.
-        return (int) $this->driver_user_id === (int) $driver->getKey();
+        if ((int) $this->driver_user_id !== (int) $driver->getKey()) {
+            return false;
+        }
+
+        if (! $this->driver_authorization_active || $this->driver_authorization_status !== 'active') {
+            return false;
+        }
+
+        $today = now()->toDateString();
+
+        if (($this->driver_authorized_from && $this->driver_authorized_from->toDateString() > $today)
+            || ($this->driver_authorized_until && $this->driver_authorized_until->toDateString() < $today)) {
+            return false;
+        }
+
+        return true;
     }
 }

@@ -9,20 +9,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use App\Enums\UserRole;
 
 class AuthenticatedSessionController extends Controller
 {
     public function create(): View|RedirectResponse
     {
         if (Auth::check()) {
-            $dashboardRoute = match (Auth::user()->role) {
-                UserRole::Administrator => 'admin.dashboard',
-                UserRole::SecurityOfficer => 'security.dashboard',
-                UserRole::RegisteredUser => 'vehicle-owner.dashboard',
-            };
-
-            return redirect()->route($dashboardRoute);
+            return redirect()->route('dashboard');
         }
 
         return view('auth.login');
@@ -50,13 +43,7 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        $dashboardRoute = match ($request->user()->role) {
-            UserRole::Administrator => 'admin.dashboard',
-            UserRole::SecurityOfficer => 'security.dashboard',
-            UserRole::RegisteredUser => 'vehicle-owner.dashboard',
-        };
-
-        return redirect()->route($dashboardRoute);
+        return redirect()->route('dashboard');
     }
 
     public function destroy(Request $request): RedirectResponse

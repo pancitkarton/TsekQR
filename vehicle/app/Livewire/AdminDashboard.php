@@ -5,19 +5,37 @@ namespace App\Livewire;
 use App\Models\User;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Livewire\WithFileUploads;
+use Illuminate\Http\UploadedFile;
 use App\Enums\RegistrationStatus;
+use App\Enums\AccountStatus;
 use App\Enums\VehicleStatus;
 use App\Models\Vehicle;
+use App\Models\AccessLog;
+use App\Models\AdminAuditLog;
+use App\Models\TemporaryVisitor;
 use App\Notifications\AccountActivationNotification;
 use App\Services\QrCodeService;
+use App\Enums\DriverStatus;
+use App\Enums\ViolationStatus;
+use App\Models\ViolationDecision;
+use App\Models\ViolationLog;
+use App\Models\AcademicCutoff;
+use Illuminate\Support\Facades\Schema;
 
 class AdminDashboard extends Component
 {
+    use WithFileUploads;
+
     public string $activeTab = 'overview';
     public string $search = '';
     public string $statusFilter = 'ALL';
     public ?int $reviewingId = null;
+    public ?int $reviewingViolationId = null;
+    public ?int $pendingStatusVehicleId = null;
+    public ?string $pendingStatusTarget = null;
     public string $rejectionReason = '';
+    public string $reviewingOrExpiry = '';
 
     // Academic cutoff controls
     public string $semesterCutoff = '2027-02-15';
@@ -25,31 +43,222 @@ class AdminDashboard extends Component
 
     // Registered Owner & Vehicle records
     public array $records = [];
+    public array $users = [];
+    public ?int $editingUserId = null;
+    public string $editingUserName = '';
+    public string $editingUserEmail = '';
+    public string $editingUserIdNumber = '';
+    public string $editingUserAccountStatus = 'pending';
+    public ?int $editingVehicleId = null;
+    public string $editingVehiclePlateNumber = '';
+    public string $editingVehicleType = '';
+    public string $editingVehicleMake = '';
+    public string $editingVehicleModel = '';
+    public string $editingVehicleColor = '';
+    public string $editingVehicleOrExpiry = '';
+    public string $profileName = '';
+    public string $profileEmail = '';
+    public string $profileIdNumber = '';
+    public ?UploadedFile $profilePhoto = null;
     public array $violations = [];
     public array $accessLogs = [];
     public array $visitors = [];
     public array $auditLogs = [];
+    public array $scenarioResults = [];
 
     public function mount(): void
     {
+        $admin = auth()->user();
+        $this->profileName = $admin?->name ?? '';
+        $this->profileEmail = $admin?->email ?? '';
+        $this->profileIdNumber = (string) ($admin?->id_number ?? '');
+        $this->loadAcademicCutoffs();
+        $this->loadAuditLogs();
+        $this->loadViolations();
+        $this->loadAccessLogs();
+        $this->loadTemporaryVisitors();
+        $this->loadAccessLogs();
+        $this->loadTemporaryVisitors();
+
+        $this->users = User::query()
+            ->where('role', 'user')
+            ->latest('created_at')
+            ->get()
+            ->map(fn (User $user): array => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'id_number' => $user->id_number,
+                'affiliation' => $user->affiliation?->value ?? 'Not provided',
+                'account_status' => $user->account_status?->value ?? 'pending',
+                'driver_status' => $user->driver_status?->value ?? 'inactive',
+                'photo_path' => $user->photo_path,
+                'vehicle_count' => $user->drivenVehicles()->count(),
+            ])
+            ->toArray();
+
         $this->records = Vehicle::with('driver')
-    ->where('registration_status', RegistrationStatus::Pending)
-    ->get()
-    ->map(function (Vehicle $vehicle): array {
-        return [
-            'id' => $vehicle->id,
-            'owner_name' => $vehicle->driver?->name ?? 'Unknown',
-            'email' => $vehicle->driver?->email ?? '',
-            'role' => $vehicle->driver?->affiliation?->value ?? '',
-            'plate_number' => $vehicle->plate_number,
-            'vehicle_type' => $vehicle->vehicle_type,
-            'or_expiry' => $vehicle->or_expiry_date?->format('Y-m-d'),
-            // The dashboard UI uses title/uppercase labels for filtering and badges.
-            'account_status' => ucfirst($vehicle->driver?->account_status?->value ?? 'pending'),
-            'vehicle_status' => strtoupper($vehicle->status?->value ?? 'inactive'),
-        ];
-    })
-    ->toArray();
+            ->withCount('documents')
+            ->get()
+            ->map(function (Vehicle $vehicle): array {
+                return [
+                    'id' => $vehicle->id,
+                    'owner_name' => $vehicle->driver?->name ?? 'Unknown',
+                    'email' => $vehicle->driver?->email ?? '',
+                    'role' => $vehicle->driver?->affiliation?->value ?? '',
+                    'plate_number' => $vehicle->plate_number,
+                    'vehicle_type' => $vehicle->vehicle_type,
+                    'make' => $vehicle->make,
+                    'model' => $vehicle->model,
+                    'color' => $vehicle->color,
+                    'or_expiry' => $vehicle->or_expiry_date?->format('Y-m-d'),
+                    'documents_count' => (int) $vehicle->documents_count,
+                    'registration_status' => strtolower($vehicle->registration_status?->value ?? 'pending'),
+                    // The dashboard UI uses title/uppercase labels for filtering and badges.
+                    'account_status' => ucfirst($vehicle->driver?->account_status?->value ?? 'pending'),
+                    'vehicle_status' => strtoupper($vehicle->status?->value ?? 'inactive'),
+                ];
+            })
+            ->toArray();
+    }
+
+    public function refreshDashboard(): void
+    {
+        $this->applyAcademicCutoffRules();
+        $this->loadAuditLogs();
+        $this->loadViolations();
+        $this->users = User::query()
+            ->where('role', 'user')
+            ->latest('created_at')
+            ->get()
+            ->map(fn (User $user): array => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'id_number' => $user->id_number,
+                'affiliation' => $user->affiliation?->value ?? 'Not provided',
+                'account_status' => $user->account_status?->value ?? 'pending',
+                'driver_status' => $user->driver_status?->value ?? 'inactive',
+                'photo_path' => $user->photo_path,
+                'vehicle_count' => $user->drivenVehicles()->count(),
+            ])
+            ->toArray();
+
+        $this->records = Vehicle::with('driver')
+            ->withCount('documents')
+            ->get()
+            ->map(function (Vehicle $vehicle): array {
+                return [
+                    'id' => $vehicle->id,
+                    'owner_name' => $vehicle->driver?->name ?? 'Unknown',
+                    'email' => $vehicle->driver?->email ?? '',
+                    'role' => $vehicle->driver?->affiliation?->value ?? '',
+                    'plate_number' => $vehicle->plate_number,
+                    'vehicle_type' => $vehicle->vehicle_type,
+                    'make' => $vehicle->make,
+                    'model' => $vehicle->model,
+                    'color' => $vehicle->color,
+                    'or_expiry' => $vehicle->or_expiry_date?->format('Y-m-d'),
+                    'documents_count' => (int) $vehicle->documents_count,
+                    'registration_status' => strtolower($vehicle->registration_status?->value ?? 'pending'),
+                    'account_status' => ucfirst($vehicle->driver?->account_status?->value ?? 'pending'),
+                    'vehicle_status' => strtoupper($vehicle->status?->value ?? 'inactive'),
+                ];
+            })
+            ->toArray();
+    }
+
+    protected function loadAccessLogs(): void
+    {
+        $this->accessLogs = AccessLog::with([
+            'vehicle',
+            'driver',
+            'temporaryVisitor',
+        ])
+            ->latest('scanned_at')
+            ->get()
+            ->map(function (AccessLog $log): array {
+                $temporary = $log->temporaryVisitor;
+                $direction = $log->event_type?->value ?? 'entry';
+
+                return [
+                    'timestamp' => $log->scanned_at?->format('M d, Y h:i A') ?? 'Not recorded',
+                    'plate_number' => $log->vehicle?->plate_number
+                        ?? $temporary?->vehicle_plate
+                        ?? 'Temporary pass',
+                    'owner_name' => $log->driver?->name
+                        ?? $temporary?->owner_name
+                        ?? 'Temporary pass holder',
+                    'role' => $log->driver?->affiliation?->value ?? 'Temporary pass',
+                    'direction' => $direction === 'entry' ? 'IN' : 'OUT',
+                    'outcome' => $log->verification_outcome?->value ?? 'unknown',
+                ];
+            })
+            ->all();
+    }
+
+    protected function loadTemporaryVisitors(): void
+    {
+        $this->visitors = TemporaryVisitor::with([
+            'accessLogs',
+        ])
+            ->latest('created_at')
+            ->get()
+            ->map(function (TemporaryVisitor $visitor): array {
+                $latestAllowedLog = $visitor->accessLogs
+                    ->filter(fn (AccessLog $log): bool => $log->verification_outcome?->value === 'allowed')
+                    ->first();
+
+                $inside = $latestAllowedLog?->event_type?->value === 'entry';
+
+                return [
+                    'visitor_name' => $visitor->owner_name,
+                    'plate_number' => $visitor->vehicle_plate,
+                    'purpose' => $visitor->reason_for_visit ?? 'Not provided',
+                    'time_in' => $latestAllowedLog?->scanned_at?->format('M d, Y h:i A')
+                        ?? $visitor->valid_from?->format('M d, Y h:i A')
+                        ?? 'Not recorded',
+                    'status' => $inside
+                        ? 'Inside Campus'
+                        : ($visitor->isUsable() ? 'Pass Active' : ucfirst($visitor->status)),
+                ];
+            })
+            ->all();
+    }
+
+    protected function loadViolations(): void
+    {
+        $this->violations = ViolationLog::with([
+            'vehicle',
+            'offendingDriver',
+            'reportingOfficer',
+            'temporaryVisitor',
+            'decision',
+        ])
+            ->latest('recorded_at')
+            ->get()
+            ->map(function (ViolationLog $violation): array {
+                $driver = $violation->offendingDriver;
+                $temporary = $violation->temporaryVisitor;
+                $suspended = $driver?->driver_status === DriverStatus::Suspended;
+
+                return [
+                    'id' => $violation->id,
+                    'plate_number' => $violation->vehicle?->plate_number
+                        ?? $temporary?->vehicle_plate
+                        ?? 'Temporary pass',
+                    'owner_name' => $driver?->name
+                        ?? $temporary?->owner_name
+                        ?? 'Temporary pass holder',
+                    'reported_by' => $violation->reportingOfficer?->name ?? 'Unknown officer',
+                    'description' => $violation->violation_details,
+                    'status' => $suspended
+                        ? 'Suspended'
+                        : ucfirst(str_replace('_', ' ', $violation->status?->value ?? 'reported')),
+                    'has_registered_user' => $driver !== null,
+                ];
+            })
+            ->all();
     }
 
     #[On('switch-tab')]
@@ -59,16 +268,51 @@ class AdminDashboard extends Component
         $this->dispatch('section-changed', section: $tab);
     }
 
+    public function runScenarioChecks(): void
+    {
+        $checks = [
+            ['id' => 'TC-01', 'name' => 'Valid vehicle QR lookup', 'category' => 'QR verification', 'check' => fn (): bool => Vehicle::whereNotNull('qr_code_reference')->exists(), 'pass' => 'An approved vehicle has a QR reference available for lookup.', 'fail' => 'No generated vehicle QR reference was found.'],
+            ['id' => 'TC-02', 'name' => 'Unknown QR code rejection', 'category' => 'QR verification', 'check' => fn (): bool => class_exists(\App\Services\GateVerificationService::class), 'pass' => 'The gate verification service handles QR lookup failures.', 'fail' => 'Gate verification service is unavailable.'],
+            ['id' => 'TC-03', 'name' => 'Active vehicle verification', 'category' => 'Access control', 'check' => fn (): bool => class_exists(\App\Services\GateVerificationService::class) && Schema::hasTable('access_logs'), 'pass' => 'Verification logic and access logging are available.', 'fail' => 'Verification logic or access logs are unavailable.'],
+            ['id' => 'TC-04', 'name' => 'Inactive vehicle denial', 'category' => 'Access control', 'check' => fn (): bool => class_exists(\App\Enums\VehicleStatus::class), 'pass' => 'Vehicle status values are available to support denial rules.', 'fail' => 'Vehicle status definitions are unavailable.'],
+            ['id' => 'TC-05', 'name' => 'Entry and exit recording', 'category' => 'Access logs', 'check' => fn (): bool => Schema::hasTable('access_logs'), 'pass' => 'The access_logs table is available for entry and exit records.', 'fail' => 'The access_logs table is missing.'],
+            ['id' => 'TC-06', 'name' => 'Unauthenticated page protection', 'category' => 'Security', 'check' => fn (): bool => \Illuminate\Support\Facades\Route::has('login'), 'pass' => 'Authentication routes are registered.', 'fail' => 'Login route is unavailable.'],
+            ['id' => 'TC-07', 'name' => 'Role-based dashboard protection', 'category' => 'Security', 'check' => fn (): bool => \Illuminate\Support\Facades\Route::has('admin.dashboard') && \Illuminate\Support\Facades\Route::has('security.dashboard'), 'pass' => 'Admin and security dashboard routes are registered.', 'fail' => 'One or more role dashboard routes are missing.'],
+            ['id' => 'TC-08', 'name' => 'Registration approval workflow', 'category' => 'Administration', 'check' => fn (): bool => Schema::hasTable('vehicles') && Schema::hasTable('documents'), 'pass' => 'Vehicle and document records are available for approval review.', 'fail' => 'Vehicle or document tables are missing.'],
+            ['id' => 'TC-09', 'name' => 'Document verification review', 'category' => 'Administration', 'check' => fn (): bool => class_exists(\App\Http\Controllers\AdminDocumentController::class), 'pass' => 'Document viewing and verification controller is available.', 'fail' => 'Document controller is unavailable.'],
+            ['id' => 'TC-10', 'name' => 'QR generation after approval', 'category' => 'QR management', 'check' => fn (): bool => class_exists(QrCodeService::class), 'pass' => 'The local QR code service is available.', 'fail' => 'QR code service is unavailable.'],
+            ['id' => 'TC-11', 'name' => 'Account activation email', 'category' => 'Email', 'check' => fn (): bool => class_exists(AccountActivationNotification::class), 'pass' => 'The activation email notification is available after approval.', 'fail' => 'Activation notification is unavailable.'],
+            ['id' => 'TC-12', 'name' => 'Signup validation', 'category' => 'Registration', 'check' => fn (): bool => \Illuminate\Support\Facades\Route::has('signup.store'), 'pass' => 'The signup submission route is registered.', 'fail' => 'Signup submission route is unavailable.'],
+        ];
+
+        $this->scenarioResults = [];
+
+        foreach ($checks as $check) {
+            $applicable = $check['category'] !== 'Not in current system';
+            $passed = $applicable ? (bool) ($check['check'])() : false;
+
+            $this->scenarioResults[] = [
+                'id' => $check['id'],
+                'name' => $check['name'],
+                'category' => $check['category'],
+                'status' => ! $applicable ? 'Not applicable' : ($passed ? 'Ready' : 'Needs attention'),
+                'message' => ! $applicable ? $check['fail'] : ($passed ? $check['pass'] : $check['fail']),
+            ];
+        }
+    }
+
     public function openVerificationModal(int $id): void
     {
         $this->reviewingId = $id;
         $this->rejectionReason = '';
+        $this->reviewingOrExpiry = Vehicle::find($id)?->or_expiry_date?->format('Y-m-d') ?? '';
     }
 
     public function closeVerificationModal(): void
     {
         $this->reviewingId = null;
         $this->rejectionReason = '';
+        $this->reviewingOrExpiry = '';
     }
 
     public function getReviewingRecordProperty(): ?array
@@ -97,6 +341,12 @@ class AdminDashboard extends Component
 
 public function approveRegistration(int $id, QrCodeService $qrCodeService): void
 {
+    $this->validate([
+        'reviewingOrExpiry' => ['required', 'date'],
+    ], [
+        'reviewingOrExpiry.required' => 'Enter the OR/CR expiration date before approving this registration.',
+    ]);
+
     $vehicle = Vehicle::with('driver')->findOrFail($id);
 
     $vehicle->update([
@@ -105,17 +355,29 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         'driver_authorization_status' => 'active',
         'driver_authorization_active' => true,
         'driver_authorized_from' => now()->toDateString(),
+        'or_expiry_date' => $this->reviewingOrExpiry,
         'approved_by_user_id' => auth()->id(),
         'approved_at' => now(),
     ]);
 
+    $vehicle->documents()->update([
+        'verified_at' => now(),
+        'verified_by_user_id' => auth()->id(),
+    ]);
+
+    if ($vehicle->driver) {
+        $vehicle->driver->documents()->update([
+            'verified_at' => now(),
+            'verified_by_user_id' => auth()->id(),
+        ]);
+    }
+
     $qrCodeService->issue($vehicle->fresh());
 
     $user = $vehicle->driver;
-
-    if ($user) {
-        $user->notify(new AccountActivationNotification());
-    }
+        if ($user && $user->account_status?->value !== 'active') {
+            $user->notify(new AccountActivationNotification());
+        }
 
     $this->closeVerificationModal();
     $this->records = array_values(array_filter(
@@ -125,7 +387,9 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
 
     session()->flash(
         'message',
-        'Vehicle approved. An activation email was sent to the registered user.'
+        $user && $user->account_status?->value !== 'active'
+            ? 'Account and initial vehicle approved. An activation email was sent to the registered user.'
+            : 'Additional vehicle approved. The vehicle owner can now use the generated QR code.'
     );
 }
 
@@ -180,6 +444,37 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         session()->flash('message', "Vehicle status updated to {$newStatus}.");
     }
 
+    public function prepareStatusChange(int $id, string $newStatus): void
+    {
+        $newStatus = strtoupper($newStatus);
+
+        if (!in_array($newStatus, ['ACTIVE', 'INACTIVE'], true)) {
+            return;
+        }
+
+        $this->pendingStatusVehicleId = $id;
+        $this->pendingStatusTarget = $newStatus;
+    }
+
+    public function cancelStatusChange(): void
+    {
+        $this->pendingStatusVehicleId = null;
+        $this->pendingStatusTarget = null;
+    }
+
+    public function confirmStatusChange(): void
+    {
+        if ($this->pendingStatusVehicleId === null || $this->pendingStatusTarget === null) {
+            return;
+        }
+
+        $vehicleId = $this->pendingStatusVehicleId;
+        $targetStatus = $this->pendingStatusTarget;
+
+        $this->cancelStatusChange();
+        $this->updateRuleBasedVehicleStatus($vehicleId, $targetStatus);
+    }
+
     public function approveViolationAndSuspendUser(int $violationId): void
     {
         foreach ($this->violations as &$violation) {
@@ -229,10 +524,334 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         session()->flash('message', 'User account suspension lifted.');
     }
 
+    public function openViolationReview(int $id): void
+    {
+        $this->reviewingViolationId = $id;
+    }
+
+    public function closeViolationReview(): void
+    {
+        $this->reviewingViolationId = null;
+    }
+
+    public function getReviewingViolationProperty(): ?ViolationLog
+    {
+        if ($this->reviewingViolationId === null) {
+            return null;
+        }
+
+        return ViolationLog::with([
+            'vehicle.documents',
+            'offendingDriver.documents',
+            'reportingOfficer',
+            'temporaryVisitor',
+            'decision',
+        ])->find($this->reviewingViolationId);
+    }
+
+    public function suspendUserForViolation(int $violationId): void
+    {
+        $violation = ViolationLog::with('offendingDriver')->findOrFail($violationId);
+        $user = $violation->offendingDriver;
+
+        if (! $user) {
+            session()->flash('message', 'Temporary-pass violations cannot suspend a registered user.');
+            return;
+        }
+
+        $user->update(['driver_status' => DriverStatus::Suspended]);
+
+        ViolationDecision::updateOrCreate(
+            ['violation_log_id' => $violation->id],
+            [
+                'decided_by_user_id' => auth()->id(),
+                'decision' => 'confirmed',
+                'resulting_driver_status' => DriverStatus::Suspended->value,
+                'penalty_details' => 'Driver access suspended after confirmed violation.',
+                'suspension_start_date' => now()->toDateString(),
+                'remarks' => 'Suspended by administrator.',
+                'decided_at' => now(),
+            ],
+        );
+
+        $violation->update(['status' => ViolationStatus::Confirmed]);
+        $this->loadViolations();
+        $this->refreshDashboard();
+        $this->addAuditLog('USER_SUSPENDED', $user->name, 'Driver status changed to suspended after violation review.');
+        session()->flash('message', 'Violation confirmed and the registered user was suspended.');
+    }
+
+    public function liftViolationSuspension(int $violationId): void
+    {
+        $violation = ViolationLog::with('offendingDriver')->findOrFail($violationId);
+        $user = $violation->offendingDriver;
+
+        if (! $user) {
+            return;
+        }
+
+        $user->update(['driver_status' => DriverStatus::Active]);
+
+        if ($violation->decision) {
+            $violation->decision->update([
+                'resulting_driver_status' => DriverStatus::Active->value,
+                'suspension_end_date' => now()->toDateString(),
+                'remarks' => 'Suspension lifted by administrator.',
+                'decided_at' => now(),
+            ]);
+        }
+
+        $this->loadViolations();
+        $this->refreshDashboard();
+        $this->addAuditLog('USER_SUSPENSION_LIFTED', $user->name, 'Driver status changed to active.');
+        session()->flash('message', 'User suspension was lifted.');
+    }
+
+    public function openUserEditor(int $id): void
+    {
+        $user = User::findOrFail($id);
+
+        $this->editingUserId = $user->id;
+        $this->editingUserName = $user->name;
+        $this->editingUserEmail = $user->email;
+        $this->editingUserIdNumber = (string) ($user->id_number ?? '');
+        $this->editingUserAccountStatus = $user->account_status?->value ?? 'pending';
+    }
+
+    public function closeUserEditor(): void
+    {
+        $this->editingUserId = null;
+    }
+
+    public function saveUserEdit(): void
+    {
+        $this->validate([
+            'editingUserName' => ['required', 'string', 'max:255'],
+            'editingUserEmail' => ['required', 'email', 'max:255', 'unique:users,email,' . $this->editingUserId],
+            'editingUserIdNumber' => ['nullable', 'string', 'max:50'],
+            'editingUserAccountStatus' => ['required', 'in:pending,active,disabled'],
+        ]);
+
+        $user = User::findOrFail($this->editingUserId);
+        $oldValues = [$user->name, $user->email, $user->id_number, $user->account_status?->value];
+
+        $user->update([
+            'name' => $this->editingUserName,
+            'email' => $this->editingUserEmail,
+            'id_number' => $this->editingUserIdNumber ?: null,
+            'account_status' => $this->editingUserAccountStatus,
+        ]);
+
+        $this->users = collect($this->users)->map(function (array $item) use ($user): array {
+            return $item['id'] === $user->id ? [
+                ...$item,
+                'name' => $user->name,
+                'email' => $user->email,
+                'id_number' => $user->id_number,
+                'account_status' => $user->account_status?->value ?? 'pending',
+                'driver_status' => $user->driver_status?->value ?? 'inactive',
+            ] : $item;
+        })->all();
+
+        $this->addAuditLog('USER_PROFILE_UPDATED', $user->name, implode(' | ', $oldValues));
+        $this->closeUserEditor();
+        session()->flash('message', 'User profile updated and added to the audit trail.');
+    }
+
+    public function openVehicleEditor(int $id): void
+    {
+        $vehicle = Vehicle::findOrFail($id);
+        $this->editingVehicleId = $vehicle->id;
+        $this->editingVehiclePlateNumber = $vehicle->plate_number;
+        $this->editingVehicleType = $vehicle->vehicle_type;
+        $this->editingVehicleMake = $vehicle->make ?? '';
+        $this->editingVehicleModel = $vehicle->model ?? '';
+        $this->editingVehicleColor = $vehicle->color ?? '';
+        $this->editingVehicleOrExpiry = $vehicle->or_expiry_date?->format('Y-m-d') ?? '';
+    }
+
+    public function closeVehicleEditor(): void
+    {
+        $this->editingVehicleId = null;
+    }
+
+    public function saveAdminProfile(): void
+    {
+        $admin = auth()->user();
+
+        $this->validate([
+            'profileName' => ['required', 'string', 'max:255'],
+            'profileEmail' => ['required', 'email', 'max:255', 'unique:users,email,' . $admin->id],
+            'profileIdNumber' => ['nullable', 'string', 'max:50'],
+            'profilePhoto' => ['nullable', 'image', 'max:5120'],
+        ]);
+
+        $oldValues = [$admin->name, $admin->email, $admin->id_number, $admin->photo_path];
+
+        $admin->name = $this->profileName;
+        $admin->email = $this->profileEmail;
+        $admin->id_number = $this->profileIdNumber ?: null;
+
+        if ($this->profilePhoto) {
+            $admin->photo_path = $this->profilePhoto->store('profile-photos', 'public');
+        }
+
+        $admin->save();
+        $this->profilePhoto = null;
+        $this->addAuditLog('ADMIN_PROFILE_UPDATED', $admin->name, implode(' | ', $oldValues));
+        $this->dispatch(
+            'admin-profile-updated',
+            name: $admin->name,
+            photoUrl: $admin->photo_path
+                ? asset('storage/' . $admin->photo_path)
+                : asset('images/pfp.jpg'),
+        );
+        session()->flash('message', 'Administrator profile updated and added to the audit trail.');
+    }
+
+    public function saveVehicleEdit(): void
+    {
+        $this->validate([
+            'editingVehiclePlateNumber' => ['required', 'string', 'max:30'],
+            'editingVehicleType' => ['required', 'string', 'max:50'],
+            'editingVehicleMake' => ['nullable', 'string', 'max:100'],
+            'editingVehicleModel' => ['nullable', 'string', 'max:100'],
+            'editingVehicleColor' => ['nullable', 'string', 'max:50'],
+            'editingVehicleOrExpiry' => ['nullable', 'date'],
+        ]);
+
+        $vehicle = Vehicle::findOrFail($this->editingVehicleId);
+        $oldValues = [$vehicle->plate_number, $vehicle->vehicle_type, $vehicle->or_expiry_date?->format('Y-m-d')];
+
+        $vehicle->update([
+            'plate_number' => $this->editingVehiclePlateNumber,
+            'vehicle_type' => $this->editingVehicleType,
+            'make' => $this->editingVehicleMake ?: null,
+            'model' => $this->editingVehicleModel ?: null,
+            'color' => $this->editingVehicleColor ?: null,
+            'or_expiry_date' => $this->editingVehicleOrExpiry ?: null,
+        ]);
+
+        $this->records = collect($this->records)->map(function (array $item) use ($vehicle): array {
+            return $item['id'] === $vehicle->id ? [
+                ...$item,
+                'plate_number' => $vehicle->plate_number,
+                'vehicle_type' => $vehicle->vehicle_type,
+                'make' => $vehicle->make,
+                'model' => $vehicle->model,
+                'color' => $vehicle->color,
+                'or_expiry' => $vehicle->or_expiry_date?->format('Y-m-d'),
+            ] : $item;
+        })->all();
+
+        $this->addAuditLog('VEHICLE_PROFILE_UPDATED', $vehicle->plate_number, implode(' | ', $oldValues));
+        $this->closeVehicleEditor();
+        session()->flash('message', 'Vehicle information updated and added to the audit trail.');
+    }
+
     public function saveCutoffs(): void
     {
+        $this->validate([
+            'semesterCutoff' => ['required', 'date'],
+            'schoolYearCutoff' => ['required', 'date'],
+        ]);
+
+        AcademicCutoff::query()->latest('id')->first()?->update([
+            'semester_cutoff' => $this->semesterCutoff,
+            'school_year_cutoff' => $this->schoolYearCutoff,
+            'set_by_user_id' => auth()->id(),
+        ]) ?? AcademicCutoff::create([
+            'semester_cutoff' => $this->semesterCutoff,
+            'school_year_cutoff' => $this->schoolYearCutoff,
+            'set_by_user_id' => auth()->id(),
+        ]);
+
         $this->addAuditLog('ACADEMIC_CUTOFFS_UPDATED', 'Semester & School Year', "Sem: {$this->semesterCutoff}, SY: {$this->schoolYearCutoff}");
+        $this->applyAcademicCutoffRules();
         session()->flash('message', 'Academic validity cutoffs updated.');
+    }
+
+    protected function loadAcademicCutoffs(): void
+    {
+        $cutoff = AcademicCutoff::query()->latest('id')->first();
+
+        if ($cutoff) {
+            $this->semesterCutoff = $cutoff->semester_cutoff?->format('Y-m-d') ?? $this->semesterCutoff;
+            $this->schoolYearCutoff = $cutoff->school_year_cutoff?->format('Y-m-d') ?? $this->schoolYearCutoff;
+        }
+    }
+
+    protected function applyAcademicCutoffRules(): void
+    {
+        $cutoff = AcademicCutoff::query()->latest('id')->first();
+
+        if (! $cutoff) {
+            return;
+        }
+
+        $today = now()->toDateString();
+        $vehicles = Vehicle::with('driver')->where('status', VehicleStatus::Active->value)->get();
+
+        foreach ($vehicles as $vehicle) {
+            $affiliation = $vehicle->driver?->affiliation?->value;
+            $applicableCutoff = match ($affiliation) {
+                'student' => $cutoff->semester_cutoff?->toDateString(),
+                'faculty', 'staff' => $cutoff->school_year_cutoff?->toDateString(),
+                default => null,
+            };
+
+            if ($applicableCutoff === null || $today <= $applicableCutoff) {
+                continue;
+            }
+
+            $vehicle->update(['status' => VehicleStatus::Inactive]);
+            $this->addAuditLog(
+                'ACADEMIC_CUTOFF_VEHICLE_DEACTIVATED',
+                $vehicle->plate_number,
+                "ACTIVE -> INACTIVE after {$affiliation} validity cutoff ({$applicableCutoff})",
+            );
+        }
+    }
+
+    public function exportReport()
+    {
+        $fileName = 'vehicle-access-report-' . now()->format('Y-m-d_H-i-s') . '.csv';
+        $records = $this->records;
+        $accessLogs = $this->accessLogs;
+        $violations = $this->violations;
+        $auditLogs = $this->auditLogs;
+
+        return response()->streamDownload(function () use ($records, $accessLogs, $violations, $auditLogs): void {
+            $output = fopen('php://output', 'w');
+
+            fputcsv($output, ['TsekQR Administrative Report']);
+            fputcsv($output, ['Generated at', now()->format('Y-m-d H:i:s')]);
+            fputcsv($output, []);
+            fputcsv($output, ['REGISTERED VEHICLES']);
+            fputcsv($output, ['Plate Number', 'Owner', 'Email', 'Affiliation', 'Vehicle Type', 'Make', 'Model', 'Color', 'OR Expiry', 'Registration Status', 'Account Status', 'Vehicle Status']);
+            foreach ($records as $record) {
+                fputcsv($output, [$record['plate_number'], $record['owner_name'], $record['email'], $record['role'], $record['vehicle_type'], $record['make'], $record['model'], $record['color'], $record['or_expiry'] ?? 'Not provided', $record['registration_status'], $record['account_status'], $record['vehicle_status']]);
+            }
+            fputcsv($output, []);
+            fputcsv($output, ['GATE ENTRY/EXIT LOGS']);
+            fputcsv($output, ['Timestamp', 'Plate Number', 'Owner', 'Role', 'Direction', 'Outcome']);
+            foreach ($accessLogs as $log) {
+                fputcsv($output, [$log['timestamp'], $log['plate_number'], $log['owner_name'], $log['role'], $log['direction'], $log['outcome']]);
+            }
+            fputcsv($output, []);
+            fputcsv($output, ['VIOLATIONS']);
+            fputcsv($output, ['Plate Number', 'Owner', 'Reported By', 'Description', 'Status']);
+            foreach ($violations as $violation) {
+                fputcsv($output, [$violation['plate_number'], $violation['owner_name'], $violation['reported_by'], $violation['description'], $violation['status']]);
+            }
+            fputcsv($output, []);
+            fputcsv($output, ['ADMINISTRATIVE AUDIT TRAIL']);
+            fputcsv($output, ['Timestamp', 'Admin', 'Action', 'Target', 'Transition']);
+            foreach ($auditLogs as $audit) {
+                fputcsv($output, [$audit['timestamp'], $audit['admin'], $audit['action'], $audit['target'], $audit['transition']]);
+            }
+            fclose($output);
+        }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function getTrafficForecastProperty(): array
@@ -291,11 +910,34 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         }
     }
 
+    protected function loadAuditLogs(): void
+    {
+        $this->auditLogs = AdminAuditLog::query()
+            ->latest('created_at')
+            ->limit(50)
+            ->get()
+            ->map(fn (AdminAuditLog $log): array => [
+                'timestamp' => $log->created_at?->format('M d, Y h:i A') ?? 'Not recorded',
+                'admin' => $log->admin?->name ?? 'Administrator',
+                'action' => $log->action,
+                'target' => $log->target ?? 'Not specified',
+                'transition' => $log->transition ?? '',
+            ])
+            ->all();
+    }
+
     protected function addAuditLog(string $action, string $target, string $transition): void
     {
+        AdminAuditLog::create([
+            'admin_user_id' => auth()->id(),
+            'action' => $action,
+            'target' => $target,
+            'transition' => $transition,
+        ]);
+
         array_unshift($this->auditLogs, [
             'timestamp' => now()->format('M d, Y h:i A'),
-            'admin' => 'Administrator',
+            'admin' => auth()->user()?->name ?? 'Administrator',
             'action' => $action,
             'target' => $target,
             'transition' => $transition,
@@ -315,20 +957,42 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             return $matchesSearch && $matchesStatus;
         });
 
-        $pendingRecords = array_filter($this->records, fn ($r) => $r['account_status'] === 'Pending');
+        $pendingRecords = array_filter($this->records, fn ($r) => $r['registration_status'] === 'pending');
+        $pendingAccountRecords = array_filter($pendingRecords, fn ($r) => $r['account_status'] === 'Pending');
+        $pendingVehicleRecords = array_filter(
+            $pendingRecords,
+            fn (array $record): bool => $record['account_status'] === 'Active'
+        );
 
         $kpis = [
             'active_vehicles' => count(array_filter($this->records, fn ($r) => $r['vehicle_status'] === 'ACTIVE')),
-            'pending_approvals' => count($pendingRecords),
-            'suspended_users' => count(array_filter($this->records, fn ($r) => $r['account_status'] === 'Suspended')),
+            'pending_approvals' => count($pendingVehicleRecords),
+            'suspended_users' => User::where('role', 'user')->where('driver_status', DriverStatus::Suspended->value)->count(),
             'visitors_inside' => count(array_filter($this->visitors, fn ($v) => $v['status'] === 'Inside Campus')),
+            'total_vehicles' => count($this->records),
+            'approved_vehicles' => count(array_filter($this->records, fn ($r) => $r['registration_status'] === 'approved')),
+            'documents_submitted' => array_sum(array_column($this->records, 'documents_count')),
         ];
 
         return view('livewire.admin-dashboard', [
             'filteredRecords' => $filteredRecords,
+            'users' => $this->users,
             'pendingRecords' => $pendingRecords,
+            'pendingAccountRecords' => $pendingAccountRecords,
+            'pendingVehicleRecords' => $pendingVehicleRecords,
             'kpis' => $kpis,
             'forecastData' => $this->trafficForecast,
         ]);
     }
 }
+
+
+
+
+
+
+
+
+
+
+

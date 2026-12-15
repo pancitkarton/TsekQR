@@ -31,7 +31,6 @@
 
         <button type="submit" class="group flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--red)] px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
             Sign in
-            <span aria-hidden="true" class="transition-transform group-hover:translate-x-1">→</span>
         </button>
     </form>
 

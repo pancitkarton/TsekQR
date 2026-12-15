@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Document;
+use App\Models\User;
+use App\Models\Vehicle;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 
@@ -10,10 +12,18 @@ class AdminDocumentController extends Controller
 {
     public function view(Document $document): Response
     {
-        abort_unless(
-            auth()->user()?->isAdmin() || auth()->user()?->isSecurityOfficer(),
-            403
-        );
+        $user = auth()->user();
+        $isStaffViewer = $user?->isAdmin() || $user?->isSecurityOfficer();
+        $isOwnerViewer = ($document->documentable_type === User::class
+                && (int) $document->documentable_id === (int) $user?->id)
+            || ($document->documentable_type === Vehicle::class
+                && Vehicle::query()
+                    ->whereKey($document->documentable_id)
+                    ->where('driver_user_id', $user?->id)
+                    ->exists())
+            || (int) $document->uploaded_by_user_id === (int) $user?->id;
+
+        abort_unless($isStaffViewer || $isOwnerViewer, 403);
 
         abort_unless(Storage::disk('local')->exists($document->file_path), 404);
 
