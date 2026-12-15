@@ -74,6 +74,16 @@ class GateScanner extends Component
         $this->statusColor = 'amber';
     }
 
+    public function openViolationReport(): void
+    {
+        $this->dispatch(
+            'prepare-violation-report',
+            vehicleId: $this->vehicleID,
+            temporaryVisitorId: $this->temporaryVisitorId,
+            qrToken: $this->qrToken,
+        );
+    }
+
     public function processScan(GateVerificationService $gateVerificationService): void
     {
         if ($this->temporaryVisitorId !== null) {
@@ -217,3 +227,4 @@ class GateScanner extends Component
         $this->driverPhotoUrl = null;
     }
 }
+

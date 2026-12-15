@@ -3,18 +3,24 @@
 namespace App\Livewire;
 
 use App\Enums\ViolationStatus;
+use App\Models\Document;
 use App\Models\TemporaryVisitor;
 use App\Models\Vehicle;
 use App\Models\ViolationLog;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Livewire\WithFileUploads;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class SecurityViolationReport extends Component
 {
+    use WithFileUploads;
+
     public string $qrToken = '';
     public string $lookup = '';
     public string $violationType = '';
     public string $details = '';
+    public array $proofImages = [];
     public array $searchResults = [];
     public ?int $vehicleId = null;
     public ?int $temporaryVisitorId = null;
@@ -24,33 +30,47 @@ class SecurityViolationReport extends Component
     public ?string $messageType = null;
 
     #[On('prepare-violation-report')]
-    public function prepareFromScan(?int $vehicleId = null, ?int $temporaryVisitorId = null): void
+    public function prepareFromScan(?int $vehicleId = null, ?int $temporaryVisitorId = null, ?string $qrToken = null): void
     {
         $this->resetSubject();
 
-        if ($vehicleId) {
-            $vehicle = Vehicle::with('driver')->find($vehicleId);
+        if ($vehicleId || $qrToken) {
+            $vehicle = Vehicle::with('driver')->when(
+                $vehicleId,
+                fn ($query) => $query->whereKey($vehicleId),
+                fn ($query) => $query->where('qr_code_reference', $qrToken),
+            )->first();
+
             if ($vehicle) {
                 $this->selectVehicle($vehicle);
             }
         } elseif ($temporaryVisitorId) {
             $temporaryVisitor = TemporaryVisitor::find($temporaryVisitorId);
+
             if ($temporaryVisitor) {
                 $this->selectTemporaryPass($temporaryVisitor);
             }
         }
 
-        $this->setMessage($this->subjectLabel ? 'Scanned vehicle selected for reporting.' : 'The scanned record could not be found.', $this->subjectLabel ? 'success' : 'error');
+        $this->setMessage(
+            $this->subjectLabel
+                ? 'Scanned vehicle selected for reporting.'
+                : 'The scanned record could not be found.',
+            $this->subjectLabel ? 'success' : 'error',
+        );
+
         $this->dispatch('section-changed', section: 'violations');
     }
 
     public function findSubject(): void
     {
         $this->resetSubject();
+
         $lookup = trim($this->lookup ?: $this->qrToken, " \t\n\r\0\x0B\"'");
 
         if ($lookup === '') {
             $this->setMessage('Enter a QR token, plate number, or owner name.', 'error');
+
             return;
         }
 
@@ -97,17 +117,22 @@ class SecurityViolationReport extends Component
 
         if ($kind === 'vehicle') {
             $vehicle = Vehicle::with('driver')->find($id);
+
             if ($vehicle) {
                 $this->selectVehicle($vehicle);
             }
         } else {
             $temporaryVisitor = TemporaryVisitor::find($id);
+
             if ($temporaryVisitor && $temporaryVisitor->isUsable()) {
                 $this->selectTemporaryPass($temporaryVisitor);
             }
         }
 
-        $this->setMessage($this->subjectLabel ? 'Record selected for reporting.' : 'That record is no longer available.', $this->subjectLabel ? 'success' : 'error');
+        $this->setMessage(
+            $this->subjectLabel ? 'Record selected for reporting.' : 'That record is no longer available.',
+            $this->subjectLabel ? 'success' : 'error',
+        );
     }
 
     public function submitReport(): void
@@ -115,14 +140,17 @@ class SecurityViolationReport extends Component
         $this->validate([
             'violationType' => ['required', 'string', 'max:100'],
             'details' => ['required', 'string', 'max:2000'],
+            'proofImages' => ['nullable', 'array', 'max:5'],
+            'proofImages.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         if (! $this->vehicleId && ! $this->temporaryVisitorId) {
             $this->setMessage('Select a vehicle or temporary pass before submitting the report.', 'error');
+
             return;
         }
 
-        ViolationLog::create([
+        $violation = ViolationLog::create([
             'vehicle_id' => $this->vehicleId,
             'temporary_visitor_id' => $this->temporaryVisitorId,
             'offending_user_id' => $this->offendingUserId,
@@ -133,8 +161,45 @@ class SecurityViolationReport extends Component
             'recorded_at' => now(),
         ]);
 
-        $this->reset(['qrToken', 'lookup', 'violationType', 'details', 'vehicleId', 'temporaryVisitorId', 'offendingUserId', 'subjectLabel', 'searchResults']);
+        foreach ($this->proofImages as $proofImage) {
+            if (! $proofImage instanceof TemporaryUploadedFile) {
+                continue;
+            }
+
+            $path = $proofImage->store('violation-evidence', 'public');
+
+            Document::create([
+                'documentable_type' => ViolationLog::class,
+                'documentable_id' => $violation->id,
+                'document_type' => 'violation_evidence',
+                'file_path' => $path,
+                'file_name' => $proofImage->getClientOriginalName(),
+                'mime_type' => $proofImage->getMimeType(),
+                'file_size' => $proofImage->getSize(),
+                'uploaded_by_user_id' => auth()->id(),
+            ]);
+        }
+
+        $this->reset([
+            'qrToken',
+            'lookup',
+            'violationType',
+            'details',
+            'proofImages',
+            'vehicleId',
+            'temporaryVisitorId',
+            'offendingUserId',
+            'subjectLabel',
+            'searchResults',
+        ]);
+
         $this->setMessage('Violation report submitted to the administrator for review.', 'success');
+    }
+
+    public function removeProofImage(int $index): void
+    {
+        unset($this->proofImages[$index]);
+        $this->proofImages = array_values($this->proofImages);
     }
 
     public function render()
@@ -172,3 +237,4 @@ class SecurityViolationReport extends Component
         $this->messageType = $type;
     }
 }
+

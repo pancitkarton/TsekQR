@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class ViolationLog extends Model
 {
@@ -51,6 +52,11 @@ class ViolationLog extends Model
         return $this->belongsTo(User::class, 'reported_by_user_id');
     }
 
+    public function documents(): MorphMany
+    {
+        return $this->morphMany(Document::class, 'documentable');
+    }
+
     public function decision(): HasOne
     {
         return $this->hasOne(ViolationDecision::class, 'violation_log_id');
@@ -58,6 +64,10 @@ class ViolationLog extends Model
 
     public function isPendingReview(): bool
     {
-        return in_array($this->status, [ViolationStatus::Reported, ViolationStatus::UnderReview], true);
+        return in_array($this->status, [
+            ViolationStatus::Reported,
+            ViolationStatus::UnderReview,
+        ], true);
     }
 }
+
