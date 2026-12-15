@@ -41,6 +41,7 @@ public function store(Request $request): RedirectResponse
             'required',
             Rule::in(['Motorcycle', 'Car', 'SUV', 'Van', 'Pickup', 'Other']),
         ],
+            'vehicle_type_other' => ['nullable', 'required_if:vehicle_type,Other', 'string', 'max:50'],
         'vehicle_make' => ['required', 'string', 'max:50'],
         'vehicle_model' => ['required', 'string', 'max:50'],
         'vehicle_color' => ['required', 'string', 'max:50'],
@@ -76,7 +77,9 @@ public function store(Request $request): RedirectResponse
 
             $vehicle = Vehicle::create([
                 'plate_number' => strtoupper($data['plate_number']),
-                'vehicle_type' => $data['vehicle_type'],
+                'vehicle_type' => $data['vehicle_type'] === 'Other'
+                    ? $data['vehicle_type_other']
+                    : $data['vehicle_type'],
                 'make' => $data['vehicle_make'],
                 'model' => $data['vehicle_model'],
                 'color' => $data['vehicle_color'],

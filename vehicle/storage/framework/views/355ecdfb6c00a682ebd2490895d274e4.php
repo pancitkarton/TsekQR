@@ -118,7 +118,7 @@
                     </div>
                     <div>
                         <label for="vehicle_type" class="mb-2 block text-sm font-medium text-[#3d3033]">Vehicle type</label>
-                        <select id="vehicle_type" name="vehicle_type" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm text-[#5a4d50] outline-none transition hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                        <select id="vehicle_type" name="vehicle_type" required onchange="toggleVehicleTypeOther()" class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm text-[#5a4d50] outline-none transition hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
                             <option value="" disabled selected>Select type</option>
                             <option>Motorcycle</option>
                             <option>Car</option>
@@ -127,6 +127,7 @@
                             <option>Pickup</option>
                             <option>Other</option>
                         </select>
+                        <input id="vehicle_type_other" name="vehicle_type_other" type="text" placeholder="Type the vehicle type" maxlength="50" disabled hidden class="mt-2 w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
                     </div>
                     <div>
                         <label for="vehicle_make" class="mb-2 block text-sm font-medium text-[#3d3033]">Make</label>
@@ -247,6 +248,18 @@
     </form>
 
     <script>
+        function toggleVehicleTypeOther() {
+            const vehicleType = document.getElementById('vehicle_type');
+            const customType = document.getElementById('vehicle_type_other');
+            const isOther = vehicleType.value === 'Other';
+
+            customType.hidden = !isOther;
+            customType.disabled = !isOther;
+            customType.required = isOther;
+
+            updateContinueButtons();
+        }
+
         function toggleStudentNumber() {
             const isStudent = document.getElementById('affiliation').value === 'student';
             const studentNumberSection = document.getElementById('student-number-section');
@@ -452,7 +465,10 @@
             if (isStudent) setReviewValue('review-student-number', document.getElementById('student_number').value);
 
             setReviewValue('review-plate', document.getElementById('plate_number').value);
-            setReviewValue('review-type', document.getElementById('vehicle_type').value);
+            const vehicleType = document.getElementById('vehicle_type');
+            setReviewValue('review-type', vehicleType.value === 'Other'
+                ? document.getElementById('vehicle_type_other').value
+                : vehicleType.value);
             setReviewValue('review-make-model', `${document.getElementById('vehicle_make').value} ${document.getElementById('vehicle_model').value}`.trim());
             setReviewValue('review-color', document.getElementById('vehicle_color').value);
 
@@ -491,6 +507,7 @@
         });
 
         toggleStudentNumber();
+        toggleVehicleTypeOther();
         updateContinueButtons();
     </script>
 

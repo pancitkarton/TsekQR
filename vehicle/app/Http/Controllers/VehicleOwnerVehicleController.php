@@ -21,6 +21,7 @@ class VehicleOwnerVehicleController extends Controller
         $data = $request->validate([
             'plate_number' => ['required', 'string', 'max:20', 'unique:vehicles,plate_number'],
             'vehicle_type' => ['required', 'in:Motorcycle,Car,SUV,Van,Pickup,Other'],
+            'vehicle_type_other' => ['nullable', 'required_if:vehicle_type,Other', 'string', 'max:50'],
             'vehicle_make' => ['required', 'string', 'max:50'],
             'vehicle_model' => ['required', 'string', 'max:50'],
             'vehicle_color' => ['required', 'string', 'max:50'],
@@ -33,7 +34,9 @@ class VehicleOwnerVehicleController extends Controller
             DB::transaction(function () use ($data, $request, $user, &$storedPaths): void {
                 $vehicle = Vehicle::create([
                     'plate_number' => strtoupper($data['plate_number']),
-                    'vehicle_type' => $data['vehicle_type'],
+                'vehicle_type' => $data['vehicle_type'] === 'Other'
+                    ? $data['vehicle_type_other']
+                    : $data['vehicle_type'],
                     'make' => $data['vehicle_make'],
                     'model' => $data['vehicle_model'],
                     'color' => $data['vehicle_color'],

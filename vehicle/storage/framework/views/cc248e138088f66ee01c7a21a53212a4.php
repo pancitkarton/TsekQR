@@ -49,7 +49,7 @@
         </div>
         <div class="mt-5 grid gap-4 sm:grid-cols-2">
             <div><label for="owner-plate-number" class="mb-2 block text-sm font-medium">Plate number</label><input id="owner-plate-number" name="plate_number" required maxlength="20" placeholder="e.g. ABC-1234" class="w-full rounded-xl border border-[#e4daca] px-4 py-3 text-sm uppercase outline-none focus:border-[#8b6b22]"></div>
-            <div><label for="owner-vehicle-type" class="mb-2 block text-sm font-medium">Vehicle type</label><select id="owner-vehicle-type" name="vehicle_type" required class="w-full rounded-xl border border-[#e4daca] px-4 py-3 text-sm outline-none focus:border-[#8b6b22]"><option value="" disabled selected>Select type</option><option>Motorcycle</option><option>Car</option><option>SUV</option><option>Van</option><option>Pickup</option><option>Other</option></select></div>
+            <div><label for="owner-vehicle-type" class="mb-2 block text-sm font-medium">Vehicle type</label><select id="owner-vehicle-type" name="vehicle_type" required onchange="toggleOwnerVehicleTypeOther()" class="w-full rounded-xl border border-[#e4daca] px-4 py-3 text-sm outline-none focus:border-[#8b6b22]"><option value="" disabled selected>Select type</option><option>Motorcycle</option><option>Car</option><option>SUV</option><option>Van</option><option>Pickup</option><option>Other</option></select><input id="owner-vehicle-type-other" name="vehicle_type_other" type="text" placeholder="Type the vehicle type" maxlength="50" disabled hidden class="mt-2 w-full rounded-xl border border-[#e4daca] px-4 py-3 text-sm outline-none focus:border-[#8b6b22]"></div>
             <div><label for="owner-vehicle-make" class="mb-2 block text-sm font-medium">Make</label><input id="owner-vehicle-make" name="vehicle_make" required maxlength="50" placeholder="e.g. Toyota" class="w-full rounded-xl border border-[#e4daca] px-4 py-3 text-sm outline-none focus:border-[#8b6b22]"></div>
             <div><label for="owner-vehicle-model" class="mb-2 block text-sm font-medium">Model</label><input id="owner-vehicle-model" name="vehicle_model" required maxlength="50" placeholder="e.g. Vios" class="w-full rounded-xl border border-[#e4daca] px-4 py-3 text-sm outline-none focus:border-[#8b6b22]"></div>
             <div class="sm:col-span-2"><label for="owner-vehicle-color" class="mb-2 block text-sm font-medium">Color</label><input id="owner-vehicle-color" name="vehicle_color" required maxlength="50" placeholder="e.g. Pearl White" class="w-full rounded-xl border border-[#e4daca] px-4 py-3 text-sm outline-none focus:border-[#8b6b22]"></div>
@@ -61,14 +61,27 @@
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const modal = document.getElementById('vehicle-registration-modal');
+        window.toggleOwnerVehicleTypeOther = () => {
+            const vehicleType = document.getElementById('owner-vehicle-type');
+            const customType = document.getElementById('owner-vehicle-type-other');
+            const isOther = vehicleType.value === 'Other';
+
+            customType.hidden = !isOther;
+            customType.disabled = !isOther;
+            customType.required = isOther;
+        };
+
+        toggleOwnerVehicleTypeOther();
         document.querySelectorAll('#vehicle-registration-modal input[type="file"]').forEach((input) => {
             input.classList.add('sr-only');
             const browseButton = document.createElement('button');
             browseButton.type = 'button';
             browseButton.textContent = 'Browse file';
-            browseButton.className = 'mt-2 ml-2 inline-flex cursor-pointer rounded-lg border border-[#d9b451] px-3 py-2 text-xs font-semibold text-[#5b1725] transition hover:-translate-y-0.5 hover:bg-[#fff9e8] hover:shadow-sm active:translate-y-0';
+        browseButton.className = 'mt-2 ml-auto inline-flex shrink-0 cursor-pointer rounded-lg border border-[#d9b451] px-3 py-2 text-xs font-semibold text-[#5b1725] transition hover:-translate-y-0.5 hover:bg-[#fff9e8] hover:shadow-sm active:translate-y-0';
             browseButton.addEventListener('click', () => input.click());
             input.parentElement.insertBefore(browseButton, input);
+        input.parentElement.classList.remove('flex-col');
+        input.parentElement.classList.add('flex-row', 'items-center', 'justify-between', 'gap-3');
         });
         document.querySelectorAll('a').forEach((link) => {
             if (link.textContent.trim() === 'Register New Vehicle') {
