@@ -358,8 +358,9 @@
     @endif
 
     @if ($activeTab === 'vehicles' && $editingVehicleId)
-        <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#241a1d]/25 p-4 backdrop-blur-sm sm:p-6" style="backdrop-filter: blur(3px);">
-            <div @click.stop class="my-4 max-h-[calc(100vh-2rem)] w-full max-w-3xl overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-5 text-[#241a1d] shadow-2xl sm:p-6">
+        <template x-teleport="body">
+        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-[#241a1d]/20 p-4 backdrop-blur-sm sm:p-6" style="backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(1px);">
+            <div @click.stop class="my-4 max-h-[90vh] w-full max-w-5xl space-y-6 overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-6 text-[#241a1d] shadow-2xl sm:my-8 sm:p-8 lg:p-10">
                 <div class="flex items-center justify-between"><div><h3 class="mt-1 text-base font-semibold text-[#35101a]">Edit vehicle information</h3></div><button type="button" wire:click="closeVehicleEditor" class="cursor-pointer rounded-lg px-2 py-1 text-sm text-[#766a6d] hover:bg-[#fbf8f1]">&times;</button></div>
             <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Plate number</label><input wire:model.defer="editingVehiclePlateNumber" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
@@ -372,6 +373,7 @@
                 <div class="mt-5 flex justify-end gap-3"><button type="button" wire:click="closeVehicleEditor" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Cancel</button><button type="button" wire:click="saveVehicleEdit" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">Save changes</button></div>
             </div>
         </div>
+        </template>
     @endif
 
     {{-- 6. REGISTERED USERS --}}
@@ -422,8 +424,9 @@
             @endif
 
             @if ($editingUserId)
-                <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#241a1d]/25 p-4 backdrop-blur-sm sm:p-6" style="backdrop-filter: blur(3px);">
-                    <div @click.stop class="my-4 max-h-[calc(100vh-2rem)] w-full max-w-2xl overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-5 text-[#241a1d] shadow-2xl sm:p-6">
+                <template x-teleport="body">
+                <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-[#241a1d]/20 p-4 backdrop-blur-sm sm:p-6" style="backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(1px);">
+                    <div @click.stop class="my-4 max-h-[90vh] w-full max-w-5xl space-y-6 overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-6 text-[#241a1d] shadow-2xl sm:my-8 sm:p-8 lg:p-10">
                         <div class="flex items-center justify-between"><div><h3 class="mt-1 text-base font-semibold text-[#35101a]">Edit user profile</h3></div><button type="button" wire:click="closeUserEditor" class="cursor-pointer rounded-lg px-2 py-1 text-sm text-[#766a6d] hover:bg-[#fbf8f1]">&times;</button></div>
                     <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Full name</label><input wire:model.defer="editingUserName" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">@error('editingUserName')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
@@ -434,6 +437,7 @@
                         <div class="mt-5 flex justify-end gap-3"><button type="button" wire:click="closeUserEditor" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Cancel</button><button type="button" wire:click="saveUserEdit" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">Save changes</button></div>
                     </div>
                 </div>
+                </template>
             @endif
         </div>
     @endif
@@ -793,7 +797,13 @@
                     <div class="space-y-2.5 text-sm text-[#3d3033]">
                         <p><strong class="font-semibold text-[#35101a]">Registered Owner:</strong> {{ $this->reviewingRecord['owner_name'] }} ({{ $this->reviewingRecord['role'] }})</p>
                         <p><strong class="font-semibold text-[#35101a]">Vehicle Type:</strong> {{ $this->reviewingRecord['vehicle_type'] }}</p>
- <p><strong class="font-semibold text-[#35101a]">OR Expiration Date:</strong> {{ $this->reviewingRecord['or_expiry'] ?? 'Not provided' }}</p>
+                    <div>
+                        <label for="reviewing-or-expiry" class="font-semibold text-[#35101a]">OR/CR Expiration Date:</label>
+                        <input id="reviewing-or-expiry" type="date" wire:model="reviewingOrExpiry" required class="mt-2 block w-full rounded-xl border border-[#e4daca] bg-white px-3 py-2.5 text-sm text-[#241a1d] outline-none transition focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">
+                        @error('reviewingOrExpiry')
+                            <p class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>
+                        @enderror
+                    </div>
                         <p class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] p-3.5 text-xs leading-5 text-[#5b1725]">
                             Confirm that the LTO Driver's License (front &amp; back) restriction code matches the vehicle type and that OR/CR and COR/Employee ID are valid.
                         </p>

@@ -35,6 +35,7 @@ class AdminDashboard extends Component
     public ?int $pendingStatusVehicleId = null;
     public ?string $pendingStatusTarget = null;
     public string $rejectionReason = '';
+    public string $reviewingOrExpiry = '';
 
     // Academic cutoff controls
     public string $semesterCutoff = '2027-02-15';
@@ -304,12 +305,14 @@ class AdminDashboard extends Component
     {
         $this->reviewingId = $id;
         $this->rejectionReason = '';
+        $this->reviewingOrExpiry = Vehicle::find($id)?->or_expiry_date?->format('Y-m-d') ?? '';
     }
 
     public function closeVerificationModal(): void
     {
         $this->reviewingId = null;
         $this->rejectionReason = '';
+        $this->reviewingOrExpiry = '';
     }
 
     public function getReviewingRecordProperty(): ?array
@@ -338,6 +341,12 @@ class AdminDashboard extends Component
 
 public function approveRegistration(int $id, QrCodeService $qrCodeService): void
 {
+    $this->validate([
+        'reviewingOrExpiry' => ['required', 'date'],
+    ], [
+        'reviewingOrExpiry.required' => 'Enter the OR/CR expiration date before approving this registration.',
+    ]);
+
     $vehicle = Vehicle::with('driver')->findOrFail($id);
 
     $vehicle->update([
@@ -346,6 +355,7 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         'driver_authorization_status' => 'active',
         'driver_authorization_active' => true,
         'driver_authorized_from' => now()->toDateString(),
+        'or_expiry_date' => $this->reviewingOrExpiry,
         'approved_by_user_id' => auth()->id(),
         'approved_at' => now(),
     ]);
