@@ -99,7 +99,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap" rel="stylesheet">
-    <title>{{ $title ?? ($isSecurityDashboard ? 'TsekQR ÃÂ¢ÃÂÃÂ Security Dashboard' : ($isVehicleOwnerDashboard ? 'TsekQR ÃÂ¢ÃÂÃÂ Vehicle Owner Dashboard' : 'TsekQR ÃÂ¢ÃÂÃÂ Administrator Dashboard')) }}</title>
+    <title>{{ $title ?? ($isSecurityDashboard ? 'TsekQR - Security Dashboard' : ($isVehicleOwnerDashboard ? 'TsekQR - Vehicle Owner Dashboard' : 'TsekQR - Administrator Dashboard')) }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     <style>
@@ -535,9 +535,9 @@
                             {{ $isSecurityDashboard ? 'Security Dashboard' : ($isVehicleOwnerDashboard ? 'Vehicle Owner Dashboard' : 'Administrator Dashboard') }}
                         </h1>
                         <div class="flex items-center gap-3 text-[11px] text-[#766a6d]">
-                            <span>{{ now()->format('D, M j, Y ÃÂ¢ÃÂÃÂ¢ g:i A') }}</span>
+                            <span>{{ now()->format('D, M j, Y - g:i A') }}</span>
                             @if (! $isSecurityDashboard && ! $isVehicleOwnerDashboard)
-                                <span class="hidden text-[#8b6b22] sm:inline">ÃÂ¢ÃÂÃÂ¢ Term: AY 2026ÃÂ¢ÃÂÃÂ2027 (1st Sem)</span>
+                                <Term: AY 2026-2027 (1st Sem)</span>
                             @endif
                         </div>
                     </div>
@@ -637,6 +637,7 @@
 </script>
 </body>
 </html>
+
 
 
 
