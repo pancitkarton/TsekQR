@@ -104,3 +104,29 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 </script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const rejectionReasons = @json($vehicles->mapWithKeys(fn ($vehicle) => [$vehicle->plate_number => $vehicle->rejection_reason])->filter());
+        const vehicleSection = document.querySelector('section[x-show*="activeSection === \'vehicle\'"]');
+
+        if (!vehicleSection) {
+            return;
+        }
+
+        vehicleSection.querySelectorAll('article').forEach((card) => {
+            const plate = card.querySelector('h3')?.textContent.trim();
+            const reason = plate ? rejectionReasons[plate] : null;
+
+            if (!reason || card.querySelector('[data-decline-reason]')) {
+                return;
+            }
+
+            const notice = document.createElement('div');
+            notice.dataset.declineReason = 'true';
+            notice.className = 'mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800';
+            notice.innerHTML = `<p class="font-semibold">Admin decline message</p><p class="mt-1"></p>`;
+            notice.querySelector('p:last-child').textContent = reason;
+            card.appendChild(notice);
+        });
+    });
+</script>
