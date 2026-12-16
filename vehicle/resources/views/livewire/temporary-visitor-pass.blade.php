@@ -120,3 +120,36 @@
     @endif
 </div>
 
+<script>
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+
+        if (!button || (button.getAttribute('aria-label') !== 'Close generated pass' && button.textContent.trim() !== 'Close')) {
+            return;
+        }
+
+        const component = button.closest('[wire\\:id]');
+        const livewireComponent = component ? window.Livewire?.find(component.getAttribute('wire:id')) : null;
+
+        if (livewireComponent) {
+            event.preventDefault();
+            event.stopPropagation();
+            livewireComponent.$set('createdVisitor', null);
+        }
+    });
+</script>
+<script>
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+
+        if (!button || (button.getAttribute('aria-label') !== 'Close generated pass' && button.textContent.trim() !== 'Close')) {
+            return;
+        }
+
+        const dialog = button.closest('[role="dialog"]');
+
+        if (dialog) {
+            dialog.remove();
+        }
+    }, true);
+</script>
