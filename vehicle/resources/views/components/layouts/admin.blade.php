@@ -442,7 +442,8 @@
                                 <svg class="h-4 w-4 shrink-0" :class="activeSection === 'audit' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                 </svg>
-                                <span x-show="!desktopSidebarCollapsed" class="truncate">Audit Trail</span>
+<span x-show="!desktopSidebarCollapsed" class="truncate">Audit Trail</span>
+ </button> </li> <li> <a href="{{ route('admin.archive-restore') }}" :class="window.location.pathname.includes('archive-restore') ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full items-center gap-3 border-l-3 border-transparent px-4 py-2.5 text-left text-[#f3ead3]/80 transition"> <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg><span x-show="!desktopSidebarCollapsed" class="truncate">Archive &amp; Restore</span></a>
                             </button>
                         </li>
                     </ul>

@@ -37,11 +37,15 @@ Route::get('/account/activate/{user}', [AccountActivationController::class, 'act
     ->name('account.activate');
 
 Route::view('/admin-dashboard', 'admin-dashboard.admin-dashboard')
-    ->middleware('auth')
+    ->middleware(['auth', 'role:admin'])
     ->name('admin.dashboard');
 
+Route::get('/admin/archive-restore', fn () => redirect()->route('admin.dashboard', ['tab' => 'restore']))
+    ->middleware(['auth', 'role:admin'])
+    ->name('admin.archive-restore');
+
 Route::post('/admin/profile', [AdminProfileController::class, 'update'])
-    ->middleware('auth')
+    ->middleware(['auth', 'role:admin'])
     ->name('admin.profile.update');
 
 Route::get('/admin/documents/{document}/view', [AdminDocumentController::class, 'view'])

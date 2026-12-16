@@ -9,6 +9,7 @@ use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -40,6 +41,8 @@ class User extends Authenticatable
         'account_status',
         'driver_status',
         'address',
+            'archived_by_user_id',
+            'archive_reason',
     ];
 
     /**
@@ -121,6 +124,11 @@ class User extends Authenticatable
     public function documents(): MorphMany
     {
         return $this->morphMany(Document::class, 'documentable');
+    }
+
+    public function archivedBy(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'archived_by_user_id');
     }
 
     /* --------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 @php
     $activeTab = $activeTab === 'scenarios' ? 'overview' : $activeTab;
 @endphp
-<div x-data="{ showStatusConfirm: false, statusTarget: '' }" wire:poll.15s="refreshDashboard" class="space-y-6">
+<div x-data="{ showStatusConfirm: false, statusTarget: '' }" class="space-y-6">
     <style>
         @keyframes fade-in {
             from { opacity: 0; transform: translateY(5px); }
@@ -370,7 +370,13 @@
                 <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Color</label><input wire:model.defer="editingVehicleColor" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
                 <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">OR/CR expiry</label><input wire:model.defer="editingVehicleOrExpiry" type="date" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
             </div>
-                <div class="mt-5 flex justify-end gap-3"><button type="button" wire:click="closeVehicleEditor" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Cancel</button><button type="button" wire:click="saveVehicleEdit" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">Save changes</button></div>
+                <div class="mt-5 flex flex-col-reverse gap-3 border-t border-[#eee7da] pt-4 sm:flex-row sm:items-center sm:justify-between">
+                    <button type="button" wire:click="$dispatch('archive-request', { type: 'vehicle', id: {{ $editingVehicleId }} })" wire:loading.attr="disabled" class="min-h-11 cursor-pointer rounded-xl border border-red-200 px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-100 disabled:cursor-not-allowed disabled:opacity-60">Archive vehicle</button>
+                    <div class="flex justify-end gap-3">
+                        <button type="button" wire:click="closeVehicleEditor" class="min-h-11 cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Cancel</button>
+                        <button type="button" wire:click="saveVehicleEdit" wire:loading.attr="disabled" class="min-h-11 cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">Save changes</button>
+                    </div>
+                </div>
             </div>
         </div>
         </template>
@@ -434,7 +440,13 @@
                         <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">ID number</label><input wire:model.defer="editingUserIdNumber" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">@error('editingUserIdNumber')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
                         <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Account status</label><select wire:model.defer="editingUserAccountStatus" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"><option value="pending">Pending</option><option value="active">Active</option><option value="disabled">Disabled</option></select>@error('editingUserAccountStatus')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
                     </div>
-                        <div class="mt-5 flex justify-end gap-3"><button type="button" wire:click="closeUserEditor" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Cancel</button><button type="button" wire:click="saveUserEdit" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">Save changes</button></div>
+                        <div class="mt-5 flex flex-col-reverse gap-3 border-t border-[#eee7da] pt-4 sm:flex-row sm:items-center sm:justify-between">
+                            <button type="button" wire:click="$dispatch('archive-request', { type: 'user', id: {{ $editingUserId }} })" wire:loading.attr="disabled" class="min-h-11 cursor-pointer rounded-xl border border-red-200 px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-100 disabled:cursor-not-allowed disabled:opacity-60">Archive user</button>
+                            <div class="flex justify-end gap-3">
+                                <button type="button" wire:click="closeUserEditor" class="min-h-11 cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Cancel</button>
+                                <button type="button" wire:click="saveUserEdit" wire:loading.attr="disabled" class="min-h-11 cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">Save changes</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 </template>
@@ -690,35 +702,54 @@
 
 {{-- 8. REPORTS GENERATOR --}}
     @if ($activeTab === 'reports')
-        <div class="space-y-5 rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-sm">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        @php($reportData = $this->getReportData())
+        <style>@media print { body * { visibility: hidden !important; } #reports-print-area, #reports-print-area * { visibility: visible !important; } #reports-print-area { position: absolute; inset: 0; width: 100%; padding: 1rem; border: 0; box-shadow: none; } .no-print { display: none !important; } }</style>
+        <section id="reports-print-area" class="space-y-5 rounded-2xl border border-[#e8dfce] bg-white p-4 shadow-sm sm:p-6" aria-labelledby="reports-heading">
+            <header>
+                <h2 id="reports-heading" class="text-lg font-semibold tracking-tight text-[#35101a]">Administrative Reports</h2>
+                <p class="mt-1 text-sm text-[#766a6d]">Choose a report, apply filters, preview matching records, then export the complete filtered result as CSV.</p>
+            </header>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                    <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Administrative Reports Generator</h2>
-                    <p class="mt-1 text-xs text-[#766a6d]">Exports owner-vehicle registry, gate access logs, user suspensions, and Exponential Smoothing forecast.</p>
+                    <label for="report-type" class="mb-1 block text-sm font-medium text-[#35101a]">Report</label>
+                    <select id="report-type" wire:model.live="reportType" class="min-h-11 w-full rounded-xl border border-[#e4daca] px-3 py-2 text-sm focus:border-[#800000] focus:outline-none focus:ring-2 focus:ring-[#d9b451]/40">
+                        <option value="vehicle_registration">Vehicle Registration</option><option value="access_logs">Access Logs</option><option value="daily_gate_activity">Daily Gate Activity</option><option value="violations">Violations</option><option value="temporary_visitors">Temporary Visitors</option><option value="vehicle_expiration">Vehicle Expiration</option><option value="audit_trail">Audit Trail</option>
+                    </select>
                 </div>
-                <button type="button"
-                        wire:click="exportReport"
-                        wire:loading.attr="disabled"
-                        class="no-print cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30 disabled:cursor-not-allowed disabled:opacity-60">
-                    <span wire:loading.remove wire:target="exportReport">Download CSV Report</span>
-                    <span wire:loading wire:target="exportReport">Preparing report...</span>
-                </button>
+                <div><label for="report-from" class="mb-1 block text-sm font-medium text-[#35101a]">From</label><input id="report-from" type="date" wire:model.live="reportFromDate" class="min-h-11 w-full rounded-xl border border-[#e4daca] px-3 py-2 text-sm focus:border-[#800000] focus:outline-none focus:ring-2 focus:ring-[#d9b451]/40"></div>
+                <div><label for="report-to" class="mb-1 block text-sm font-medium text-[#35101a]">To</label><input id="report-to" type="date" wire:model.live="reportToDate" class="min-h-11 w-full rounded-xl border border-[#e4daca] px-3 py-2 text-sm focus:border-[#800000] focus:outline-none focus:ring-2 focus:ring-[#d9b451]/40"></div>
+                <div>
+                    <label for="report-status" class="mb-1 block text-sm font-medium text-[#35101a]">Status / direction</label>
+                    <select id="report-status" wire:model.live="reportStatus" class="min-h-11 w-full rounded-xl border border-[#e4daca] px-3 py-2 text-sm focus:border-[#800000] focus:outline-none focus:ring-2 focus:ring-[#d9b451]/40">
+                        <option value="ALL">All statuses</option>@foreach ($reportData['statuses'] as $status)<option value="{{ $status }}">{{ ucfirst(str_replace('_', ' ', $status)) }}</option>@endforeach
+                    </select>
+                </div>
+                <div class="sm:col-span-2 lg:col-span-3"><label for="report-search" class="mb-1 block text-sm font-medium text-[#35101a]">Search this report</label><input id="report-search" type="search" wire:model.live.debounce.300ms="reportSearch" placeholder="Search the visible report columns" class="min-h-11 w-full rounded-xl border border-[#e4daca] px-3 py-2 text-sm focus:border-[#800000] focus:outline-none focus:ring-2 focus:ring-[#d9b451]/40"></div>
+                <div class="flex items-end"><button type="button" wire:click="clearReportFilters" class="min-h-11 w-full cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2 text-sm font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Clear filters</button></div>
             </div>
-            <div class="grid grid-cols-1 gap-4 text-xs sm:grid-cols-3">
-                <div class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1]/60 p-4">
-                    <p class="font-semibold text-[#35101a]">Vehicle Registry</p>
-                    <p class="mt-1 text-[#766a6d]">{{ count($records) }} total records ready for export.</p>
-                </div>
-                <div class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1]/60 p-4">
-                    <p class="font-semibold text-[#35101a]">Gate Entry/Exit Summary</p>
-                    <p class="mt-1 text-[#766a6d]">{{ count($accessLogs) }} logged movements.</p>
-                </div>
-                <div class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] p-4">
-                    <p class="font-semibold text-[#5b1725]">Projected Traffic Next Month</p>
-                    <p class="mt-1 text-[#8b6b22]">{{ $forecastData['next_prediction'] }} vehicles (&alpha;={{ $forecastData['alpha'] }}).</p>
+            @error('reportFromDate')<p role="alert" class="text-sm font-medium text-red-700">{{ $message }}</p>@enderror
+            @if ($reportFromDate !== '' && $reportToDate !== '' && $reportFromDate > $reportToDate)<p role="alert" class="text-sm font-medium text-red-700">The start date must be on or before the end date.</p>@endif
+            <div class="flex flex-col gap-3 rounded-xl bg-[#fbf8f1] p-4 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-sm text-[#5b1725]"><strong>{{ $reportData['title'] }}:</strong> {{ $reportData['count'] }} matching {{ $reportData['count'] === 1 ? 'record' : 'records' }}</p>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="window.print()" class="no-print min-h-11 cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2 text-sm font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Print / Save PDF</button>
+                    <button type="button" wire:click="exportFilteredReport" wire:loading.attr="disabled" @disabled($reportData['count'] === 0 || ($reportFromDate !== '' && $reportToDate !== '' && $reportFromDate > $reportToDate)) class="no-print min-h-11 cursor-pointer rounded-xl bg-[#800000] px-4 py-2 text-sm font-semibold text-white hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-50">
+                        <span wire:loading.remove wire:target="exportFilteredReport">Download CSV</span><span wire:loading wire:target="exportFilteredReport">Preparing...</span>
+                    </button>
                 </div>
             </div>
-        </div>
+            @if ($reportData['count'] === 0)
+                <div class="rounded-xl border border-dashed border-[#d9b451] p-8 text-center"><p class="font-semibold text-[#35101a]">No matching records</p><p class="mt-1 text-sm text-[#766a6d]">Try a different date range or status, or clear the filters.</p></div>
+            @else
+                <div class="overflow-x-auto rounded-xl border border-[#eee7da]">
+                    <table class="min-w-full divide-y divide-[#eee7da] text-left text-sm">
+                        <thead class="bg-[#fbf8f1] text-xs font-semibold uppercase text-[#766a6d]"><tr>@foreach ($reportData['columns'] as $column)<th scope="col" class="whitespace-nowrap px-4 py-3">{{ $column }}</th>@endforeach</tr></thead>
+                        <tbody class="divide-y divide-[#eee7da]">@foreach (array_slice($reportData['rows'], 0, 50) as $row)<tr class="hover:bg-[#fbf8f1]/70">@foreach ($reportData['columns'] as $column)<td class="max-w-xs break-words px-4 py-3 text-[#3d3033]">{{ $row[$column] ?? '' }}</td>@endforeach</tr>@endforeach</tbody>
+                    </table>
+                </div>
+                @if ($reportData['count'] > 50)<p class="text-xs text-[#766a6d]">Showing first 50 rows in preview. CSV includes all {{ $reportData['count'] }} matching rows.</p>@endif
+            @endif
+        </section>
     @endif
 
     {{-- 9. ACADEMIC CUTOFFS --}}
@@ -812,36 +843,23 @@
                     <div class="border-t border-[#eee7da] pt-4">
                         <h4 class="text-sm font-semibold text-[#35101a]">Uploaded Documents</h4>
 
-                        @php
-                            $uploadedDocuments = collect($this->reviewingVehicle?->documents ?? []);
-                    $violationEvidence = collect($this->reviewingViolation->documents ?? []);
-                            if ($activeTab === 'account-approvals') {
-                                $uploadedDocuments = $uploadedDocuments->merge($this->reviewingVehicle?->driver?->documents ?? []);
-                            }
-                        @endphp
-
-                        @if ($uploadedDocuments->isEmpty())
-                            <p class="mt-3 rounded-xl border border-dashed border-[#d9b451] bg-[#fff9e8] p-4 text-sm text-[#766a6d]">
+                            <p class="{{ $this->reviewingDocuments->isEmpty() ? 'block' : 'hidden' }} mt-3 rounded-xl border border-dashed border-[#d9b451] bg-[#fff9e8] p-4 text-sm text-[#766a6d]">
                                 No uploaded documents were found for this registration.
                             </p>
-                        @else
                             <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                                @foreach ($uploadedDocuments as $document)
+                                <?php foreach ($this->reviewingDocuments as $document) { ?>
                                     @php
                                         $documentUrl = route('admin.documents.view', $document->id);
                                         $isImage = str_starts_with((string) $document->mime_type, 'image/');
                                     @endphp
 
                                     <div class="overflow-hidden rounded-xl border border-[#e8dfce] bg-[#fbf8f1]">
-                                        @if ($isImage)
-                                            <a href="{{ $documentUrl }}" target="_blank" rel="noopener">
-                                                <img src="{{ $documentUrl }}" alt="{{ $document->document_type }}" class="h-40 w-full object-contain bg-white p-2">
-                                            </a>
-                                        @else
-                                            <div class="flex h-40 items-center justify-center bg-[#fff9e8] text-sm font-semibold text-[#800000]">
-                                                {{ strtoupper(pathinfo($document->file_name, PATHINFO_EXTENSION) ?: 'FILE') }} document
-                                            </div>
-                                        @endif
+                                        <a href="{{ $documentUrl }}" target="_blank" rel="noopener" class="{{ $isImage ? 'block' : 'hidden' }}">
+                                            <img src="{{ $documentUrl }}" alt="{{ $document->document_type }}" class="h-40 w-full object-contain bg-white p-2">
+                                        </a>
+                                        <div class="{{ $isImage ? 'hidden' : 'flex' }} h-40 items-center justify-center bg-[#fff9e8] text-sm font-semibold text-[#800000]">
+                                            {{ strtoupper(pathinfo($document->file_name, PATHINFO_EXTENSION) ?: 'FILE') }} document
+                                        </div>
 
                                         <div class="space-y-1 p-3">
                                             <p class="truncate text-xs text-[#766a6d]" title="{{ $document->file_name }}">{{ $document->file_name }}</p>
@@ -850,9 +868,8 @@
                                             </a>
                                         </div>
                                     </div>
-                                @endforeach
+                                <?php } ?>
                             </div>
-                        @endif
                     </div>
 
                 <div class="flex justify-end gap-3 border-t border-[#eee7da] pt-4">

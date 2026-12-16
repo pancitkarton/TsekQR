@@ -17,6 +17,7 @@ use App\Models\TemporaryVisitor;
 use App\Notifications\AccountActivationNotification;
 use App\Services\QrCodeService;
 use App\Enums\DriverStatus;
+use App\Enums\UserRole;
 use App\Enums\ViolationStatus;
 use App\Models\ViolationDecision;
 use App\Models\ViolationLog;
@@ -65,6 +66,16 @@ class AdminDashboard extends Component
     public array $visitors = [];
     public array $auditLogs = [];
     public array $scenarioResults = [];
+    public string $reportType = 'vehicle_registration';
+    public string $reportFromDate = '';
+    public string $reportToDate = '';
+    public string $reportStatus = 'ALL';
+    public string $reportSearch = '';
+
+    public function boot(): void
+    {
+        abort_unless(auth()->user()?->role === UserRole::Administrator, 403);
+    }
 
     public function mount(): void
     {
@@ -72,11 +83,11 @@ class AdminDashboard extends Component
         $this->profileName = $admin?->name ?? '';
         $this->profileEmail = $admin?->email ?? '';
         $this->profileIdNumber = (string) ($admin?->id_number ?? '');
+        $this->reportFromDate = now()->subDays(30)->toDateString();
+        $this->reportToDate = now()->toDateString();
         $this->loadAcademicCutoffs();
         $this->loadAuditLogs();
         $this->loadViolations();
-        $this->loadAccessLogs();
-        $this->loadTemporaryVisitors();
         $this->loadAccessLogs();
         $this->loadTemporaryVisitors();
 
@@ -112,6 +123,7 @@ class AdminDashboard extends Component
                     'model' => $vehicle->model,
                     'color' => $vehicle->color,
                     'or_expiry' => $vehicle->or_expiry_date?->format('Y-m-d'),
+                    'created_at' => $vehicle->created_at?->toDateString(),
                     'documents_count' => (int) $vehicle->documents_count,
                     'registration_status' => strtolower($vehicle->registration_status?->value ?? 'pending'),
                     // The dashboard UI uses title/uppercase labels for filtering and badges.
@@ -183,6 +195,7 @@ class AdminDashboard extends Component
 
                 return [
                     'timestamp' => $log->scanned_at?->format('M d, Y h:i A') ?? 'Not recorded',
+                    '__date' => $log->scanned_at?->toDateString(),
                     'plate_number' => $log->vehicle?->plate_number
                         ?? $temporary?->vehicle_plate
                         ?? 'Temporary pass',
@@ -192,6 +205,7 @@ class AdminDashboard extends Component
                     'role' => $log->driver?->affiliation?->value ?? 'Temporary pass',
                     'direction' => $direction === 'entry' ? 'IN' : 'OUT',
                     'outcome' => $log->verification_outcome?->value ?? 'unknown',
+                    '__status' => $log->verification_outcome?->value ?? 'unknown',
                 ];
             })
             ->all();
@@ -218,9 +232,11 @@ class AdminDashboard extends Component
                     'time_in' => $latestAllowedLog?->scanned_at?->format('M d, Y h:i A')
                         ?? $visitor->valid_from?->format('M d, Y h:i A')
                         ?? 'Not recorded',
+                    '__date' => $visitor->created_at?->toDateString(),
                     'status' => $inside
                         ? 'Inside Campus'
                         : ($visitor->isUsable() ? 'Pass Active' : ucfirst($visitor->status)),
+                    '__status' => $visitor->status?->value ?? 'unknown',
                 ];
             })
             ->all();
@@ -244,6 +260,8 @@ class AdminDashboard extends Component
 
                 return [
                     'id' => $violation->id,
+                    'timestamp' => $violation->recorded_at?->format('M d, Y h:i A') ?? 'Not recorded',
+                    '__date' => $violation->recorded_at?->toDateString(),
                     'plate_number' => $violation->vehicle?->plate_number
                         ?? $temporary?->vehicle_plate
                         ?? 'Temporary pass',
@@ -255,6 +273,7 @@ class AdminDashboard extends Component
                     'status' => $suspended
                         ? 'Suspended'
                         : ucfirst(str_replace('_', ' ', $violation->status?->value ?? 'reported')),
+                    '__status' => $violation->status?->value ?? 'reported',
                     'has_registered_user' => $driver !== null,
                 ];
             })
@@ -265,7 +284,89 @@ class AdminDashboard extends Component
     public function switchTab(string $tab): void
     {
         $this->activeTab = $tab;
+
+        if (in_array($tab, ['vehicles', 'status', 'approvals', 'account-approvals', 'vehicle-approvals'], true)) {
+            $this->loadVehicleRecords();
+        }
+
+        if (in_array($tab, ['users', 'registered-users'], true)) {
+            $this->loadRegisteredUsers();
+        }
+
+        if ($tab === 'logs') {
+            $this->loadAccessLogs();
+        }
+
+        if ($tab === 'visitors') {
+            $this->loadTemporaryVisitors();
+        }
+
+        if (in_array($tab, ['violations', 'violation-suspensions'], true)) {
+            $this->loadViolations();
+        }
+
+        if ($tab === 'audit') {
+            $this->loadAuditLogs();
+        }
+
+        if ($tab === 'reports') {
+            $this->loadReportSource($this->reportType);
+        }
+
+        if ($tab === 'overview') {
+            $this->loadVehicleRecords();
+            $this->loadAccessLogs();
+            $this->loadTemporaryVisitors();
+            $this->loadViolations();
+            $this->loadAuditLogs();
+        }
+
         $this->dispatch('section-changed', section: $tab);
+    }
+
+    protected function loadRegisteredUsers(): void
+    {
+        $this->users = User::query()
+            ->where('role', 'user')
+            ->latest('created_at')
+            ->get()
+            ->map(fn (User $user): array => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'id_number' => $user->id_number,
+                'affiliation' => $user->affiliation?->value ?? 'Not provided',
+                'account_status' => $user->account_status?->value ?? 'pending',
+                'driver_status' => $user->driver_status?->value ?? 'inactive',
+                'photo_path' => $user->photo_path,
+                'vehicle_count' => $user->drivenVehicles()->count(),
+            ])
+            ->all();
+    }
+
+    protected function loadVehicleRecords(): void
+    {
+        $this->records = Vehicle::with('driver')
+            ->withCount('documents')
+            ->get()
+            ->map(fn (Vehicle $vehicle): array => [
+                'id' => $vehicle->id,
+                'owner_name' => $vehicle->driver?->name ?? 'Unknown',
+                'email' => $vehicle->driver?->email ?? '',
+                'role' => $vehicle->driver?->affiliation?->value ?? '',
+                'plate_number' => $vehicle->plate_number,
+                'vehicle_type' => $vehicle->vehicle_type,
+                'make' => $vehicle->make,
+                'model' => $vehicle->model,
+                'color' => $vehicle->color,
+                'or_expiry' => $vehicle->or_expiry_date?->format('Y-m-d'),
+                'created_at' => $vehicle->created_at?->toDateString(),
+                'documents_count' => (int) $vehicle->documents_count,
+                'registration_status' => strtolower($vehicle->registration_status?->value ?? 'pending'),
+                'account_status' => ucfirst($vehicle->driver?->account_status?->value ?? 'pending'),
+                'vehicle_status' => strtoupper($vehicle->status?->value ?? 'inactive'),
+            ])
+            ->all();
     }
 
     public function runScenarioChecks(): void
@@ -337,6 +438,17 @@ class AdminDashboard extends Component
         }
 
         return Vehicle::with(['documents', 'driver.documents'])->find($this->reviewingId);
+    }
+
+    public function getReviewingDocumentsProperty(): \Illuminate\Support\Collection
+    {
+        $documents = collect($this->reviewingVehicle?->documents ?? []);
+
+        if ($this->activeTab === 'account-approvals') {
+            $documents = $documents->merge($this->reviewingVehicle?->driver?->documents ?? []);
+        }
+
+        return $documents;
     }
 
 public function approveRegistration(int $id, QrCodeService $qrCodeService): void
@@ -813,15 +925,302 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         }
     }
 
+    protected function getReportDataLegacy(): array
+    {
+        $definitions = [
+            'vehicle_registration' => ['title' => 'Vehicle Registration', 'statuses' => ['pending', 'approved', 'rejected']],
+            'access_logs' => ['title' => 'Access Logs', 'statuses' => ['IN', 'OUT', 'allowed', 'denied']],
+            'daily_gate_activity' => ['title' => 'Daily Gate Activity', 'statuses' => []],
+            'violations' => ['title' => 'Violations', 'statuses' => ['reported', 'under_review', 'confirmed', 'resolved']],
+            'temporary_visitors' => ['title' => 'Temporary Visitors', 'statuses' => ['active', 'expired', 'revoked']],
+            'vehicle_expiration' => ['title' => 'Vehicle Expiration', 'statuses' => ['ACTIVE', 'INACTIVE']],
+            'audit_trail' => ['title' => 'Audit Trail', 'statuses' => []],
+        ];
+        $type = isset($definitions[$this->reportType]) ? $this->reportType : 'vehicle_registration';
+        $definition = $definitions[$type];
+
+        $rows = match ($type) {
+            'vehicle_registration', 'vehicle_expiration' => array_map(fn (array $r): array => [
+                'Plate Number' => $r['plate_number'], 'Owner' => $r['owner_name'], 'Email' => $r['email'],
+                'Affiliation' => $r['role'], 'Vehicle Type' => $r['vehicle_type'], 'Make' => $r['make'] ?? '',
+                'Model' => $r['model'] ?? '', 'OR Expiry' => $r['or_expiry'] ?? 'Not provided',
+                'Registration Status' => $r['registration_status'], 'Vehicle Status' => $r['vehicle_status'],
+                '__date' => $r['or_expiry'] ?? null,
+                '__status' => $type === 'vehicle_expiration' ? $r['vehicle_status'] : $r['registration_status'],
+            ], $this->records),
+            'access_logs' => array_map(fn (array $r): array => [
+                'Timestamp' => $r['timestamp'], 'Plate Number' => $r['plate_number'], 'Driver / Visitor' => $r['owner_name'],
+                'Role' => $r['role'], 'Direction' => $r['direction'], 'Outcome' => $r['outcome'],
+                '__date' => $this->reportDate($r['timestamp']), '__status' => $r['outcome'],
+            ], $this->accessLogs),
+            'daily_gate_activity' => $this->dailyGateActivityRows(),
+            'violations' => array_map(fn (array $r): array => [
+                'Plate Number' => $r['plate_number'], 'Driver / Visitor' => $r['owner_name'], 'Reported By' => $r['reported_by'],
+                'Details' => $r['description'], 'Status' => $r['status'], '__date' => $this->reportDate($r['timestamp'] ?? ''),
+                '__status' => $r['__status'] ?? strtolower(str_replace(' ', '_', $r['status'])),
+            ], $this->violations),
+            'temporary_visitors' => array_map(fn (array $r): array => [
+                'Visitor' => $r['visitor_name'], 'Plate Number' => $r['plate_number'], 'Reason for Visit' => $r['purpose'],
+                'Last Entry / Valid From' => $r['time_in'], 'Status' => $r['status'],
+                '__date' => $this->reportDate($r['time_in']), '__status' => strtolower($r['status']),
+            ], $this->visitors),
+            'audit_trail' => array_map(fn (array $r): array => [
+                'Timestamp' => $r['timestamp'], 'Administrator' => $r['admin'], 'Action' => $r['action'],
+                'Target' => $r['target'], 'Details' => $r['transition'], '__date' => $this->reportDate($r['timestamp']),
+            ], $this->auditLogs),
+        };
+
+        $rows = array_values(array_filter($rows, function (array $row) use ($type): bool {
+            $date = $row['__date'] ?? null;
+            if ($this->reportFromDate !== '' && (! $date || $date < $this->reportFromDate)) return false;
+            if ($this->reportToDate !== '' && (! $date || $date > $this->reportToDate)) return false;
+            if ($type === 'vehicle_expiration' && ($row['OR Expiry'] ?? 'Not provided') === 'Not provided') return false;
+            if ($this->reportStatus !== 'ALL' && $type !== 'daily_gate_activity'
+                && strtolower((string) ($row['__status'] ?? '')) !== strtolower($this->reportStatus)
+                && strtolower((string) ($row['Direction'] ?? '')) !== strtolower($this->reportStatus)) return false;
+            $visible = array_filter($row, fn ($key): bool => !str_starts_with((string) $key, '__'), ARRAY_FILTER_USE_KEY);
+            return $this->reportSearch === '' || str_contains(mb_strtolower(implode(' ', array_map('strval', $visible))), mb_strtolower(trim($this->reportSearch)));
+        }));
+
+        $columns = array_values(array_filter(array_keys($rows[0] ?? []), fn (string $key): bool => !str_starts_with($key, '__')));
+        if (! $columns) $columns = match ($type) {
+            'vehicle_registration', 'vehicle_expiration' => ['Plate Number', 'Owner', 'Email', 'Affiliation', 'Vehicle Type', 'Make', 'Model', 'OR Expiry', 'Registration Status', 'Vehicle Status'],
+            'access_logs' => ['Timestamp', 'Plate Number', 'Driver / Visitor', 'Role', 'Direction', 'Outcome'],
+            'daily_gate_activity' => ['Date', 'Entries', 'Exits', 'Allowed', 'Denied'],
+            'violations' => ['Plate Number', 'Driver / Visitor', 'Reported By', 'Details', 'Status'],
+            'temporary_visitors' => ['Visitor', 'Plate Number', 'Reason for Visit', 'Last Entry / Valid From', 'Status'],
+            default => ['Timestamp', 'Administrator', 'Action', 'Target', 'Details'],
+        };
+        return ['title' => $definition['title'], 'statuses' => $definition['statuses'], 'columns' => $columns, 'rows' => $rows, 'count' => count($rows)];
+    }
+
+    protected function reportDateLegacy(string $value): ?string
+    {
+        try { return \Illuminate\Support\Carbon::parse($value)->toDateString(); } catch (\Throwable) { return null; }
+    }
+
+    protected function dailyGateActivityRowsLegacy(): array
+    {
+        $days = [];
+        foreach ($this->accessLogs as $log) {
+            $date = $this->reportDate($log['timestamp']);
+            if (! $date) continue;
+            $days[$date] ??= ['Date' => $date, 'Entries' => 0, 'Exits' => 0, 'Allowed' => 0, 'Denied' => 0, '__date' => $date];
+            $days[$date][$log['direction'] === 'IN' ? 'Entries' : 'Exits']++;
+            $days[$date][$log['outcome'] === 'allowed' ? 'Allowed' : 'Denied']++;
+        }
+        return array_values($days);
+    }
+
+    protected function clearReportFiltersLegacy(): void
+    {
+        $this->reportFromDate = now()->subDays(30)->toDateString();
+        $this->reportToDate = now()->toDateString();
+        $this->reportStatus = 'ALL';
+        $this->reportSearch = '';
+    }
+
+    public function updatedReportType(): void
+    {
+        $this->reportStatus = 'ALL';
+        $this->resetValidation('reportFromDate');
+        if ($this->activeTab === 'reports') {
+            $this->loadReportSource($this->reportType);
+        }
+    }
+
+    protected function loadReportSource(string $type): void
+    {
+        switch ($type) {
+            case 'vehicle_registration':
+            case 'vehicle_expiration':
+                $this->loadVehicleRecords();
+                break;
+            case 'access_logs':
+            case 'daily_gate_activity':
+                $this->loadAccessLogs();
+                break;
+            case 'violations':
+                $this->loadViolations();
+                break;
+            case 'temporary_visitors':
+                $this->loadTemporaryVisitors();
+                break;
+            case 'audit_trail':
+                $this->loadAuditLogs();
+                break;
+        }
+    }
+
+    public function getReportData(): array
+    {
+        $definitions = [
+            'vehicle_registration' => ['title' => 'Vehicle Registration', 'statuses' => ['pending', 'approved', 'rejected']],
+            'access_logs' => ['title' => 'Access Logs', 'statuses' => ['IN', 'OUT', 'allowed', 'denied']],
+            'daily_gate_activity' => ['title' => 'Daily Gate Activity', 'statuses' => []],
+            'violations' => ['title' => 'Violations', 'statuses' => ['reported', 'under_review', 'confirmed', 'resolved']],
+            'temporary_visitors' => ['title' => 'Temporary Visitors', 'statuses' => ['active', 'expired', 'revoked']],
+            'vehicle_expiration' => ['title' => 'Vehicle Expiration', 'statuses' => ['ACTIVE', 'INACTIVE']],
+            'audit_trail' => ['title' => 'Audit Trail', 'statuses' => []],
+        ];
+        $type = isset($definitions[$this->reportType]) ? $this->reportType : 'vehicle_registration';
+        $definition = $definitions[$type];
+        $rows = match ($type) {
+            'vehicle_registration', 'vehicle_expiration' => array_map(fn (array $r): array => [
+                'Plate Number' => $r['plate_number'], 'Owner' => $r['owner_name'], 'Email' => $r['email'],
+                'Affiliation' => $r['role'], 'Vehicle Type' => $r['vehicle_type'], 'Make' => $r['make'] ?? '',
+                'Model' => $r['model'] ?? '', 'OR Expiry' => $r['or_expiry'] ?? 'Not provided',
+                'Registration Status' => $r['registration_status'], 'Vehicle Status' => $r['vehicle_status'],
+                '__date' => $type === 'vehicle_expiration' ? ($r['or_expiry'] ?? null) : ($r['created_at'] ?? null),
+                '__status' => $type === 'vehicle_expiration' ? $r['vehicle_status'] : $r['registration_status'],
+            ], $this->records),
+            'access_logs' => array_map(fn (array $r): array => [
+                'Timestamp' => $r['timestamp'], 'Plate Number' => $r['plate_number'], 'Driver / Visitor' => $r['owner_name'],
+                'Role' => $r['role'], 'Direction' => $r['direction'], 'Outcome' => $r['outcome'],
+                '__date' => $r['__date'] ?? $this->reportDate($r['timestamp']), '__status' => $r['outcome'],
+            ], $this->accessLogs),
+            'daily_gate_activity' => $this->dailyGateActivityRows(),
+            'violations' => array_map(fn (array $r): array => [
+                'Timestamp' => $r['timestamp'] ?? 'Not recorded', 'Plate Number' => $r['plate_number'],
+                'Driver / Visitor' => $r['owner_name'], 'Reported By' => $r['reported_by'],
+                'Details' => $r['description'], 'Status' => $r['status'], '__date' => $r['__date'] ?? null,
+                '__status' => strtolower(str_replace(' ', '_', $r['status'])),
+            ], $this->violations),
+            'temporary_visitors' => array_map(fn (array $r): array => [
+                'Visitor' => $r['visitor_name'], 'Plate Number' => $r['plate_number'],
+                'Reason for Visit' => $r['purpose'], 'Last Entry / Valid From' => $r['time_in'],
+                'Status' => $r['status'], '__date' => $r['__date'] ?? $this->reportDate($r['time_in']), '__status' => $r['__status'] ?? strtolower($r['status']),
+            ], $this->visitors),
+            'audit_trail' => AdminAuditLog::query()->latest('created_at')->get()->map(fn (AdminAuditLog $r): array => [
+                'Timestamp' => $r->created_at?->format('M d, Y h:i A') ?? 'Not recorded',
+                'Administrator' => $r->admin?->name ?? 'Administrator', 'Action' => $r->action,
+                'Target' => $r->target ?? '', 'Details' => $r->transition ?? '',
+                '__date' => $r->created_at?->toDateString(),
+            ])->all(),
+        };
+        $rows = array_values(array_filter($rows, function (array $row) use ($type): bool {
+            $date = $row['__date'] ?? null;
+            if ($this->reportFromDate !== '' && (! $date || $date < $this->reportFromDate)) return false;
+            if ($this->reportToDate !== '' && (! $date || $date > $this->reportToDate)) return false;
+            if ($type === 'vehicle_expiration' && ($row['OR Expiry'] ?? 'Not provided') === 'Not provided') return false;
+            if ($this->reportStatus !== 'ALL' && $type !== 'daily_gate_activity'
+                && strtolower((string) ($row['__status'] ?? '')) !== strtolower($this->reportStatus)
+                && strtolower((string) ($row['Direction'] ?? '')) !== strtolower($this->reportStatus)) return false;
+            $visible = array_filter($row, fn ($key): bool => !str_starts_with((string) $key, '__'), ARRAY_FILTER_USE_KEY);
+            return $this->reportSearch === '' || str_contains(mb_strtolower(implode(' ', array_map('strval', $visible))), mb_strtolower(trim($this->reportSearch)));
+        }));
+        $columns = array_values(array_filter(array_keys($rows[0] ?? []), fn (string $key): bool => !str_starts_with($key, '__')));
+        if (! $columns) $columns = match ($type) {
+            'vehicle_registration', 'vehicle_expiration' => ['Plate Number', 'Owner', 'Email', 'Affiliation', 'Vehicle Type', 'Make', 'Model', 'OR Expiry', 'Registration Status', 'Vehicle Status'],
+            'access_logs' => ['Timestamp', 'Plate Number', 'Driver / Visitor', 'Role', 'Direction', 'Outcome'],
+            'daily_gate_activity' => ['Date', 'Entries', 'Exits', 'Allowed', 'Denied'],
+            'violations' => ['Timestamp', 'Plate Number', 'Driver / Visitor', 'Reported By', 'Details', 'Status'],
+            'temporary_visitors' => ['Visitor', 'Plate Number', 'Reason for Visit', 'Last Entry / Valid From', 'Status'],
+            default => ['Timestamp', 'Administrator', 'Action', 'Target', 'Details'],
+        };
+        return ['title' => $definition['title'], 'statuses' => $definition['statuses'], 'columns' => $columns, 'rows' => $rows, 'count' => count($rows)];
+    }
+
+    protected function reportDate(string $value): ?string
+    {
+        try { return \Illuminate\Support\Carbon::parse($value)->toDateString(); } catch (\Throwable) { return null; }
+    }
+
+    protected function dailyGateActivityRows(): array
+    {
+        $days = [];
+        foreach ($this->accessLogs as $log) {
+            $date = $log['__date'] ?? $this->reportDate($log['timestamp']);
+            if (! $date) continue;
+            $days[$date] ??= ['Date' => $date, 'Entries' => 0, 'Exits' => 0, 'Allowed' => 0, 'Denied' => 0, '__date' => $date];
+            $days[$date][$log['direction'] === 'IN' ? 'Entries' : 'Exits']++;
+            $days[$date][$log['outcome'] === 'allowed' ? 'Allowed' : 'Denied']++;
+        }
+        return array_values($days);
+    }
+
+    public function clearReportFilters(): void
+    {
+        $this->reportFromDate = now()->subDays(30)->toDateString();
+        $this->reportToDate = now()->toDateString();
+        $this->reportStatus = 'ALL';
+        $this->reportSearch = '';
+    }
+
+    public function exportFilteredReport()
+    {
+        if ($this->reportFromDate !== '' && $this->reportToDate !== '' && $this->reportFromDate > $this->reportToDate) {
+            $this->addError('reportFromDate', 'The start date must be on or before the end date.');
+            return null;
+        }
+        $report = $this->getReportData();
+        if ($report['count'] === 0) {
+            session()->flash('message', 'No matching records to export. Adjust or clear the report filters.');
+            return null;
+        }
+        return response()->streamDownload(function () use ($report): void {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['TsekQR - ' . $report['title']]);
+            fputcsv($out, ['Generated by', $this->safeCsvValue(auth()->user()?->name ?? 'Administrator')]);
+            fputcsv($out, ['Generated at', now()->format('Y-m-d H:i:s')]);
+            fputcsv($out, ['Date range', ($this->reportFromDate ?: 'Any') . ' to ' . ($this->reportToDate ?: 'Any')]);
+            fputcsv($out, ['Status filter', $this->safeCsvValue($this->reportStatus)]);
+            fputcsv($out, ['Search', $this->safeCsvValue($this->reportSearch ?: 'None')]);
+            fputcsv($out, ['Matching records', $report['count']]);
+            fputcsv($out, $report['columns']);
+            foreach ($report['rows'] as $row) {
+                $values = array_map(fn (string $column): string => $this->safeCsvValue((string) ($row[$column] ?? '')), $report['columns']);
+                fputcsv($out, $values);
+            }
+            fclose($out);
+        }, 'tsekqr-' . str_replace(' ', '-', strtolower($report['title'])) . '-' . now()->format('Ymd-His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    protected function safeCsvValue(string $value): string
+    {
+        return preg_match('/^[=+@\-\t\r]/u', $value) ? "'" . $value : $value;
+    }
+
     public function exportReport()
     {
         $fileName = 'vehicle-access-report-' . now()->format('Y-m-d_H-i-s') . '.csv';
         $records = $this->records;
         $accessLogs = $this->accessLogs;
         $violations = $this->violations;
+        $this->loadAuditLogs();
         $auditLogs = $this->auditLogs;
+        $archivedUsers = User::onlyTrashed()
+            ->get()
+            ->map(fn (User $user): array => [
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role?->value ?? $user->role,
+                'account_status' => $user->account_status?->value ?? $user->account_status,
+                'driver_status' => $user->driver_status?->value ?? $user->driver_status,
+                'archived_at' => $user->deleted_at?->format('Y-m-d H:i:s'),
+                'archived_by' => $user->archived_by_user_id,
+                'reason' => $user->archive_reason,
+            ])
+            ->all();
+        $archivedVehicles = Vehicle::onlyTrashed()
+            ->get()
+            ->map(function (Vehicle $vehicle): array {
+                $owner = User::withTrashed()->find($vehicle->driver_user_id);
 
-        return response()->streamDownload(function () use ($records, $accessLogs, $violations, $auditLogs): void {
+                return [
+                    'plate_number' => $vehicle->plate_number,
+                    'owner' => $owner?->name ?? 'Unknown',
+                    'vehicle_type' => $vehicle->vehicle_type,
+                    'vehicle_status' => $vehicle->status?->value ?? $vehicle->status,
+                    'registration_status' => $vehicle->registration_status?->value ?? $vehicle->registration_status,
+                    'archived_at' => $vehicle->deleted_at?->format('Y-m-d H:i:s'),
+                    'archived_by' => $vehicle->archived_by_user_id,
+                    'reason' => $vehicle->archive_reason,
+                ];
+            })
+            ->all();
+
+        return response()->streamDownload(function () use ($records, $accessLogs, $violations, $auditLogs, $archivedUsers, $archivedVehicles): void {
             $output = fopen('php://output', 'w');
 
             fputcsv($output, ['TsekQR Administrative Report']);
@@ -849,6 +1248,18 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             fputcsv($output, ['Timestamp', 'Admin', 'Action', 'Target', 'Transition']);
             foreach ($auditLogs as $audit) {
                 fputcsv($output, [$audit['timestamp'], $audit['admin'], $audit['action'], $audit['target'], $audit['transition']]);
+            }
+            fputcsv($output, []);
+            fputcsv($output, ['ARCHIVED USERS']);
+            fputcsv($output, ['Name', 'Email', 'Role', 'Account Status', 'Driver Status', 'Archived At', 'Archived By User ID', 'Archive Reason']);
+            foreach ($archivedUsers as $user) {
+                fputcsv($output, [$user['name'], $user['email'], $user['role'], $user['account_status'], $user['driver_status'], $user['archived_at'], $user['archived_by'], $user['reason']]);
+            }
+            fputcsv($output, []);
+            fputcsv($output, ['ARCHIVED VEHICLES']);
+            fputcsv($output, ['Plate Number', 'Owner', 'Vehicle Type', 'Vehicle Status', 'Registration Status', 'Archived At', 'Archived By User ID', 'Archive Reason']);
+            foreach ($archivedVehicles as $vehicle) {
+                fputcsv($output, [$vehicle['plate_number'], $vehicle['owner'], $vehicle['vehicle_type'], $vehicle['vehicle_status'], $vehicle['registration_status'], $vehicle['archived_at'], $vehicle['archived_by'], $vehicle['reason']]);
             }
             fclose($output);
         }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);
