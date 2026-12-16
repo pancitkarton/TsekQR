@@ -284,6 +284,7 @@ class AdminDashboard extends Component
     public function switchTab(string $tab): void
     {
         $this->activeTab = $tab;
+        $this->closeVerificationModal();
 
         if (in_array($tab, ['vehicles', 'status', 'approvals', 'account-approvals', 'vehicle-approvals'], true)) {
             $this->loadVehicleRecords();
@@ -1393,6 +1394,7 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             'pendingVehicleRecords' => $pendingVehicleRecords,
             'kpis' => $kpis,
             'forecastData' => $this->trafficForecast,
+            'reportData' => $this->activeTab === 'reports' ? $this->getReportData() : [],
         ]);
     }
 }

@@ -702,7 +702,6 @@
 
 {{-- 8. REPORTS GENERATOR --}}
     @if ($activeTab === 'reports')
-        @php($reportData = $this->getReportData())
         <style>@media print { body * { visibility: hidden !important; } #reports-print-area, #reports-print-area * { visibility: visible !important; } #reports-print-area { position: absolute; inset: 0; width: 100%; padding: 1rem; border: 0; box-shadow: none; } .no-print { display: none !important; } }</style>
         <section id="reports-print-area" class="space-y-5 rounded-2xl border border-[#e8dfce] bg-white p-4 shadow-sm sm:p-6" aria-labelledby="reports-heading">
             <header>
@@ -810,24 +809,26 @@
     @endif
 
     {{-- Manual Credential Verification Modal --}}
-    @if ($this->reviewingRecord)
+@if (in_array($activeTab, ['overview', 'approvals', 'account-approvals', 'vehicle-approvals'], true) && $this->reviewingRecord !== null)
         <template x-teleport="body">
  <div x-data="{ showDeclinePrompt: false }"
+      x-show="['overview', 'approvals', 'account-approvals', 'vehicle-approvals'].includes(activeSection)"
+      x-cloak
       class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-[#241a1d]/20 p-4 backdrop-blur-sm sm:p-6"
       style="backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(1px);">
         <div class="my-4 max-h-[90vh] w-full max-w-5xl space-y-6 overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-6 text-[#241a1d] shadow-2xl sm:my-8 sm:p-8 lg:p-10" style="border-radius: 1.5rem;">
                     <div class="flex items-start justify-between border-b border-[#eee7da] pb-4">
                         <div>
                             <h3 class="mt-1 text-xl font-semibold tracking-tight text-[#35101a]">
-                                Verify Registration - {{ $this->reviewingRecord['plate_number'] }}
+                            Verify Registration - {{ data_get($this->reviewingRecord, 'plate_number', '') }}
                             </h3>
                         </div>
                         <button type="button" wire:click="closeVerificationModal" class="cursor-pointer rounded-lg p-1 text-lg leading-none text-[#766a6d] transition hover:bg-[#fbf8f1] hover:text-[#35101a]">&times;</button>
                     </div>
 
                     <div class="space-y-2.5 text-sm text-[#3d3033]">
-                        <p><strong class="font-semibold text-[#35101a]">Registered Owner:</strong> {{ $this->reviewingRecord['owner_name'] }} ({{ $this->reviewingRecord['role'] }})</p>
-                        <p><strong class="font-semibold text-[#35101a]">Vehicle Type:</strong> {{ $this->reviewingRecord['vehicle_type'] }}</p>
+                        <p><strong class="font-semibold text-[#35101a]">Registered Owner:</strong> {{ data_get($this->reviewingRecord, 'owner_name', '') }} ({{ data_get($this->reviewingRecord, 'role', '') }})</p>
+                        <p><strong class="font-semibold text-[#35101a]">Vehicle Type:</strong> {{ data_get($this->reviewingRecord, 'vehicle_type', '') }}</p>
                     <div>
                         <label for="reviewing-or-expiry" class="font-semibold text-[#35101a]">OR/CR Expiration Date:</label>
                         <input id="reviewing-or-expiry" type="date" wire:model="reviewingOrExpiry" required class="mt-2 block w-full rounded-xl border border-[#e4daca] bg-white px-3 py-2.5 text-sm text-[#241a1d] outline-none transition focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">
@@ -885,7 +886,7 @@
                             Decline
                         </button>
                         <button type="button"
-                                wire:click="approveRegistration({{ $this->reviewingRecord['id'] }})"
+                                wire:click="approveRegistration({{ data_get($this->reviewingRecord, 'id', 0) }})"
                                 wire:loading.attr="disabled"
                                 class="cursor-pointer rounded-xl bg-[#800000] px-5 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
                             {{ $activeTab === 'account-approvals' ? 'Approve Account & Vehicle' : 'Approve Vehicle' }}
@@ -900,7 +901,7 @@
                             @error('rejectionReason') <p class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p> @enderror
                             <div class="mt-4 flex justify-end gap-3">
                                 <button type="button" @click="showDeclinePrompt = false" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:bg-[#fff9e8]">Cancel</button>
-                                <button type="button" wire:click="declineRegistration({{ $this->reviewingRecord['id'] }})" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-red-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60">Confirm decline</button>
+                                <button type="button" wire:click="declineRegistration({{ data_get($this->reviewingRecord, 'id', 0) }})" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-red-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60">Confirm decline</button>
                             </div>
                         </div>
                     </div>
