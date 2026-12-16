@@ -121,11 +121,13 @@
     </section>
 
     @if ($action)
+        <template x-teleport="body">
         <div
             class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#241a1d]/20 p-4 backdrop-blur-sm sm:p-6"
             role="dialog"
             aria-modal="true"
             aria-labelledby="archive-action-title"
+            style="backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(1px);"
         >
             <div class="my-auto max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#e8dfce] bg-white p-5 text-[#241a1d] shadow-2xl sm:p-6">
                 <h2 id="archive-action-title" class="text-lg font-semibold tracking-tight text-[#35101a]">
@@ -170,5 +172,6 @@
                 </div>
             </div>
         </div>
+        </template>
     @endif
 </div>
