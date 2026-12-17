@@ -22,6 +22,7 @@ use App\Enums\ViolationStatus;
 use App\Models\ViolationDecision;
 use App\Models\ViolationLog;
 use App\Models\AcademicCutoff;
+use App\Services\SqlCrudService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -569,7 +570,7 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
 
     $vehicle = Vehicle::with('driver')->findOrFail($id);
 
-    $vehicle->update([
+    $vehicleValues = [
         'registration_status' => RegistrationStatus::Approved,
         'status' => VehicleStatus::Active,
         'driver_authorization_status' => 'active',
@@ -578,7 +579,15 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         'or_expiry_date' => $this->reviewingOrExpiry,
         'approved_by_user_id' => auth()->id(),
         'approved_at' => now(),
+    ];
+    $crudUpdated = app(SqlCrudService::class)->updateVehicle($vehicle->id, [
+        ...$vehicleValues,
+        'registration_status' => RegistrationStatus::Approved->value,
+        'status' => VehicleStatus::Active->value,
     ]);
+    if (! $crudUpdated) {
+        $vehicle->update($vehicleValues);
+    }
 
     $vehicle->documents()->update([
         'verified_at' => now(),
@@ -623,11 +632,19 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
 
         $vehicle = Vehicle::findOrFail($id);
 
-        $vehicle->update([
+        $vehicleValues = [
             'registration_status' => RegistrationStatus::Rejected,
             'status' => VehicleStatus::Inactive,
             'rejection_reason' => trim($this->rejectionReason),
+        ];
+        $crudUpdated = app(SqlCrudService::class)->updateVehicle($vehicle->id, [
+            ...$vehicleValues,
+            'registration_status' => RegistrationStatus::Rejected->value,
+            'status' => VehicleStatus::Inactive->value,
         ]);
+        if (! $crudUpdated) {
+            $vehicle->update($vehicleValues);
+        }
 
         $this->records = array_values(array_filter(
             $this->records,
@@ -779,7 +796,13 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             return;
         }
 
-        $user->update(['driver_status' => DriverStatus::Suspended]);
+        $crudUpdated = app(SqlCrudService::class)->updateUser(
+            $user->id,
+            ['driver_status' => DriverStatus::Suspended->value],
+        );
+        if (! $crudUpdated) {
+            $user->update(['driver_status' => DriverStatus::Suspended]);
+        }
 
         ViolationDecision::updateOrCreate(
             ['violation_log_id' => $violation->id],
@@ -794,7 +817,13 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             ],
         );
 
-        $violation->update(['status' => ViolationStatus::Confirmed]);
+        $crudUpdated = app(SqlCrudService::class)->updateViolationStatus(
+            $violation->id,
+            ViolationStatus::Confirmed->value,
+        );
+        if (! $crudUpdated) {
+            $violation->update(['status' => ViolationStatus::Confirmed]);
+        }
         $this->loadViolations();
         $this->refreshDashboard();
         $this->addAuditLog('USER_SUSPENDED', $user->name, 'Driver status changed to suspended after violation review.');
@@ -810,7 +839,13 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             return;
         }
 
-        $user->update(['driver_status' => DriverStatus::Active]);
+        $crudUpdated = app(SqlCrudService::class)->updateUser(
+            $user->id,
+            ['driver_status' => DriverStatus::Active->value],
+        );
+        if (! $crudUpdated) {
+            $user->update(['driver_status' => DriverStatus::Active]);
+        }
 
         if ($violation->decision) {
             $violation->decision->update([
@@ -943,14 +978,18 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         $vehicle = Vehicle::findOrFail($this->editingVehicleId);
         $oldValues = [$vehicle->plate_number, $vehicle->vehicle_type, $vehicle->or_expiry_date?->format('Y-m-d')];
 
-        $vehicle->update([
+        $vehicleValues = [
             'plate_number' => $this->editingVehiclePlateNumber,
             'vehicle_type' => $this->editingVehicleType,
             'make' => $this->editingVehicleMake ?: null,
             'model' => $this->editingVehicleModel ?: null,
             'color' => $this->editingVehicleColor ?: null,
             'or_expiry_date' => $this->editingVehicleOrExpiry ?: null,
-        ]);
+        ];
+        $crudUpdated = app(SqlCrudService::class)->updateVehicle($vehicle->id, $vehicleValues);
+        if (! $crudUpdated) {
+            $vehicle->update($vehicleValues);
+        }
 
         $this->records = collect($this->records)->map(function (array $item) use ($vehicle): array {
             return $item['id'] === $vehicle->id ? [

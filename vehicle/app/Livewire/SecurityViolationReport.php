@@ -7,6 +7,7 @@ use App\Models\Document;
 use App\Models\TemporaryVisitor;
 use App\Models\Vehicle;
 use App\Models\ViolationLog;
+use App\Services\SqlCrudService;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -150,7 +151,7 @@ class SecurityViolationReport extends Component
             return;
         }
 
-        $violation = ViolationLog::create([
+        $violationValues = [
             'vehicle_id' => $this->vehicleId,
             'temporary_visitor_id' => $this->temporaryVisitorId,
             'offending_user_id' => $this->offendingUserId,
@@ -159,7 +160,15 @@ class SecurityViolationReport extends Component
             'violation_details' => '['.$this->violationType.'] '.$this->details,
             'status' => ViolationStatus::Reported,
             'recorded_at' => now(),
+        ];
+        $violationId = app(SqlCrudService::class)->createViolation([
+            ...$violationValues,
+            'status' => $violationValues['status']->value,
+            'recorded_at' => now(),
         ]);
+        $violation = $violationId
+            ? ViolationLog::findOrFail($violationId)
+            : ViolationLog::create($violationValues);
 
         foreach ($this->proofImages as $proofImage) {
             if (! $proofImage instanceof TemporaryUploadedFile) {
@@ -168,7 +177,7 @@ class SecurityViolationReport extends Component
 
             $path = $proofImage->store('violation-evidence', 'public');
 
-            Document::create([
+            $documentValues = [
                 'documentable_type' => ViolationLog::class,
                 'documentable_id' => $violation->id,
                 'document_type' => 'violation_evidence',
@@ -177,7 +186,15 @@ class SecurityViolationReport extends Component
                 'mime_type' => $proofImage->getMimeType(),
                 'file_size' => $proofImage->getSize(),
                 'uploaded_by_user_id' => auth()->id(),
+            ];
+            $documentId = app(SqlCrudService::class)->createDocument([
+                ...$documentValues,
+                'documentable_type' => (new ViolationLog)->getMorphClass(),
+                'documentable_id' => $violation->id,
             ]);
+            if (! $documentId) {
+                Document::create($documentValues);
+            }
         }
 
         $this->reset([

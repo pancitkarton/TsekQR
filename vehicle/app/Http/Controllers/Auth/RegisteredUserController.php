@@ -11,6 +11,7 @@ use App\Enums\UserRole;
 use App\Enums\VehicleStatus;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\SqlCrudService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -62,20 +63,24 @@ public function store(Request $request): RedirectResponse
 
     try {
         DB::transaction(function () use ($data, $request, &$storedPaths) {
-            $user = User::create([
+            $userValues = [
                 'name' => trim($data['first_name'].' '.$data['last_name']),
                 'first_name' => $data['first_name'],
                 'last_name' => $data['last_name'],
                 'email' => $data['email'],
                 'password' => $data['password'],
-                'role' => UserRole::RegisteredUser,
-                'affiliation' => $data['affiliation'],
+                'role' => UserRole::RegisteredUser->value,
+                'affiliation' => $data['affiliation'] instanceof \App\Enums\Affiliation
+                    ? $data['affiliation']->value
+                    : $data['affiliation'],
                 'id_number' => $data['student_number'] ?? null,
-                'account_status' => AccountStatus::Pending,
-                'driver_status' => DriverStatus::Inactive,
-            ]);
+                'account_status' => AccountStatus::Pending->value,
+                'driver_status' => DriverStatus::Inactive->value,
+            ];
+            $userId = app(SqlCrudService::class)->createUser($userValues);
+            $user = $userId ? User::findOrFail($userId) : User::create($userValues);
 
-            $vehicle = Vehicle::create([
+            $vehicleValues = [
                 'plate_number' => strtoupper($data['plate_number']),
                 'vehicle_type' => $data['vehicle_type'] === 'Other'
                     ? $data['vehicle_type_other']
@@ -84,11 +89,13 @@ public function store(Request $request): RedirectResponse
                 'model' => $data['vehicle_model'],
                 'color' => $data['vehicle_color'],
                 'driver_user_id' => $user->id,
-                'registration_status' => RegistrationStatus::Pending,
-                'status' => VehicleStatus::Inactive,
+                'registration_status' => RegistrationStatus::Pending->value,
+                'status' => VehicleStatus::Inactive->value,
                 'driver_authorization_status' => 'pending',
                 'driver_authorization_active' => false,
-            ]);
+            ];
+            $vehicleId = app(SqlCrudService::class)->createVehicle($vehicleValues);
+            $vehicle = $vehicleId ? Vehicle::findOrFail($vehicleId) : Vehicle::create($vehicleValues);
 
             $uploads = [
                 ['key' => 'or_cr', 'owner' => $vehicle, 'type' => 'or_cr'],
@@ -114,14 +121,22 @@ public function store(Request $request): RedirectResponse
 
                 $storedPaths[] = $path;
 
-                $upload['owner']->documents()->create([
+                $documentValues = [
                     'document_type' => $upload['type'],
                     'file_path' => $path,
                     'file_name' => $file->getClientOriginalName(),
                     'mime_type' => $file->getMimeType(),
                     'file_size' => $file->getSize(),
                     'uploaded_by_user_id' => $user->id,
+                ];
+                $documentId = app(SqlCrudService::class)->createDocument([
+                    ...$documentValues,
+                    'documentable_type' => $upload['owner']->getMorphClass(),
+                    'documentable_id' => $upload['owner']->getKey(),
                 ]);
+                if (! $documentId) {
+                    $upload['owner']->documents()->create($documentValues);
+                }
             }
         });
     } catch (Throwable $exception) {

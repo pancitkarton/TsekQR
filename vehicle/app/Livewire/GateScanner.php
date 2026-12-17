@@ -9,6 +9,7 @@ use App\Models\TemporaryVisitor;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\GateVerificationService;
+use App\Services\SqlCrudService;
 use Livewire\Component;
 
 class GateScanner extends Component
@@ -172,7 +173,7 @@ class GateScanner extends Component
             return;
         }
 
-        AccessLog::create([
+        $accessValues = [
             'vehicle_id' => null,
             'temporary_visitor_id' => $temporaryVisitor->id,
             'driver_user_id' => null,
@@ -182,7 +183,15 @@ class GateScanner extends Component
             'verification_outcome' => VerificationOutcome::Allowed,
             'denial_reason' => null,
             'scanned_at' => now(),
+        ];
+        $accessLogId = app(SqlCrudService::class)->createAccessLog([
+            ...$accessValues,
+            'event_type' => $accessValues['event_type']->value,
+            'verification_outcome' => $accessValues['verification_outcome']->value,
         ]);
+        if (! $accessLogId) {
+            AccessLog::create($accessValues);
+        }
 
         $this->scanResult = 'AUTHORIZED: Temporary vehicle access logged successfully.';
         $this->statusColor = 'green';

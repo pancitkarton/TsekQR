@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\RegistrationStatus;
 use App\Enums\VehicleStatus;
 use App\Models\Vehicle;
+use App\Services\SqlCrudService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +33,7 @@ class VehicleOwnerVehicleController extends Controller
 
         try {
             DB::transaction(function () use ($data, $request, $user, &$storedPaths): void {
-                $vehicle = Vehicle::create([
+                $vehicleValues = [
                     'plate_number' => strtoupper($data['plate_number']),
                 'vehicle_type' => $data['vehicle_type'] === 'Other'
                     ? $data['vehicle_type_other']
@@ -41,11 +42,13 @@ class VehicleOwnerVehicleController extends Controller
                     'model' => $data['vehicle_model'],
                     'color' => $data['vehicle_color'],
                     'driver_user_id' => $user->id,
-                    'registration_status' => RegistrationStatus::Pending,
-                    'status' => VehicleStatus::Inactive,
+                    'registration_status' => RegistrationStatus::Pending->value,
+                    'status' => VehicleStatus::Inactive->value,
                     'driver_authorization_status' => 'pending',
                     'driver_authorization_active' => false,
-                ]);
+                ];
+                $vehicleId = app(SqlCrudService::class)->createVehicle($vehicleValues);
+                $vehicle = $vehicleId ? Vehicle::findOrFail($vehicleId) : Vehicle::create($vehicleValues);
 
                 $file = $request->file('documents.or_cr');
                 $path = $file->store('registration-documents', 'local');
@@ -55,14 +58,22 @@ class VehicleOwnerVehicleController extends Controller
                 }
 
                 $storedPaths[] = $path;
-                $vehicle->documents()->create([
+                $documentValues = [
                     'document_type' => 'or_cr',
                     'file_path' => $path,
                     'file_name' => $file->getClientOriginalName(),
                     'mime_type' => $file->getMimeType(),
                     'file_size' => $file->getSize(),
                     'uploaded_by_user_id' => $user->id,
+                ];
+                $documentId = app(SqlCrudService::class)->createDocument([
+                    ...$documentValues,
+                    'documentable_type' => $vehicle->getMorphClass(),
+                    'documentable_id' => $vehicle->getKey(),
                 ]);
+                if (! $documentId) {
+                    $vehicle->documents()->create($documentValues);
+                }
             });
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($storedPaths);

@@ -37,7 +37,18 @@ class ArchiveService
             $target->account_status = AccountStatus::Disabled;
             $target->driver_status = DriverStatus::Inactive;
             $this->setArchiveMetadata($target, $admin, $reason);
-            $target->delete();
+            $crudDeleted = app(SqlCrudService::class)->softDeleteUser(
+                $target->id,
+                $admin->id,
+                trim($reason),
+                [
+                    'account_status' => AccountStatus::Disabled->value,
+                    'driver_status' => DriverStatus::Inactive->value,
+                ],
+            );
+            if (! $crudDeleted) {
+                $target->delete();
+            }
 
             $this->writeAuditLog(
                 $admin,
@@ -60,7 +71,15 @@ class ArchiveService
             $previousStatus = $vehicle->status?->value ?? 'unknown';
             $vehicle->status = VehicleStatus::Inactive;
             $this->setArchiveMetadata($vehicle, $admin, $reason);
-            $vehicle->delete();
+            $crudDeleted = app(SqlCrudService::class)->softDeleteVehicle(
+                $vehicle->id,
+                $admin->id,
+                trim($reason),
+                ['status' => VehicleStatus::Inactive->value],
+            );
+            if (! $crudDeleted) {
+                $vehicle->delete();
+            }
 
             $this->writeAuditLog(
                 $admin,
