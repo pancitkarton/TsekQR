@@ -22,6 +22,8 @@ use App\Enums\ViolationStatus;
 use App\Models\ViolationDecision;
 use App\Models\ViolationLog;
 use App\Models\AcademicCutoff;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class AdminDashboard extends Component
@@ -182,6 +184,21 @@ class AdminDashboard extends Component
 
     protected function loadAccessLogs(): void
     {
+        $sqlRows = $this->queryReportingSql('SELECT * FROM dbo.vw_access_log_details ORDER BY scanned_at DESC');
+        if ($sqlRows !== null) {
+            $this->accessLogs = array_map(fn (object $row): array => [
+                'timestamp' => $row->scanned_at ? \Illuminate\Support\Carbon::parse($row->scanned_at)->format('M d, Y h:i A') : 'Not recorded',
+                '__date' => $row->scanned_at ? \Illuminate\Support\Carbon::parse($row->scanned_at)->toDateString() : null,
+                'plate_number' => $row->plate_number ?? $row->temporary_vehicle_plate ?? 'Temporary pass',
+                'owner_name' => $row->driver_name ?? $row->temporary_visitor_name ?? 'Temporary pass holder',
+                'role' => $row->driver_affiliation ?? 'Temporary pass',
+                'direction' => strtolower((string) $row->event_type) === 'entry' ? 'IN' : 'OUT',
+                'outcome' => $row->verification_outcome ?? 'unknown',
+                '__status' => $row->verification_outcome ?? 'unknown',
+            ], $sqlRows);
+            return;
+        }
+
         $this->accessLogs = AccessLog::with([
             'vehicle',
             'driver',
@@ -213,6 +230,32 @@ class AdminDashboard extends Component
 
     protected function loadTemporaryVisitors(): void
     {
+        $sqlRows = $this->queryReportingSql('SELECT * FROM dbo.vw_temporary_pass_activity ORDER BY id DESC');
+        if ($sqlRows !== null) {
+            $this->visitors = array_map(function (object $visitor): array {
+                $entry = $visitor->last_entry_at ? \Illuminate\Support\Carbon::parse($visitor->last_entry_at) : null;
+                $exit = $visitor->last_exit_at ? \Illuminate\Support\Carbon::parse($visitor->last_exit_at) : null;
+                $inside = $entry !== null && ($exit === null || $entry->gt($exit));
+                $usable = strtolower((string) $visitor->status) === 'active'
+                    && $visitor->valid_from !== null
+                    && $visitor->expires_at !== null
+                    && now()->between($visitor->valid_from, $visitor->expires_at);
+
+                return [
+                    'visitor_name' => $visitor->owner_name,
+                    'plate_number' => $visitor->vehicle_plate,
+                    'purpose' => $visitor->reason_for_visit ?? 'Not provided',
+                    'time_in' => $visitor->last_entry_at
+                        ? \Illuminate\Support\Carbon::parse($visitor->last_entry_at)->format('M d, Y h:i A')
+                        : ($visitor->valid_from ? \Illuminate\Support\Carbon::parse($visitor->valid_from)->format('M d, Y h:i A') : 'Not recorded'),
+                    '__date' => $visitor->valid_from ? \Illuminate\Support\Carbon::parse($visitor->valid_from)->toDateString() : null,
+                    'status' => $inside ? 'Inside Campus' : ($usable ? 'Pass Active' : ucfirst((string) $visitor->status)),
+                    '__status' => strtolower((string) ($visitor->status ?? 'unknown')),
+                ];
+            }, $sqlRows);
+            return;
+        }
+
         $this->visitors = TemporaryVisitor::with([
             'accessLogs',
         ])
@@ -244,6 +287,28 @@ class AdminDashboard extends Component
 
     protected function loadViolations(): void
     {
+        $sqlRows = $this->queryReportingSql(
+            'SELECT summary.*, offender.driver_status AS offending_driver_status FROM dbo.vw_violation_summary AS summary LEFT JOIN dbo.users AS offender ON offender.id = summary.offending_user_id ORDER BY summary.recorded_at DESC'
+        );
+        if ($sqlRows !== null) {
+            $this->violations = array_map(function (object $row): array {
+                $suspended = $row->offending_driver_status === DriverStatus::Suspended->value;
+                return [
+                    'id' => (int) $row->id,
+                    'timestamp' => $row->recorded_at ? \Illuminate\Support\Carbon::parse($row->recorded_at)->format('M d, Y h:i A') : 'Not recorded',
+                    '__date' => $row->recorded_at ? \Illuminate\Support\Carbon::parse($row->recorded_at)->toDateString() : null,
+                    'plate_number' => $row->plate_number ?? $row->temporary_vehicle_plate ?? 'Temporary pass',
+                    'owner_name' => $row->offending_user_name ?? $row->temporary_visitor_name ?? 'Temporary pass holder',
+                    'reported_by' => $row->reported_by_name ?? 'Unknown officer',
+                    'description' => $row->violation_details,
+                    'status' => $suspended ? 'Suspended' : ucfirst(str_replace('_', ' ', (string) ($row->status ?? 'reported'))),
+                    '__status' => $row->status ?? 'reported',
+                    'has_registered_user' => $row->offending_user_id !== null,
+                ];
+            }, $sqlRows);
+            return;
+        }
+
         $this->violations = ViolationLog::with([
             'vehicle',
             'offendingDriver',
@@ -327,6 +392,24 @@ class AdminDashboard extends Component
 
     protected function loadRegisteredUsers(): void
     {
+        $sqlRows = $this->queryReportingSql(
+            'SELECT overview.*, users.photo_path FROM dbo.vw_user_account_overview AS overview INNER JOIN dbo.users AS users ON users.id = overview.id ORDER BY overview.name'
+        );
+        if ($sqlRows !== null) {
+            $this->users = array_map(fn (object $user): array => [
+                'id' => (int) $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'id_number' => $user->id_number,
+                'affiliation' => $user->affiliation ?? 'Not provided',
+                'account_status' => $user->account_status ?? 'pending',
+                'driver_status' => $user->driver_status ?? 'inactive',
+                'photo_path' => $user->photo_path,
+                'vehicle_count' => (int) $user->vehicle_count,
+            ], array_values(array_filter($sqlRows, fn (object $user): bool => $user->role === 'user')));
+            return;
+        }
+
         $this->users = User::query()
             ->where('role', 'user')
             ->latest('created_at')
@@ -347,6 +430,30 @@ class AdminDashboard extends Component
 
     protected function loadVehicleRecords(): void
     {
+        $sqlRows = $this->queryReportingSql(
+            "SELECT overview.*, vehicles.created_at FROM dbo.vw_vehicle_registration_overview AS overview INNER JOIN dbo.vehicles AS vehicles ON vehicles.id = overview.id ORDER BY vehicles.created_at DESC"
+        );
+        if ($sqlRows !== null) {
+            $this->records = array_map(fn (object $vehicle): array => [
+                'id' => (int) $vehicle->id,
+                'owner_name' => $vehicle->owner_name ?? 'Unknown',
+                'email' => $vehicle->owner_email ?? '',
+                'role' => $vehicle->owner_affiliation ?? '',
+                'plate_number' => $vehicle->plate_number,
+                'vehicle_type' => $vehicle->vehicle_type,
+                'make' => $vehicle->make,
+                'model' => $vehicle->model,
+                'color' => $vehicle->color,
+                'or_expiry' => $vehicle->or_expiry_date ? \Illuminate\Support\Carbon::parse($vehicle->or_expiry_date)->toDateString() : null,
+                'created_at' => $vehicle->created_at ? \Illuminate\Support\Carbon::parse($vehicle->created_at)->toDateString() : null,
+                'documents_count' => (int) $vehicle->document_count,
+                'registration_status' => strtolower((string) $vehicle->registration_status),
+                'account_status' => ucfirst((string) ($vehicle->owner_account_status ?? 'pending')),
+                'vehicle_status' => strtoupper((string) ($vehicle->vehicle_status ?? 'inactive')),
+            ], $sqlRows);
+            return;
+        }
+
         $this->records = Vehicle::with('driver')
             ->withCount('documents')
             ->get()
@@ -1099,6 +1206,65 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
                 '__date' => $r->created_at?->toDateString(),
             ])->all(),
         };
+
+        $procedureRows = $this->reportRowsFromProcedure($type);
+        if ($procedureRows !== null) {
+            $rows = match ($type) {
+                'vehicle_registration', 'vehicle_expiration' => array_map(function (object $r) use ($type): array {
+                    $record = collect($this->records)->firstWhere('id', (int) $r->id);
+                    return [
+                        'Plate Number' => $r->plate_number ?? '',
+                        'Owner' => $r->owner_name ?? '',
+                        'Email' => $r->owner_email ?? '',
+                        'Affiliation' => $r->owner_affiliation ?? '',
+                        'Vehicle Type' => $r->vehicle_type ?? '',
+                        'Make' => $r->make ?? '',
+                        'Model' => $r->model ?? '',
+                        'OR Expiry' => $r->or_expiry_date ?? 'Not provided',
+                        'Registration Status' => $r->registration_status ?? '',
+                        'Vehicle Status' => strtoupper((string) ($r->vehicle_status ?? 'inactive')),
+                        '__date' => $type === 'vehicle_expiration'
+                            ? ($r->or_expiry_date ?? null)
+                            : ($record['created_at'] ?? null),
+                        '__status' => $type === 'vehicle_expiration'
+                            ? strtoupper((string) ($r->vehicle_status ?? 'inactive'))
+                            : strtolower((string) ($r->registration_status ?? '')),
+                    ];
+                }, $procedureRows),
+                'access_logs' => array_map(fn (object $r): array => [
+                    'Timestamp' => $r->scanned_at ? \Illuminate\Support\Carbon::parse($r->scanned_at)->format('M d, Y h:i A') : 'Not recorded',
+                    'Plate Number' => $r->plate_number ?? $r->temporary_vehicle_plate ?? 'Temporary pass',
+                    'Driver / Visitor' => $r->driver_name ?? $r->temporary_visitor_name ?? 'Temporary pass holder',
+                    'Role' => $r->driver_affiliation ?? 'Temporary pass',
+                    'Direction' => strtolower((string) $r->event_type) === 'entry' ? 'IN' : 'OUT',
+                    'Outcome' => $r->verification_outcome ?? 'unknown',
+                    '__date' => $r->scanned_at ? \Illuminate\Support\Carbon::parse($r->scanned_at)->toDateString() : null,
+                    '__status' => $r->verification_outcome ?? 'unknown',
+                ], $procedureRows),
+                'daily_gate_activity' => $this->dailyGateActivityRowsFromSql($procedureRows),
+                'violations' => array_map(fn (object $r): array => [
+                    'Timestamp' => $r->recorded_at ? \Illuminate\Support\Carbon::parse($r->recorded_at)->format('M d, Y h:i A') : 'Not recorded',
+                    'Plate Number' => $r->plate_number ?? $r->temporary_vehicle_plate ?? 'Temporary pass',
+                    'Driver / Visitor' => $r->offending_user_name ?? $r->temporary_visitor_name ?? 'Temporary pass holder',
+                    'Reported By' => $r->reported_by_name ?? 'Unknown officer',
+                    'Details' => $r->violation_details ?? '',
+                    'Status' => ucfirst(str_replace('_', ' ', (string) ($r->status ?? 'reported'))),
+                    '__date' => $r->recorded_at ? \Illuminate\Support\Carbon::parse($r->recorded_at)->toDateString() : null,
+                    '__status' => strtolower((string) ($r->status ?? 'reported')),
+                ], $procedureRows),
+                'temporary_visitors' => array_map(fn (object $r): array => [
+                    'Visitor' => $r->owner_name ?? '',
+                    'Plate Number' => $r->vehicle_plate ?? '',
+                    'Reason for Visit' => $r->reason_for_visit ?? 'Not provided',
+                    'Last Entry / Valid From' => $r->last_entry_at ?? $r->valid_from ?? 'Not recorded',
+                    'Status' => ucfirst((string) ($r->status ?? 'unknown')),
+                    '__date' => $r->valid_from ? \Illuminate\Support\Carbon::parse($r->valid_from)->toDateString() : null,
+                    '__status' => strtolower((string) ($r->status ?? 'unknown')),
+                ], $procedureRows),
+                default => $rows,
+            };
+        }
+
         $rows = array_values(array_filter($rows, function (array $row) use ($type): bool {
             $date = $row['__date'] ?? null;
             if ($this->reportFromDate !== '' && (! $date || $date < $this->reportFromDate)) return false;
@@ -1137,6 +1303,32 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             $days[$date][$log['direction'] === 'IN' ? 'Entries' : 'Exits']++;
             $days[$date][$log['outcome'] === 'allowed' ? 'Allowed' : 'Denied']++;
         }
+        return array_values($days);
+    }
+
+    protected function dailyGateActivityRowsFromSql(array $logs): array
+    {
+        $days = [];
+        foreach ($logs as $log) {
+            $date = $log->scanned_at
+                ? \Illuminate\Support\Carbon::parse($log->scanned_at)->toDateString()
+                : null;
+            if (! $date) {
+                continue;
+            }
+
+            $days[$date] ??= [
+                'Date' => $date,
+                'Entries' => 0,
+                'Exits' => 0,
+                'Allowed' => 0,
+                'Denied' => 0,
+                '__date' => $date,
+            ];
+            $days[$date][strtolower((string) $log->event_type) === 'entry' ? 'Entries' : 'Exits']++;
+            $days[$date][strtolower((string) $log->verification_outcome) === 'allowed' ? 'Allowed' : 'Denied']++;
+        }
+
         return array_values($days);
     }
 
@@ -1356,6 +1548,66 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         ]);
     }
 
+    protected function getDashboardSummaryFromProcedure(): ?object
+    {
+        if (DB::connection()->getDriverName() !== 'sqlsrv') {
+            return null;
+        }
+
+        try {
+            return DB::selectOne('EXEC dbo.usp_GetDashboardSummary');
+        } catch (QueryException) {
+            // Keep the dashboard available if the procedure is not installed
+            // in this database or the current connection lacks EXECUTE access.
+            return null;
+        }
+    }
+
+    /** Run optional SQL Server reporting objects; callers retain their Eloquent fallback. */
+    protected function queryReportingSql(string $sql, array $bindings = []): ?array
+    {
+        if (DB::connection()->getDriverName() !== 'sqlsrv') {
+            return null;
+        }
+
+        try {
+            return DB::select($sql, $bindings);
+        } catch (QueryException) {
+            // Reporting objects may not yet be migrated or granted to this DB user.
+            return null;
+        }
+    }
+
+    protected function reportRowsFromProcedure(string $type): ?array
+    {
+        $from = $this->reportFromDate !== '' ? $this->reportFromDate : null;
+        $to = $this->reportToDate !== '' ? $this->reportToDate : null;
+
+        return match ($type) {
+            'vehicle_registration' => $this->queryReportingSql(
+                'EXEC dbo.usp_GetVehicleRegistrationReport ?, ?',
+                [$this->reportStatus === 'ALL' ? null : $this->reportStatus, null],
+            ),
+            'vehicle_expiration' => $this->queryReportingSql(
+                'EXEC dbo.usp_GetVehicleRegistrationReport ?, ?',
+                [null, $this->reportStatus === 'ALL' ? null : strtolower($this->reportStatus)],
+            ),
+            'access_logs', 'daily_gate_activity' => $this->queryReportingSql(
+                'EXEC dbo.usp_GetAccessLogReport ?, ?',
+                [$from, $to],
+            ),
+            'violations' => $this->queryReportingSql(
+                'EXEC dbo.usp_GetViolationReport ?, ?, ?',
+                [$from, $to, $this->reportStatus === 'ALL' ? null : $this->reportStatus],
+            ),
+            'temporary_visitors' => $this->queryReportingSql(
+                'EXEC dbo.usp_GetTemporaryVisitorReport ?',
+                [$this->reportStatus === 'ALL' ? null : $this->reportStatus],
+            ),
+            default => null,
+        };
+    }
+
     public function render()
     {
         $filteredRecords = array_filter($this->records, function (array $item) {
@@ -1375,13 +1627,15 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             $pendingRecords,
             fn (array $record): bool => $record['account_status'] === 'Active'
         );
+        $dashboardSummary = $this->getDashboardSummaryFromProcedure();
 
         $kpis = [
-            'active_vehicles' => count(array_filter($this->records, fn ($r) => $r['vehicle_status'] === 'ACTIVE')),
+            'active_vehicles' => (int) ($dashboardSummary?->active_vehicles
+                ?? count(array_filter($this->records, fn ($r) => $r['vehicle_status'] === 'ACTIVE'))),
             'pending_approvals' => count($pendingVehicleRecords),
             'suspended_users' => User::where('role', 'user')->where('driver_status', DriverStatus::Suspended->value)->count(),
             'visitors_inside' => count(array_filter($this->visitors, fn ($v) => $v['status'] === 'Inside Campus')),
-            'total_vehicles' => count($this->records),
+            'total_vehicles' => (int) ($dashboardSummary?->total_vehicles ?? count($this->records)),
             'approved_vehicles' => count(array_filter($this->records, fn ($r) => $r['registration_status'] === 'approved')),
             'documents_submitted' => array_sum(array_column($this->records, 'documents_count')),
         ];
