@@ -1214,20 +1214,28 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
                     $record = collect($this->records)->firstWhere('id', (int) $r->id);
                     return [
                         'Plate Number' => $r->plate_number ?? '',
-                        'Owner' => $r->owner_name ?? '',
-                        'Email' => $r->owner_email ?? '',
+                        'Owner' => $type === 'vehicle_expiration'
+                            ? ($r->driver_name ?? '')
+                            : ($r->owner_name ?? ''),
+                        'Email' => $type === 'vehicle_expiration'
+                            ? ($r->driver_email ?? '')
+                            : ($r->owner_email ?? ''),
                         'Affiliation' => $r->owner_affiliation ?? '',
                         'Vehicle Type' => $r->vehicle_type ?? '',
                         'Make' => $r->make ?? '',
                         'Model' => $r->model ?? '',
                         'OR Expiry' => $r->or_expiry_date ?? 'Not provided',
                         'Registration Status' => $r->registration_status ?? '',
-                        'Vehicle Status' => strtoupper((string) ($r->vehicle_status ?? 'inactive')),
+                        'Vehicle Status' => strtoupper((string) (
+                            $type === 'vehicle_expiration'
+                                ? ($r->status ?? 'inactive')
+                                : ($r->vehicle_status ?? 'inactive')
+                        )),
                         '__date' => $type === 'vehicle_expiration'
                             ? ($r->or_expiry_date ?? null)
                             : ($record['created_at'] ?? null),
                         '__status' => $type === 'vehicle_expiration'
-                            ? strtoupper((string) ($r->vehicle_status ?? 'inactive'))
+                            ? strtoupper((string) ($r->status ?? 'inactive'))
                             : strtolower((string) ($r->registration_status ?? '')),
                     ];
                 }, $procedureRows),
@@ -1242,6 +1250,18 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
                     '__status' => $r->verification_outcome ?? 'unknown',
                 ], $procedureRows),
                 'daily_gate_activity' => $this->dailyGateActivityRowsFromSql($procedureRows),
+                'audit_trail' => array_map(fn (object $r): array => [
+                    'Timestamp' => $r->created_at
+                        ? \Illuminate\Support\Carbon::parse($r->created_at)->format('M d, Y h:i A')
+                        : 'Not recorded',
+                    'Administrator' => $r->admin_name ?? 'Administrator',
+                    'Action' => $r->action ?? '',
+                    'Target' => $r->target ?? '',
+                    'Details' => $r->transition ?? '',
+                    '__date' => $r->created_at
+                        ? \Illuminate\Support\Carbon::parse($r->created_at)->toDateString()
+                        : null,
+                ], $procedureRows),
                 'violations' => array_map(fn (object $r): array => [
                     'Timestamp' => $r->recorded_at ? \Illuminate\Support\Carbon::parse($r->recorded_at)->format('M d, Y h:i A') : 'Not recorded',
                     'Plate Number' => $r->plate_number ?? $r->temporary_vehicle_plate ?? 'Temporary pass',
@@ -1310,8 +1330,11 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
     {
         $days = [];
         foreach ($logs as $log) {
-            $date = $log->scanned_at
-                ? \Illuminate\Support\Carbon::parse($log->scanned_at)->toDateString()
+            $dateValue = property_exists($log, 'activity_date')
+                ? $log->activity_date
+                : (property_exists($log, 'scanned_at') ? $log->scanned_at : null);
+            $date = $dateValue
+                ? \Illuminate\Support\Carbon::parse($dateValue)->toDateString()
                 : null;
             if (! $date) {
                 continue;
@@ -1325,6 +1348,22 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
                 'Denied' => 0,
                 '__date' => $date,
             ];
+
+            if (property_exists($log, 'total_events')) {
+                $count = (int) $log->total_events;
+                if (strtolower((string) $log->event_type) === 'entry') {
+                    $days[$date]['Entries'] += $count;
+                } else {
+                    $days[$date]['Exits'] += $count;
+                }
+                if (strtolower((string) $log->verification_outcome) === 'allowed') {
+                    $days[$date]['Allowed'] += $count;
+                } else {
+                    $days[$date]['Denied'] += $count;
+                }
+                continue;
+            }
+
             $days[$date][strtolower((string) $log->event_type) === 'entry' ? 'Entries' : 'Exits']++;
             $days[$date][strtolower((string) $log->verification_outcome) === 'allowed' ? 'Allowed' : 'Denied']++;
         }
@@ -1516,6 +1555,24 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
 
     protected function loadAuditLogs(): void
     {
+        $sqlRows = $this->queryReportingSql(
+            'EXEC dbo.usp_GetAuditTrailReport ?, ?',
+            [null, null],
+        );
+
+        if ($sqlRows !== null) {
+            $this->auditLogs = array_slice(array_map(fn (object $log): array => [
+                'timestamp' => $log->created_at
+                    ? \Illuminate\Support\Carbon::parse($log->created_at)->format('M d, Y h:i A')
+                    : 'Not recorded',
+                'admin' => $log->admin_name ?? 'Administrator',
+                'action' => $log->action,
+                'target' => $log->target ?? 'Not specified',
+                'transition' => $log->transition ?? '',
+            ], $sqlRows), 0, 50);
+            return;
+        }
+
         $this->auditLogs = AdminAuditLog::query()
             ->latest('created_at')
             ->limit(50)
@@ -1589,11 +1646,13 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
                 [$this->reportStatus === 'ALL' ? null : $this->reportStatus, null],
             ),
             'vehicle_expiration' => $this->queryReportingSql(
-                'EXEC dbo.usp_GetVehicleRegistrationReport ?, ?',
-                [null, $this->reportStatus === 'ALL' ? null : strtolower($this->reportStatus)],
+                'EXEC dbo.usp_GetVehicleExpirationReport ?',
+                [30],
             ),
             'access_logs', 'daily_gate_activity' => $this->queryReportingSql(
-                'EXEC dbo.usp_GetAccessLogReport ?, ?',
+                $type === 'daily_gate_activity'
+                    ? 'EXEC dbo.usp_GetDailyGateActivity ?, ?'
+                    : 'EXEC dbo.usp_GetAccessLogReport ?, ?',
                 [$from, $to],
             ),
             'violations' => $this->queryReportingSql(
@@ -1603,6 +1662,10 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             'temporary_visitors' => $this->queryReportingSql(
                 'EXEC dbo.usp_GetTemporaryVisitorReport ?',
                 [$this->reportStatus === 'ALL' ? null : $this->reportStatus],
+            ),
+            'audit_trail' => $this->queryReportingSql(
+                'EXEC dbo.usp_GetAuditTrailReport ?, ?',
+                [$from, $to],
             ),
             default => null,
         };
