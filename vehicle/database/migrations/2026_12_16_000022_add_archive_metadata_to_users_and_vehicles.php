@@ -12,8 +12,7 @@ return new class extends Migration
             $table->foreignId('archived_by_user_id')
                 ->nullable()
                 ->after('deleted_at')
-                ->constrained('users')
-                ->nullOnDelete();
+                ->constrained('users');
             $table->text('archive_reason')->nullable()->after('archived_by_user_id');
         });
 

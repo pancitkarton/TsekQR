@@ -126,7 +126,7 @@
                     <div>
                         <h2 class="mt-1 text-base font-semibold text-[#35101a]">Pending applications</h2>
                     </div>
-                    <button type="button" wire:click="switchTab('approvals')" class="cursor-pointer rounded-lg border border-[#e4daca] px-3 py-1.5 text-xs font-semibold text-[#5b1725] transition hover:border-[#d9b451] hover:bg-[#fff9e8]">View all</button>
+                    <button type="button" @click="$dispatch('switch-tab', { tab: 'vehicle-approvals' }); activeSection = 'vehicle-approvals'" class="cursor-pointer rounded-lg border border-[#e4daca] px-3 py-1.5 text-xs font-semibold text-[#5b1725] transition hover:border-[#d9b451] hover:bg-[#fff9e8]">View all</button>
                 </div>
                 <div class="mt-4 space-y-2">
                     @forelse (array_slice($pendingRecords, 0, 4) as $record)

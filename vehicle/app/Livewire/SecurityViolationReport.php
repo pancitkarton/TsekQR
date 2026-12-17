@@ -194,6 +194,7 @@ class SecurityViolationReport extends Component
         ]);
 
         $this->setMessage('Violation report submitted to the administrator for review.', 'success');
+        $this->dispatch('violation-reported');
     }
 
     public function removeProofImage(int $index): void
