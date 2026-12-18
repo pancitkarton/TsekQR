@@ -54,6 +54,7 @@
             $pendingAccountCount = \App\Models\User::query()
                 ->where('account_status', 'pending')
                 ->where('role', 'user')
+                ->whereHas('drivenVehicles', fn ($query) => $query->where('registration_status', 'pending'))
                 ->count();
             $openViolationCount = \App\Models\ViolationLog::query()
                 ->whereIn('status', ['reported', 'under_review', 'confirmed'])
