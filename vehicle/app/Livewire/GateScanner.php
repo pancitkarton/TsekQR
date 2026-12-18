@@ -9,6 +9,7 @@ use App\Models\TemporaryVisitor;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\GateVerificationService;
+use Livewire\Attributes\On;
 use App\Services\SqlCrudService;
 use Livewire\Component;
 
@@ -32,6 +33,21 @@ class GateScanner extends Component
     public ?string $driverStatus = null;
     public ?string $driverPhotoUrl = null;
 
+    #[On('plate-vehicle-selected')]
+    public function selectPlateVehicle(int $vehicleId): void
+    {
+        $vehicle = Vehicle::query()
+            ->with('driver.documents')
+            ->find($vehicleId);
+
+        if ($vehicle === null) {
+            $this->setDenied('DENIED: The selected vehicle could not be found.');
+            return;
+        }
+
+        $this->loadRegisteredVehicle($vehicle);
+    }
+
     public function scanVehicle(): void
     {
         $this->resetScanDetails();
@@ -52,6 +68,13 @@ class GateScanner extends Component
             $this->setDenied('DENIED: Invalid QR code.');
             return;
         }
+
+        $this->loadRegisteredVehicle($vehicle);
+    }
+
+    private function loadRegisteredVehicle(Vehicle $vehicle): void
+    {
+        $this->qrToken = $vehicle->qr_code_reference ?? '';
 
         if ($vehicle->driver === null) {
             $this->setDenied('DENIED: This vehicle has no registered driver.');
