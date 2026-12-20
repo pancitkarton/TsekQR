@@ -8,6 +8,7 @@ use App\Enums\VerificationOutcome;
 use App\Models\AccessLog;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\VehicleRegistration;
 use App\Services\GateVerificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -126,4 +127,79 @@ it('denies access when the vehicle is inactive', function () {
     expect($log->verification_outcome)->toBe(VerificationOutcome::Denied)
         ->and($log->denial_reason)->toBe('Vehicle is inactive.');
     expect(AccessLog::query()->count())->toBe(1);
+});
+
+it('denies a vehicle whose approved registration OR/CR has expired', function () {
+    $driver = User::factory()->create(['driver_status' => DriverStatus::Active]);
+    $vehicle = makeGateVehicle(driver: $driver);
+    VehicleRegistration::factory()->create([
+        'vehicle_id' => $vehicle->id,
+        'status' => RegistrationStatus::Approved,
+        'or_expiry_date' => now()->subDay()->toDateString(),
+        'valid_until' => now()->addMonth()->toDateString(),
+        'reviewed_at' => now()->subMonths(2),
+    ]);
+
+    $log = app(GateVerificationService::class)->verify(
+        $vehicle->qr_code_reference,
+        $driver,
+        User::factory()->create(),
+        'Main Gate',
+        AccessEventType::Entry,
+    );
+
+    expect($log->verification_outcome)->toBe(VerificationOutcome::Denied)
+        ->and($log->denial_reason)->toBe('OR/CR has expired.');
+});
+
+it('denies a vehicle whose approved campus term has expired', function () {
+    $driver = User::factory()->create(['driver_status' => DriverStatus::Active]);
+    $vehicle = makeGateVehicle(driver: $driver);
+    VehicleRegistration::factory()->create([
+        'vehicle_id' => $vehicle->id,
+        'status' => RegistrationStatus::Approved,
+        'or_expiry_date' => now()->addMonths(3)->toDateString(),
+        'valid_until' => now()->subDay()->toDateString(),
+        'reviewed_at' => now()->subMonths(2),
+    ]);
+
+    $log = app(GateVerificationService::class)->verify(
+        $vehicle->qr_code_reference,
+        $driver,
+        User::factory()->create(),
+        'Main Gate',
+        AccessEventType::Entry,
+    );
+
+    expect($log->verification_outcome)->toBe(VerificationOutcome::Denied)
+        ->and($log->denial_reason)->toBe('Campus registration has expired.');
+});
+
+it('uses the vehicle registration validity instead of a later global cutoff', function () {
+    $driver = User::factory()->create(['driver_status' => DriverStatus::Active]);
+    $vehicle = makeGateVehicle(driver: $driver);
+    VehicleRegistration::factory()->create([
+        'vehicle_id' => $vehicle->id,
+        'status' => RegistrationStatus::Approved,
+        'or_expiry_date' => now()->addMonths(3)->toDateString(),
+        'valid_until' => now()->subDay()->toDateString(),
+        'reviewed_at' => now()->subMonths(2),
+    ]);
+
+    \App\Models\AcademicCutoff::query()->create([
+        'semester_cutoff' => now()->addYear()->toDateString(),
+        'school_year_cutoff' => now()->addYear()->toDateString(),
+        'set_by_user_id' => User::factory()->create()->id,
+    ]);
+
+    $log = app(GateVerificationService::class)->verify(
+        $vehicle->qr_code_reference,
+        $driver,
+        User::factory()->create(),
+        'Main Gate',
+        AccessEventType::Entry,
+    );
+
+    expect($log->verification_outcome)->toBe(VerificationOutcome::Denied)
+        ->and($log->denial_reason)->toBe('Campus registration has expired.');
 });

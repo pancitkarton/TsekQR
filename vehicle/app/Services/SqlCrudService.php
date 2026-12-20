@@ -97,6 +97,40 @@ class SqlCrudService
         );
     }
 
+    public function approveVehicleRenewal(
+        int $id,
+        string $orNumber,
+        string $orExpiryDate,
+        string $validUntil,
+        int $reviewedBy,
+    ): bool {
+        return $this->execute(
+            'EXEC dbo.usp_ApproveVehicleRenewal ?, ?, ?, ?, ?',
+            [$id, $orNumber, $orExpiryDate, $validUntil, $reviewedBy],
+        );
+    }
+
+    public function approveInitialVehicleRegistration(
+        int $id,
+        string $orExpiryDate,
+        string $validUntil,
+        int $approvedBy,
+        string $approvedAt,
+    ): bool {
+        return $this->execute(
+            'EXEC dbo.usp_ApproveInitialVehicleRegistration ?, ?, ?, ?, ?',
+            [$id, $orExpiryDate, $validUntil, $approvedBy, $approvedAt],
+        );
+    }
+
+    public function extendVehicleRegistrationValidity(int $id, string $validUntil): bool
+    {
+        return $this->execute(
+            'EXEC dbo.usp_ExtendVehicleRegistrationValidity ?, ?',
+            [$id, $validUntil],
+        );
+    }
+
     public function softDeleteVehicle(int $id, ?int $deletedBy = null, ?string $reason = null, array $values = []): bool
     {
         return $this->execute(

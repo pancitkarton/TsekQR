@@ -80,6 +80,10 @@ Route::post('/vehicle-owner/vehicles', [VehicleOwnerVehicleController::class, 's
     ->middleware(['auth', 'role:user'])
     ->name('vehicle-owner.vehicles.store');
 
+Route::post('/vehicle-owner/vehicles/{vehicle}/renew', [VehicleOwnerVehicleController::class, 'renew'])
+    ->middleware(['auth', 'role:user'])
+    ->name('vehicle-owner.vehicles.renew');
+
 Route::get('/vehicle/{vehicle}/qr-code', [VehicleQrCodeController::class, 'show'])
     ->middleware('auth')
     ->name('vehicle-owner.qr-code');
