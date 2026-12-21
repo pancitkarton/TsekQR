@@ -59,7 +59,7 @@ CREATE OR ALTER PROCEDURE dbo.usp_SoftDeleteUser
     @Id bigint,
     @DeletedBy bigint = NULL,
     @ArchiveReason nvarchar(255) = NULL,
-    @AccountStatus nvarchar(30) = 'disabled',
+    @AccountStatus nvarchar(30) = 'inactive',
     @DriverStatus nvarchar(30) = 'inactive'
 AS
 BEGIN

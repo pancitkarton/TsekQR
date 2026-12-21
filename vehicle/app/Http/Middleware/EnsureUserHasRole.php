@@ -15,7 +15,12 @@ class EnsureUserHasRole
         $user = $request->user();
 
         abort_unless($user !== null, 401);
-        abort_unless($user->account_status === AccountStatus::Active, 403, 'Your account is not active.');
+        $allowsInactiveAccount = in_array('user', $roles, true);
+        $allowedStatuses = $allowsInactiveAccount
+            ? [AccountStatus::Active, AccountStatus::Inactive]
+            : [AccountStatus::Active];
+
+        abort_unless(in_array($user->account_status, $allowedStatuses, true), 403, 'Your account is not active.');
 
         $hasAllowedRole = collect($roles)
             ->map(fn (string $role): ?UserRole => UserRole::tryFrom($role))

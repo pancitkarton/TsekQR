@@ -14,7 +14,7 @@ return new class extends Migration
         $checks = [
             'users_role_check' => "ALTER TABLE dbo.users ADD CONSTRAINT users_role_check CHECK ([role] IN ('admin', 'security', 'user'))",
             'users_affiliation_check' => "ALTER TABLE dbo.users ADD CONSTRAINT users_affiliation_check CHECK ([affiliation] IS NULL OR [affiliation] IN ('student', 'faculty', 'staff'))",
-            'users_account_status_check' => "ALTER TABLE dbo.users ADD CONSTRAINT users_account_status_check CHECK ([account_status] IN ('pending', 'active', 'disabled'))",
+            'users_account_status_check' => "ALTER TABLE dbo.users ADD CONSTRAINT users_account_status_check CHECK ([account_status] IN ('pending', 'active', 'inactive'))",
             'users_driver_status_check' => "ALTER TABLE dbo.users ADD CONSTRAINT users_driver_status_check CHECK ([driver_status] IN ('active', 'inactive', 'suspended'))",
             'vehicles_status_check' => "ALTER TABLE dbo.vehicles ADD CONSTRAINT vehicles_status_check CHECK ([status] IN ('active', 'inactive'))",
             'vehicles_registration_status_check' => "ALTER TABLE dbo.vehicles ADD CONSTRAINT vehicles_registration_status_check CHECK ([registration_status] IN ('pending', 'approved', 'rejected'))",

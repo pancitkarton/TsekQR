@@ -51,6 +51,9 @@ Route::post('/admin/profile', [AdminProfileController::class, 'update'])
 Route::get('/admin/documents/{document}/view', [AdminDocumentController::class, 'view'])
     ->middleware(['auth', 'role:admin'])
     ->name('admin.documents.view');
+Route::get('/renewal-documents/{document}/view', [AdminDocumentController::class, 'viewRenewal'])
+    ->middleware('auth')
+    ->name('renewal.documents.view');
 
 Route::get('/security/documents/{document}/view', [AdminDocumentController::class, 'view'])
     ->middleware(['auth', 'role:security'])

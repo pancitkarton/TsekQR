@@ -51,7 +51,7 @@ class SqlCrudService
                 $id,
                 $deletedBy,
                 $reason,
-                $values['account_status'] ?? 'disabled',
+                $values['account_status'] ?? 'inactive',
                 $values['driver_status'] ?? 'inactive',
             ],
         );

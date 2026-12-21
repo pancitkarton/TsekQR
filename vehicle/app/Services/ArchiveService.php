@@ -34,7 +34,7 @@ class ArchiveService
             $previousAccountStatus = $target->account_status?->value ?? 'unknown';
             $previousDriverStatus = $target->driver_status?->value ?? 'unknown';
 
-            $target->account_status = AccountStatus::Disabled;
+            $target->account_status = AccountStatus::Inactive;
             $target->driver_status = DriverStatus::Inactive;
             $this->setArchiveMetadata($target, $admin, $reason);
             $crudDeleted = app(SqlCrudService::class)->softDeleteUser(
@@ -42,7 +42,7 @@ class ArchiveService
                 $admin->id,
                 trim($reason),
                 [
-                    'account_status' => AccountStatus::Disabled->value,
+                    'account_status' => AccountStatus::Inactive->value,
                     'driver_status' => DriverStatus::Inactive->value,
                 ],
             );
@@ -55,7 +55,7 @@ class ArchiveService
                 'USER_ARCHIVED',
                 $target->name,
                 sprintf(
-                    'Archived; account status %s -> disabled and driver status %s -> inactive. Reason: %s',
+                    'Archived; account status %s -> inactive and driver status %s -> inactive. Reason: %s',
                     $previousAccountStatus,
                     $previousDriverStatus,
                     mb_substr(trim($reason), 0, 700),

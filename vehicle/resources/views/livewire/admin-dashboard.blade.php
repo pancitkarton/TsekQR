@@ -15,6 +15,39 @@
         </div>
     @endif
 
+    {{-- VEHICLE RENEWAL APPLICATIONS --}}
+    @if ($activeTab === 'renewal-applications')
+        <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+            <div class="border-b border-[#eee7da] px-6 py-4">
+                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Vehicle Renewal Applications</h2>
+                <p class="mt-1 text-xs text-[#766a6d]">Review submitted renewal documents and reactivate eligibility only after approval.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
+                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]">
+                        <tr><th class="px-5 py-3">Owner</th><th class="px-5 py-3">Vehicle</th><th class="px-5 py-3">Renewal Reason</th><th class="px-5 py-3">Submitted</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Action</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#eee7da]">
+                        @forelse ($renewals as $renewal)
+                            <tr class="transition hover:bg-[#fbf8f1]/70">
+                                <td class="px-5 py-3.5"><p class="font-semibold text-[#35101a]">{{ $renewal['owner_name'] }}</p><p class="mt-1 text-[#766a6d]">{{ $renewal['affiliation'] }}</p></td>
+                                <td class="px-5 py-3.5"><p class="font-semibold text-[#5b1725]">{{ $renewal['plate_number'] }}</p><p class="mt-1 text-[#766a6d]">{{ $renewal['make'] }} {{ $renewal['model'] }} · {{ $renewal['vehicle_type'] }}</p></td>
+                                <td class="px-5 py-3.5">{{ $renewal['renewal_reason'] === 'academic_cutoff' ? 'Academic Cutoff' : 'OR Expiration' }}</td>
+                                <td class="px-5 py-3.5 text-[#766a6d]">{{ $renewal['submitted_at'] }}</td>
+                                <td class="px-5 py-3.5"><span class="rounded-lg px-2.5 py-1 text-[11px] font-semibold {{ $renewal['status'] === 'approved' ? 'bg-emerald-50 text-emerald-800' : ($renewal['status'] === 'rejected' ? 'bg-red-50 text-red-700' : 'bg-[#fff9e8] text-[#8b6b22]') }}">{{ ucfirst($renewal['status']) }}</span></td>
+                                <td class="px-5 py-3.5 text-right">
+                                    <button type="button" wire:click="openRenewalApplicationReview({{ $renewal['id'] }})" class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#45111d]">Review</button>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="px-5 py-8 text-center text-[#766a6d]">No vehicle renewal applications.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+
     {{-- 1. MAIN OVERVIEW --}}
     @if ($activeTab === 'overview')
         <div>
@@ -358,11 +391,17 @@
                                     <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold {{ $record['account_status'] === 'Active' ? 'border border-emerald-200 bg-emerald-50 text-emerald-800' : ($record['account_status'] === 'Suspended' ? 'border border-rose-200 bg-rose-50 text-[#800000]' : 'border border-[#e7d7ad] bg-[#fff9e8] text-[#8b6b22]') }}">
                                         {{ $record['account_status'] }}
                                     </span>
+                                    @if ($record['account_status'] === 'Inactive')
+                                        <p class="mt-1 max-w-48 text-[10px] leading-4 text-[#766a6d]">Academic cutoff reached</p>
+                                    @endif
                                 </td>
                                 <td class="px-5 py-3.5">
                                     <span class="inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold {{ $record['vehicle_status'] === 'ACTIVE' ? 'border border-emerald-200 bg-emerald-50 text-emerald-800' : 'border border-[#e4daca] bg-[#fbf8f1] text-[#766a6d]' }}">
                                         {{ $record['vehicle_status'] }}
                                     </span>
+                                    @if ($record['vehicle_status'] !== 'ACTIVE' && ! empty($record['inactivity_reason'] ?? null))
+                                        <p class="mt-1 max-w-48 text-[10px] leading-4 text-[#766a6d]">{{ $record['inactivity_reason'] }}</p>
+                                    @endif
                                 </td>
                                 <td class="px-5 py-3.5 text-right"><button type="button" wire:click="openVehicleEditor({{ $record['id'] }})" class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#45111d]">Edit vehicle</button></td>
                             </tr>
@@ -434,7 +473,7 @@
                                     <td class="px-5 py-3.5 text-[#3d3033]">{{ $user['id_number'] ?: 'Not provided' }}</td>
                                     <td class="px-5 py-3.5 text-[#766a6d]">{{ ucfirst($user['affiliation']) }}</td>
                                     <td class="px-5 py-3.5 font-semibold text-[#5b1725]">{{ $user['vehicle_count'] }}</td>
-                                    <td class="px-5 py-3.5"><span class="inline-flex rounded-lg border px-2.5 py-1 text-[11px] font-semibold uppercase {{ $user['driver_status'] === 'suspended' ? 'border-rose-200 bg-rose-50 text-[#800000]' : ($user['account_status'] === 'active' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : ($user['account_status'] === 'disabled' ? 'border-gray-300 bg-gray-100 text-gray-600' : 'border-[#e7d7ad] bg-[#fff9e8] text-[#8b6b22]')) }}">{{ $user['driver_status'] === 'suspended' ? 'Suspended' : $user['account_status'] }}</span></td>
+                                    <td class="px-5 py-3.5"><span class="inline-flex rounded-lg border px-2.5 py-1 text-[11px] font-semibold uppercase {{ $user['driver_status'] === 'suspended' ? 'border-rose-200 bg-rose-50 text-[#800000]' : ($user['account_status'] === 'active' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : ($user['account_status'] === 'inactive' ? 'border-gray-300 bg-gray-100 text-gray-600' : 'border-[#e7d7ad] bg-[#fff9e8] text-[#8b6b22]')) }}">{{ $user['driver_status'] === 'suspended' ? 'Suspended' : $user['account_status'] }}</span></td>
                                     <td class="px-5 py-3.5 text-right"><button type="button" wire:click="openUserEditor({{ $user['id'] }})" class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#45111d]">Edit profile</button></td>
                                 </tr>
                             @empty
@@ -468,7 +507,7 @@
                         <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Full name</label><input wire:model.defer="editingUserName" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">@error('editingUserName')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
                         <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Email</label><input wire:model.defer="editingUserEmail" type="email" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">@error('editingUserEmail')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
                         <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">ID number</label><input wire:model.defer="editingUserIdNumber" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">@error('editingUserIdNumber')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
-                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Account status</label><select wire:model.defer="editingUserAccountStatus" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"><option value="pending">Pending</option><option value="active">Active</option><option value="disabled">Disabled</option></select>@error('editingUserAccountStatus')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
+                        <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Account status</label><select wire:model.defer="editingUserAccountStatus" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"><option value="pending">Pending</option><option value="active">Active</option><option value="inactive">Inactive</option></select>@error('editingUserAccountStatus')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
                     </div>
                         <div class="mt-5 flex flex-col-reverse gap-3 border-t border-[#eee7da] pt-4 sm:flex-row sm:items-center sm:justify-between">
                             <button type="button" wire:click="$dispatch('archive-request', { type: 'user', id: {{ $editingUserId }} })" wire:loading.attr="disabled" class="min-h-11 cursor-pointer rounded-xl border border-red-200 px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-100 disabled:cursor-not-allowed disabled:opacity-60">Archive user</button>
@@ -900,6 +939,48 @@
         </div>
     @endif
 
+    @if ($reviewingRenewalId)
+        <template x-teleport="body">
+        <div x-cloak class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#241a1d]/20 p-4 backdrop-blur-sm sm:p-6">
+            @php
+                $renewal = \App\Models\VehicleRenewalApplication::with(['owner', 'vehicle', 'document'])->find($reviewingRenewalId);
+            @endphp
+            @if ($renewal)
+                <div class="my-4 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-6 shadow-2xl sm:p-8">
+                    <div class="flex items-start justify-between border-b border-[#eee7da] pb-4">
+                        <div><h3 class="text-xl font-semibold text-[#35101a]">Review Vehicle Renewal</h3><p class="mt-1 text-xs text-[#766a6d]">{{ $renewal->vehicle?->plate_number }}</p></div>
+                        <button type="button" wire:click="closeRenewalReview" class="cursor-pointer text-xl text-[#766a6d]">&times;</button>
+                    </div>
+                    <dl class="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+                        <div><dt class="text-xs text-[#766a6d]">Owner</dt><dd class="mt-1 font-semibold">{{ $renewal->owner?->name }}</dd></div>
+                        <div><dt class="text-xs text-[#766a6d]">Affiliation</dt><dd class="mt-1 font-semibold">{{ ucfirst($renewal->owner?->affiliation?->value ?? 'Not provided') }}</dd></div>
+                        <div><dt class="text-xs text-[#766a6d]">Renewal reason</dt><dd class="mt-1 font-semibold">{{ $renewal->renewal_reason === \App\Enums\RenewalReason::AcademicCutoff ? 'Academic Cutoff' : 'OR Expiration' }}</dd></div>
+                        <div><dt class="text-xs text-[#766a6d]">Submitted</dt><dd class="mt-1 font-semibold">{{ $renewal->created_at?->format('M d, Y h:i A') }}</dd></div>
+                    </dl>
+                    @if ($renewal->document)
+                        <a href="{{ route('renewal.documents.view', $renewal->document) }}" target="_blank" rel="noopener" class="mt-5 block rounded-xl border border-[#d9b451] bg-[#fff9e8] px-4 py-3 text-sm font-semibold text-[#5b1725] hover:bg-[#f3ead3]">Open submitted document: {{ $renewal->document->file_name }}</a>
+                    @endif
+                    @if ($renewal->renewal_reason === \App\Enums\RenewalReason::OrExpiration)
+                        <label class="mt-5 block text-xs font-semibold text-[#35101a]">New OR expiration date
+                            <input type="date" wire:model="renewalOrExpiry" class="mt-1 w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm">
+                        </label>
+                        @error('renewalOrExpiry')<p class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>@enderror
+                    @endif
+                    <label class="mt-5 block text-xs font-semibold text-[#35101a]">Administrator remarks
+                        <textarea wire:model="renewalRemarks" rows="3" placeholder="Optional approval remarks or required rejection reason" class="mt-1 w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm"></textarea>
+                    </label>
+                    @error('renewalRemarks')<p class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>@enderror
+                    <div class="mt-6 flex justify-end gap-3 border-t border-[#eee7da] pt-5">
+                        <button type="button" wire:click="closeRenewalReview" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725]">Cancel</button>
+                        <button type="button" wire:click="declineRenewal({{ $renewal->id }})" wire:loading.attr="disabled" class="cursor-pointer rounded-xl border border-red-300 px-4 py-2.5 text-xs font-semibold text-red-700">Decline</button>
+                        <button type="button" wire:click="approveRenewal({{ $renewal->id }})" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-[#800000] px-5 py-2.5 text-xs font-semibold text-white">Approve</button>
+                    </div>
+                </div>
+            @endif
+        </div>
+        </template>
+    @endif
+
     {{-- Manual Credential Verification Modal --}}
 @php
     $reviewingRenewal = $this->reviewingRenewal;
@@ -922,6 +1003,9 @@
                     </div>
 
                     <div class="space-y-2.5 text-sm text-[#3d3033]">
+                        @if ($approvalError)
+                            <p class="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">{{ $approvalError }}</p>
+                        @endif
                         <p><strong class="font-semibold text-[#35101a]">Registered Owner:</strong> {{ data_get($this->reviewingRecord, 'owner_name', '') }} ({{ data_get($this->reviewingRecord, 'role', '') }})</p>
                         <p><strong class="font-semibold text-[#35101a]">Vehicle Type:</strong> {{ data_get($this->reviewingRecord, 'vehicle_type', '') }}</p>
                     @if ($reviewingRenewal)

@@ -43,6 +43,7 @@ class Vehicle extends Model
     public function statusHistories(): HasMany { return $this->hasMany(VehicleStatusHistory::class, 'vehicle_id')->latest('created_at'); }
     public function accessLogs(): HasMany { return $this->hasMany(AccessLog::class, 'vehicle_id')->latest('scanned_at'); }
     public function violationLogs(): HasMany { return $this->hasMany(ViolationLog::class, 'vehicle_id')->latest('recorded_at'); }
+    public function renewalApplications(): HasMany { return $this->hasMany(VehicleRenewalApplication::class, 'vehicle_id')->latest('created_at'); }
     public function documents(): MorphMany { return $this->morphMany(Document::class, 'documentable'); }
     public function registrations(): HasMany { return $this->hasMany(VehicleRegistration::class)->latest('submitted_at'); }
     public function latestRegistration(): \Illuminate\Database\Eloquent\Relations\HasOne { return $this->hasOne(VehicleRegistration::class)->latestOfMany('submitted_at'); }

@@ -1,11 +1,24 @@
 <x-layouts.admin dashboard-type="owner" title="TsekQR - Vehicle Owner Dashboard">
     @php
         $user = auth()->user();
-        $vehicles = $user->drivenVehicles()->with(['documents', 'registrations.documents', 'latestApprovedRegistration'])->withCount('documents')->latest('created_at')->get();
+        try {
+            app(\App\Services\EligibilityStatusService::class)->sync();
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
+        $user->refresh();
+        $vehicles = $user->drivenVehicles()
+            ->with(['documents', 'registrations.documents', 'latestApprovedRegistration'])
+            ->withCount('documents')
+            ->latest('created_at')
+            ->get();
         $rejectedRenewals = $vehicles->map(fn ($vehicle) => [
             'vehicle' => $vehicle,
             'registration' => $vehicle->registrations->sortByDesc('id')->first(),
         ])->filter(fn ($item) => $item['registration']?->status === \App\Enums\RegistrationStatus::Rejected);
+        $eligibilityService = app(\App\Services\EligibilityStatusService::class);
+        $academicReason = $eligibilityService->academicReason($user);
+        $expiredOrVehicles = $vehicles->filter(fn ($vehicle) => $eligibilityService->orReason($vehicle) !== null);
         $uploadedDocuments = \App\Models\Document::query()->where('uploaded_by_user_id', $user->id)->get();
         $documents = $vehicles->flatMap(fn ($vehicle) => $vehicle->documents)->concat($user->documents()->get())->concat($uploadedDocuments)->unique('id')->sortByDesc('created_at');
         $profilePhoto = $user->documents()->where('document_type', 'driver_photo')->latest('created_at')->first() ?? $uploadedDocuments->where('document_type', 'driver_photo')->sortByDesc('created_at')->first();
@@ -30,6 +43,24 @@
         @endforeach
         <section x-show="activeSection === 'overview'" x-cloak x-transition.opacity.duration.200ms class="space-y-6">
             <div><h2 class="text-2xl font-semibold tracking-tight text-[#35101a]">Welcome, {{ $user->name }}!</h2><p class="mt-1 text-sm text-[#766a6d]">A quick look at your registered vehicles and campus access.</p></div>
+            @if ($academicReason || $expiredOrVehicles->isNotEmpty())
+                <section class="rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm">
+                    <h3 class="font-semibold text-red-900">Renewal required</h3>
+                    @if ($academicReason)
+                        <p class="mt-2 text-sm text-red-800">{{ $academicReason }}. Your account and associated vehicles are inactive.</p>
+                        @if ($user->affiliation?->value === 'student')
+                            <p class="mt-1 text-xs text-red-700">Required document: Valid Certificate of Registration (COR).</p>
+                        @else
+                            <p class="mt-1 text-xs text-red-700">Required document: Valid Employee ID.</p>
+                        @endif
+                    @endif
+                    @foreach ($expiredOrVehicles as $vehicle)
+                        <p class="mt-2 text-sm text-red-800">{{ $vehicle->plate_number }}: {{ $eligibilityService->orReason($vehicle) }}. This vehicle is inactive.</p>
+                        <p class="mt-1 text-xs text-red-700">Required document: Updated Official Receipt (OR).</p>
+                    @endforeach
+                    <button type="button" @click="activeSection = 'renewal'" class="mt-4 cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#5b1725]">Open Renewal Application</button>
+                </section>
+            @endif
             <div class="owner-kpis grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"><article class="rounded-2xl border bg-white p-5 shadow-sm"><p class="text-xs text-[#766a6d]">Registered vehicles</p><p class="mt-2 text-3xl font-semibold text-[#35101a]">{{ $vehicles->count() }}</p></article><article class="rounded-2xl border bg-white p-5 shadow-sm"><p class="text-xs text-[#766a6d]">Active vehicles</p><p class="mt-2 text-3xl font-semibold text-emerald-700">{{ $activeVehicles->count() }}</p></article><article class="rounded-2xl border bg-white p-5 shadow-sm"><p class="text-xs text-[#766a6d]">Recorded movements</p><p class="mt-2 text-3xl font-semibold text-sky-700">{{ $accessLogs->count() }}</p></article><article class="rounded-2xl border bg-white p-5 shadow-sm"><p class="text-xs text-[#766a6d]">Pending review</p><p class="mt-2 text-3xl font-semibold text-amber-700">{{ $vehicles->where('registration_status', \App\Enums\RegistrationStatus::Pending)->count() }}</p></article></div>
             <section class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm"><div class="flex items-center justify-between"><div><h3 class="font-semibold text-[#35101a]">My vehicles</h3><p class="mt-1 text-xs text-[#766a6d]">Live vehicle records linked to your account</p></div><button type="button" @click="activeSection = 'vehicle'" class="cursor-pointer text-xs font-semibold text-[#800000] hover:underline">View details</button></div><div class="mt-4 grid gap-4 md:grid-cols-2">@forelse ($vehicles as $vehicle)<article class="rounded-xl border border-[#eee7da] bg-[#fbf8f1] p-4 transition hover:-translate-y-0.5 hover:border-[#d9b451]"><div class="flex items-start justify-between gap-3"><div><p class="text-xs text-[#766a6d]">{{ $vehicle->vehicle_type }}</p><h4 class="mt-1 text-lg font-semibold text-[#35101a]">{{ $vehicle->plate_number }}</h4></div><span class="rounded-full px-2.5 py-1 text-[10px] font-semibold {{ $vehicle->isActive() ? 'bg-emerald-50 text-emerald-800' : ($vehicle->isPending() ? 'bg-[#fff9e8] text-[#8b6b22]' : 'bg-gray-100 text-gray-600') }}">{{ ucfirst($vehicle->status?->value ?? 'inactive') }}</span></div><dl class="mt-4 grid grid-cols-2 gap-3 text-xs"><div><dt class="text-[#766a6d]">Make and model</dt><dd class="mt-1 font-semibold text-[#35101a]">{{ $vehicle->make }} {{ $vehicle->model }}</dd></div><div><dt class="text-[#766a6d]">Color</dt><dd class="mt-1 font-semibold text-[#35101a]">{{ $vehicle->color }}</dd></div></dl></article>@empty<p class="rounded-xl bg-[#fbf8f1] p-4 text-sm text-[#766a6d]">No vehicles are currently linked to your account.</p>@endforelse</div></section>
             <section class="grid gap-4 lg:grid-cols-2"><article class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm"><h3 class="mt-1 font-semibold text-[#35101a]">Account standing</h3><p class="mt-3 text-sm text-[#766a6d]">{{ ucfirst($user->account_status?->value ?? 'pending') }}</p></article><article class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm"><h3 class="mt-1 font-semibold text-[#35101a]">Registration updates</h3><p class="mt-3 text-sm text-[#766a6d]">{{ $vehicles->where('registration_status', \App\Enums\RegistrationStatus::Pending)->count() > 0 ? 'Your vehicle registration is still awaiting review.' : ($approvedVehicles->isNotEmpty() ? 'Your approved vehicle is eligible for campus access.' : 'No new registration notices.') }}</p></article></section>
@@ -330,6 +361,14 @@
                     <p class="rounded-xl bg-[#fbf8f1] p-4 text-sm text-[#766a6d]">No vehicle registration found.</p>
                 @endforelse
             </div>
+        </section>
+
+        <section x-show="activeSection === 'renewal'" x-cloak x-transition.opacity.duration.200ms class="space-y-5">
+            <div>
+                <h2 class="text-2xl font-semibold tracking-tight text-[#35101a]">Renewal Application</h2>
+                <p class="mt-1 text-sm text-[#766a6d]">Review your renewal requirement and prepare the required document.</p>
+            </div>
+            <livewire:renewal-application />
         </section>
 
 <section x-show="activeSection === 'documents'" x-cloak x-transition.opacity.duration.200ms class="space-y-5"><div><h2 class="text-2xl font-semibold tracking-tight text-[#35101a]">My Documents</h2><p class="mt-1 text-sm text-[#766a6d]">Documents grouped by vehicle to keep each OR/CR easy to identify.</p></div><section x-show="activeSection === 'documents'" x-cloak x-transition.opacity.duration.200ms class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm"><div class="border-b border-[#eee7da] pb-3"><h3 class="mt-1 text-lg font-semibold text-[#35101a]">One-time identity documents</h3><p class="mt-1 text-xs text-[#766a6d]">These documents are uploaded once for your account and are view-only.</p></div><div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">@forelse ($user->documents()->get() as $document)<article class="rounded-xl border border-[#eee7da] bg-[#fbf8f1] p-4"><p class="text-xs font-semibold uppercase text-[#5b1725]">{{ str_replace('_', ' ', $document->document_type) }}</p><a href="{{ route('vehicle-owner.documents.view', $document) }}" target="_blank" rel="noopener" class="mt-2 block truncate text-xs font-medium text-[#800000] underline hover:text-[#5b1725]" title="{{ $document->file_name }}">{{ $document->file_name }}</a><p class="mt-1 text-[11px] text-[#766a6d]">View only</p></article>@empty<p class="text-sm text-[#766a6d]">No account documents were uploaded.</p>@endforelse</div></section><div class="space-y-5">@forelse ($vehicles as $vehicle)<section class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm"><div class="border-b border-[#eee7da] pb-3"><h3 class="mt-1 text-lg font-semibold text-[#35101a]">{{ $vehicle->plate_number }}</h3><p class="mt-1 text-xs text-[#766a6d]">{{ $vehicle->make }} {{ $vehicle->model }} -· {{ $vehicle->vehicle_type }}</p></div><div class="mt-4 grid gap-3 sm:grid-cols-2">@forelse ($vehicle->documents as $document)<article class="rounded-xl border border-[#eee7da] bg-[#fbf8f1] p-4"><p class="text-xs font-semibold uppercase text-[#5b1725]">{{ str_replace('_', ' ', $document->document_type) }}</p><a href="{{ route('vehicle-owner.documents.view', $document) }}" target="_blank" rel="noopener" class="mt-2 block truncate text-xs font-medium text-[#800000] underline hover:text-[#5b1725]" title="{{ $document->file_name }}">{{ $document->file_name }}</a><p class="mt-1 text-[11px] text-[#766a6d]">View only</p></article>@empty<p class="text-sm text-[#766a6d]">No documents uploaded for this vehicle.</p>@endforelse</div></section>@empty<div class="rounded-2xl border border-dashed border-[#d9b451] bg-[#fff9e8] p-6 text-sm text-[#766a6d]">No vehicle documents were found.</div>@endforelse</div></section>

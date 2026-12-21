@@ -15,7 +15,28 @@
         </div>
     </div>
 
-    <div id="qr-reader" wire:ignore class="mt-5 flex min-h-64 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-[#d9b451]/70 bg-[#fbf8f1] p-6 text-center"><div class="space-y-2 text-[#766a6d]"><div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-[#800000] shadow-sm"><svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h2v2h-2zM19 15v5M15 19h2" /></svg></div><p class="font-semibold text-[#35101a]">QR camera preview</p><p class="max-w-sm text-xs leading-5">Click <strong class="text-[#800000]">Start camera</strong> to scan a registered vehicle or temporary pass.</p></div></div>
+    <style>
+        #qr-reader { min-height: 420px; }
+        #qr-reader video {
+            width: 100% !important;
+            height: 420px !important;
+            object-fit: cover;
+            border-radius: 0.75rem;
+        }
+        #qr-reader__scan_region {
+            min-height: 420px !important;
+        }
+        @media (max-width: 640px) {
+            #qr-reader { min-height: 300px; }
+            #qr-reader video,
+            #qr-reader__scan_region { height: 300px !important; min-height: 300px !important; }
+        }
+    </style>
+    <div id="qr-reader" wire:ignore class="mt-5 relative flex items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-[#d9b451]/70 bg-[#35101a] text-center">
+        <div class="absolute inset-0 z-10 pointer-events-none flex items-end justify-center pb-4">
+            <p class="rounded-lg bg-[#241a1d]/75 px-3 py-2 text-xs font-semibold text-white">Hold the QR code anywhere inside the camera frame</p>
+        </div>
+    </div>
     <div class="mt-4 flex flex-wrap gap-2"><button type="button" @click="cameraRunning = true" onclick="window.startVehicleQrScanner?.()" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#5b1725]">Start camera</button><button type="button" x-show="cameraRunning" @click="cameraRunning = false" onclick="window.stopVehicleQrScanner?.()" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:bg-[#fff9e8]">Stop camera</button></div>
 
     @if ($vehiclePlate)
@@ -47,6 +68,7 @@
             <div><dt class="text-[#766a6d]">Vehicle type</dt><dd class="mt-1 font-semibold text-[#35101a]">{{ $vehicleType }}</dd></div>
             <div><dt class="text-[#766a6d]">Make and model</dt><dd class="mt-1 font-semibold text-[#35101a]">{{ $vehicleMakeModel ?: 'Not provided' }}</dd></div>
             <div><dt class="text-[#766a6d]">Color</dt><dd class="mt-1 font-semibold text-[#35101a]">{{ $vehicleColor ?: 'Not provided' }}</dd></div>
+            <div><dt class="text-[#766a6d]">OR expiry</dt><dd class="mt-1 font-semibold text-[#35101a]">{{ $vehicleOrExpiry ?: 'Not provided' }}</dd></div>
         </dl>
     </div>
     <div class="mt-5 grid gap-3 sm:grid-cols-2">
@@ -86,14 +108,34 @@
  @script
 <script>
     let vehicleQrScanner = null;
+    let qrDecoded = false;
     window.startVehicleQrScanner = async () => {
         if (vehicleQrScanner) return;
         try {
             vehicleQrScanner = new Html5Qrcode('qr-reader');
-            await vehicleQrScanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 250, height: 250 } }, async (decodedText) => {
-                await window.stopVehicleQrScanner();
-                await $wire.set('qrToken', decodedText);
-                await $wire.call('scanVehicle');
+            qrDecoded = false;
+            await vehicleQrScanner.start(
+                { facingMode: { ideal: 'environment' } },
+                {
+                    fps: 15,
+                    aspectRatio: 1.7777778,
+                    qrbox: (viewfinderWidth, viewfinderHeight) => ({
+                        width: Math.floor(viewfinderWidth * 0.90),
+                        height: Math.floor(viewfinderHeight * 0.90),
+                    }),
+                    videoConstraints: {
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        facingMode: { ideal: 'environment' },
+                    },
+                },
+                async (decodedText) => {
+                    if (qrDecoded) return;
+                    qrDecoded = true;
+                    await $wire.set('scanResult', 'QR detected. Looking up vehicle...');
+                    await $wire.set('statusColor', 'amber');
+                    await $wire.call('scanVehicle', decodedText);
+                    await window.stopVehicleQrScanner();
             }, () => {});
         } catch (error) {
             vehicleQrScanner = null;
@@ -103,9 +145,19 @@
     };
     window.stopVehicleQrScanner = async () => {
         if (!vehicleQrScanner) return;
-        await vehicleQrScanner.stop();
-        vehicleQrScanner.clear();
-        vehicleQrScanner = null;
+        try {
+            await vehicleQrScanner.stop();
+        } catch (error) {
+            console.warn('QR scanner stop was already completed.', error);
+        } finally {
+            try {
+                vehicleQrScanner.clear();
+            } catch (error) {
+                console.warn('QR scanner preview cleanup was incomplete.', error);
+            }
+            vehicleQrScanner = null;
+            qrDecoded = false;
+        }
     };
 </script>
 @endscript
