@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Services\SqlCrudService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,7 +58,10 @@ class AdminProfileController extends Controller
                     $updates['photo_path'] = $storedPhotoPath;
                 }
 
-                $user->update($updates);
+                $crudUpdated = app(SqlCrudService::class)->updateUser($user->id, $updates);
+                if (! $crudUpdated) {
+                    $user->update($updates);
+                }
             });
         } catch (Throwable $exception) {
             if ($storedPhotoPath) {

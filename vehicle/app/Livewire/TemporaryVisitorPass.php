@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\TemporaryVisitor;
+use App\Services\SqlCrudService;
 use Illuminate\Support\Str;
 use Livewire\Component;
 
@@ -41,7 +42,7 @@ class TemporaryVisitorPass extends Component
             ? $now->copy()->setTime(21, 0, 0)
             : $now->copy()->addHours((int) $data['durationHours']);
 
-        $this->createdVisitor = TemporaryVisitor::create([
+        $values = [
             'qr_token' => Str::random(64),
             'vehicle_plate' => strtoupper($data['vehiclePlate']),
             'vehicle_type' => $data['vehicleType'] === 'Other'
@@ -57,7 +58,11 @@ class TemporaryVisitorPass extends Component
             'valid_from' => $now,
             'expires_at' => $expiresAt,
             'status' => 'active',
-        ]);
+        ];
+        $visitorId = app(SqlCrudService::class)->createTemporaryVisitor($values);
+        $this->createdVisitor = $visitorId
+            ? TemporaryVisitor::findOrFail($visitorId)
+            : TemporaryVisitor::create($values);
     }
 
     public function render()

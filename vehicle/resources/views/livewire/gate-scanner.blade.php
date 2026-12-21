@@ -1,9 +1,22 @@
 <div x-data="{ showVerifyConfirm: false, showReportConfirm: false, cameraRunning: false, confirmMovement: 'entry' }" wire:poll.10s class="rounded-2xl border border-[#e8dfce] bg-white p-5 text-[#241a1d] shadow-sm sm:p-6">
     <div class="flex items-start justify-between gap-4"><div><h3 class="mt-1 text-lg font-semibold text-[#35101a]">Scan vehicle or temporary QR code</h3><p class="mt-1 text-sm text-[#766a6d]">Review the details, then record movement or report an incident.</p></div><span class="rounded-full bg-[#fff9e8] px-2.5 py-1 text-[10px] font-semibold text-[#8b6b22]">Camera</span></div>
 
+    <div class="mt-5 grid gap-4 md:grid-cols-2">
+        <div class="rounded-xl border border-[#eee7da] p-4">
+            <label for="qrToken" class="block text-xs font-semibold text-[#35101a]">Enter QR Token</label>
+            <div class="mt-2 flex gap-2">
+                <input wire:model="qrToken" id="qrToken" type="text" class="min-w-0 flex-1 rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#d9b451]" placeholder="Vehicle or temporary-pass token">
+                <button wire:click="scanVehicle" type="button" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white">Find</button>
+            </div>
+        </div>
+        <div class="rounded-xl border border-[#eee7da] p-4">
+            <p class="mb-3 text-xs font-semibold text-[#35101a]">Search Plate Number</p>
+            <livewire:plate-search :navigate-to-scanner="true" />
+        </div>
+    </div>
+
     <div id="qr-reader" wire:ignore class="mt-5 flex min-h-64 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-[#d9b451]/70 bg-[#fbf8f1] p-6 text-center"><div class="space-y-2 text-[#766a6d]"><div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-[#800000] shadow-sm"><svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h2v2h-2zM19 15v5M15 19h2" /></svg></div><p class="font-semibold text-[#35101a]">QR camera preview</p><p class="max-w-sm text-xs leading-5">Click <strong class="text-[#800000]">Start camera</strong> to scan a registered vehicle or temporary pass.</p></div></div>
     <div class="mt-4 flex flex-wrap gap-2"><button type="button" @click="cameraRunning = true" onclick="window.startVehicleQrScanner?.()" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#5b1725]">Start camera</button><button type="button" x-show="cameraRunning" @click="cameraRunning = false" onclick="window.stopVehicleQrScanner?.()" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:bg-[#fff9e8]">Stop camera</button></div>
-    <div class="mt-5 border-t border-[#eee7da] pt-5"><label for="qrToken" class="block text-xs font-semibold text-[#35101a]">Or enter a QR token manually</label><div class="mt-2 flex gap-2"><input wire:model="qrToken" id="qrToken" type="text" class="min-w-0 flex-1 rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#d9b451]" placeholder="Vehicle or temporary-pass token"><button wire:click="scanVehicle" type="button" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white">Find</button></div></div>
 
     @if ($vehiclePlate)
         <div class="mt-5 rounded-xl border border-[#e7d7ad] bg-[#fff9e8] p-4">

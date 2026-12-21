@@ -7,6 +7,8 @@ use App\Models\Document;
 use App\Models\TemporaryVisitor;
 use App\Models\Vehicle;
 use App\Models\ViolationLog;
+use App\Services\SqlCrudService;
+use App\Services\PlateSearchService;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -28,6 +30,8 @@ class SecurityViolationReport extends Component
     public ?string $subjectLabel = null;
     public ?string $message = null;
     public ?string $messageType = null;
+    public int $searchLimit = 5;
+    public bool $hasMoreResults = false;
 
     #[On('prepare-violation-report')]
     public function prepareFromScan(?int $vehicleId = null, ?int $temporaryVisitorId = null, ?string $qrToken = null): void
@@ -64,30 +68,78 @@ class SecurityViolationReport extends Component
 
     public function findSubject(): void
     {
-        $this->resetSubject();
+        $this->searchLimit = 5;
+        $this->runSubjectSearch(true);
+    }
+
+    public function updatedLookup(): void
+    {
+        $this->liveSearch();
+    }
+
+    public function liveSearch(): void
+    {
+        $this->searchLimit = 5;
+        $this->runSubjectSearch(false);
+    }
+
+    public function seeMoreResults(): void
+    {
+        $this->searchLimit += 5;
+        $this->runSubjectSearch(false, false);
+    }
+
+    private function runSubjectSearch(bool $manual, bool $resetSubject = true): void
+    {
+        if ($resetSubject) {
+            $this->resetSubject();
+        }
 
         $lookup = trim($this->lookup ?: $this->qrToken, " \t\n\r\0\x0B\"'");
 
         if ($lookup === '') {
-            $this->setMessage('Enter a QR token, plate number, or owner name.', 'error');
+            $this->searchResults = [];
+            $this->hasMoreResults = false;
+
+            if ($manual) {
+                $this->setMessage('Enter a QR token, plate number, or owner name.', 'error');
+            }
 
             return;
         }
 
-        $temporaryPasses = TemporaryVisitor::query()
-            ->where('qr_token', $lookup)
-            ->orWhere('vehicle_plate', $lookup)
-            ->orWhere('owner_name', 'like', '%'.$lookup.'%')
-            ->get();
+        $resultLimit = $this->searchLimit + 1;
 
-        $vehicles = Vehicle::query()
+        $normalizedLookup = app(PlateSearchService::class)->normalize($lookup);
+        $temporaryPasses = $normalizedLookup !== ''
+            ? TemporaryVisitor::query()
+                ->where(function ($query) use ($lookup, $normalizedLookup): void {
+                    $query->where('owner_name', 'like', '%'.$lookup.'%')
+                        ->orWhere('qr_token', 'like', '%'.$lookup.'%')
+                        ->orWhereRaw(
+                            "UPPER(REPLACE(REPLACE(REPLACE(vehicle_plate, ' ', ''), '-', ''), '_', '')) LIKE ?",
+                            ['%'.$normalizedLookup.'%'],
+                        );
+                })
+                ->limit($resultLimit)
+                ->get()
+            : collect();
+
+        $plateVehicles = app(PlateSearchService::class)->search($lookup, $resultLimit);
+        $otherVehicles = Vehicle::query()
             ->with('driver')
-            ->where('qr_code_reference', $lookup)
-            ->orWhere('plate_number', $lookup)
-            ->orWhereHas('driver', fn ($query) => $query->where('name', 'like', '%'.$lookup.'%'))
+            ->where(function ($query) use ($lookup): void {
+                $query->where('qr_code_reference', 'like', '%'.$lookup.'%')
+                    ->orWhereHas('driver', fn ($driverQuery) => $driverQuery->where('name', 'like', '%'.$lookup.'%'));
+            })
+            ->limit($resultLimit)
             ->get();
+        $vehicles = $plateVehicles
+            ->concat($otherVehicles)
+            ->unique('id')
+            ->take($resultLimit);
 
-        $this->searchResults = [
+        $allResults = [
             ...$vehicles->map(fn (Vehicle $vehicle): array => [
                 'kind' => 'vehicle',
                 'id' => $vehicle->id,
@@ -102,12 +154,17 @@ class SecurityViolationReport extends Component
             ]),
         ];
 
-        if (count($this->searchResults) === 1) {
+        $this->hasMoreResults = count($allResults) > $this->searchLimit;
+        $this->searchResults = array_slice($allResults, 0, $this->searchLimit);
+
+        if ($manual && count($this->searchResults) === 1) {
             $this->selectSearchResult($this->searchResults[0]['kind'], $this->searchResults[0]['id']);
         } elseif (count($this->searchResults) > 1) {
             $this->setMessage('Select the exact vehicle or temporary pass.', 'success');
+        } elseif (count($this->searchResults) === 1) {
+            $this->setMessage('Select the matching vehicle or temporary pass.', 'success');
         } else {
-            $this->setMessage('No registered vehicle or temporary pass matches this search.', 'error');
+            $this->setMessage('No registered vehicle or temporary pass matches this search.', $manual ? 'error' : 'success');
         }
     }
 
@@ -150,7 +207,7 @@ class SecurityViolationReport extends Component
             return;
         }
 
-        $violation = ViolationLog::create([
+        $violationValues = [
             'vehicle_id' => $this->vehicleId,
             'temporary_visitor_id' => $this->temporaryVisitorId,
             'offending_user_id' => $this->offendingUserId,
@@ -159,7 +216,15 @@ class SecurityViolationReport extends Component
             'violation_details' => '['.$this->violationType.'] '.$this->details,
             'status' => ViolationStatus::Reported,
             'recorded_at' => now(),
+        ];
+        $violationId = app(SqlCrudService::class)->createViolation([
+            ...$violationValues,
+            'status' => $violationValues['status']->value,
+            'recorded_at' => now(),
         ]);
+        $violation = $violationId
+            ? ViolationLog::findOrFail($violationId)
+            : ViolationLog::create($violationValues);
 
         foreach ($this->proofImages as $proofImage) {
             if (! $proofImage instanceof TemporaryUploadedFile) {
@@ -168,7 +233,7 @@ class SecurityViolationReport extends Component
 
             $path = $proofImage->store('violation-evidence', 'public');
 
-            Document::create([
+            $documentValues = [
                 'documentable_type' => ViolationLog::class,
                 'documentable_id' => $violation->id,
                 'document_type' => 'violation_evidence',
@@ -177,7 +242,15 @@ class SecurityViolationReport extends Component
                 'mime_type' => $proofImage->getMimeType(),
                 'file_size' => $proofImage->getSize(),
                 'uploaded_by_user_id' => auth()->id(),
+            ];
+            $documentId = app(SqlCrudService::class)->createDocument([
+                ...$documentValues,
+                'documentable_type' => (new ViolationLog)->getMorphClass(),
+                'documentable_id' => $violation->id,
             ]);
+            if (! $documentId) {
+                Document::create($documentValues);
+            }
         }
 
         $this->reset([
@@ -194,7 +267,7 @@ class SecurityViolationReport extends Component
         ]);
 
         $this->setMessage('Violation report submitted to the administrator for review.', 'success');
-        $this->dispatch('violation-reported');
+        $this->dispatch('violation-report-submitted');
     }
 
     public function removeProofImage(int $index): void

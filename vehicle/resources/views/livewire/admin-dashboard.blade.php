@@ -42,8 +42,7 @@
                 <p class="mt-2 text-3xl font-semibold tracking-tight text-[#5b1725]">{{ $kpis['approved_vehicles'] }} <span class="text-xs font-medium text-[#766a6d]">of {{ $kpis['total_vehicles'] }}</span></p>
             </div>
         </div>
-
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4">
             <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
                 <div class="flex items-center justify-between">
                     <div>
@@ -66,6 +65,7 @@
                 </div>
             </div>
 
+            {{-- Registration status card hidden temporarily; restore by removing this Blade comment.
             <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
                 <h2 class="mt-1 text-base font-semibold text-[#35101a]">Registration status</h2>
                 <div class="mt-4 grid grid-cols-2 gap-3">
@@ -75,9 +75,10 @@
                     <div class="rounded-xl bg-[#fff1f2] p-3"><p class="text-xs text-rose-700">Suspended accounts</p><p class="mt-1 text-xl font-semibold text-rose-900">{{ $kpis['suspended_users'] }}</p></div>
                 </div>
             </div>
+            --}}
         </div>
 
-        {{-- Single Exponential Smoothing Forecast Card --}}
+        {{-- Temporarily hidden forecast card. Remove this Blade comment to restore it.
         <div class="space-y-3 rounded-2xl border border-[#e8dfce] bg-white p-4 shadow-sm">
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -119,6 +120,7 @@
             </div>
 
         </div>
+        --}}
 
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
@@ -274,6 +276,24 @@
     @if ($activeTab === 'vehicle-approvals')
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
             <div class="border-b border-[#eee7da] px-6 py-4">
+                <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Pending Vehicle Renewals</h2>
+                <p class="mt-1 text-xs text-[#766a6d]">Renewals are reviewed separately; approval keeps the vehicle's existing QR code.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-[#eee7da] text-left text-xs">
+                    <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]"><tr><th class="px-5 py-3">Owner</th><th class="px-5 py-3">Plate Number</th><th class="px-5 py-3">Submitted</th><th class="px-5 py-3">New OR Number</th><th class="px-5 py-3">OR/CR Expiry</th><th class="px-5 py-3 text-right">Action</th></tr></thead>
+                    <tbody class="divide-y divide-[#eee7da]">
+                        @forelse ($pendingRenewals as $renewal)
+                            <tr class="transition hover:bg-[#fbf8f1]/70"><td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $renewal->vehicle?->driver?->name ?? 'Unknown' }}</td><td class="px-5 py-3.5 font-semibold text-[#5b1725]">{{ $renewal->vehicle?->plate_number ?? 'Vehicle unavailable' }}</td><td class="px-5 py-3.5 text-[#766a6d]">{{ $renewal->submitted_at?->format('M d, Y h:i A') }}</td><td class="px-5 py-3.5 font-semibold text-[#35101a]">{{ $renewal->or_number ?? 'Not provided' }}</td><td class="px-5 py-3.5 text-[#766a6d]">{{ $renewal->or_expiry_date?->format('M d, Y') ?? 'Not provided' }}</td><td class="px-5 py-3.5 text-right"><button type="button" wire:click="openRenewalReview({{ $renewal->id }})" class="min-h-11 cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#45111d]">Review renewal</button></td></tr>
+                        @empty
+                            <tr><td colspan="6" class="px-5 py-8 text-center text-[#766a6d]">No vehicle renewals are waiting for review.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+            <div class="border-b border-[#eee7da] px-6 py-4">
                 <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Pending Vehicle Approvals</h2>
                 <p class="mt-1 text-xs text-[#766a6d]">Review vehicle details and uploaded documents before activating campus access.</p>
             </div>
@@ -369,6 +389,16 @@
                 <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Model</label><input wire:model.defer="editingVehicleModel" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
                 <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">Color</label><input wire:model.defer="editingVehicleColor" type="text" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
                 <div><label class="mb-1.5 block text-xs font-semibold text-[#3d3033]">OR/CR expiry</label><input wire:model.defer="editingVehicleOrExpiry" type="date" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></div>
+                <div>
+                    <label class="mb-1.5 block text-xs font-semibold text-[#3d3033]" for="editing-vehicle-validity-date">Campus valid until</label>
+                    <input id="editing-vehicle-validity-date" wire:model.defer="editingVehicleValidityDate" type="date" min="{{ now()->addDay()->toDateString() }}" class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">
+                    @error('editingVehicleValidityDate')<p role="alert" class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror
+                </div>
+                <div class="sm:col-span-2 lg:col-span-3">
+                    <label class="mb-1.5 block text-xs font-semibold text-[#3d3033]" for="editing-vehicle-validity-reason">Validity change reason</label>
+                    <textarea id="editing-vehicle-validity-reason" wire:model.defer="editingVehicleValidityReason" rows="2" maxlength="1000" placeholder="Required when changing the campus validity date." class="w-full rounded-xl border border-[#e4daca] px-3 py-2.5 text-sm outline-none focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15"></textarea>
+                    @error('editingVehicleValidityReason')<p role="alert" class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror
+                </div>
             </div>
                 <div class="mt-5 flex flex-col-reverse gap-3 border-t border-[#eee7da] pt-4 sm:flex-row sm:items-center sm:justify-between">
                     <button type="button" wire:click="$dispatch('archive-request', { type: 'vehicle', id: {{ $editingVehicleId }} })" wire:loading.attr="disabled" class="min-h-11 cursor-pointer rounded-xl border border-red-200 px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-100 disabled:cursor-not-allowed disabled:opacity-60">Archive vehicle</button>
@@ -633,8 +663,9 @@
     @endif
 {{-- 7. VEHICLE STATUS OVERVIEW --}}
     @if ($activeTab === 'status')
+        <div x-data="{ validityExtensionOpen: false }" @validity-extension-modal-opened.window="validityExtensionOpen = true" class="space-y-4">
         <div class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
-            <div class="border-b border-[#eee7da] px-6 py-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#eee7da] px-6 py-4">
                 <h2 class="mt-0.5 text-lg font-semibold tracking-tight text-[#35101a]">Vehicle Status Overview (Active / Inactive)</h2>
             </div>
             <div class="overflow-x-auto">
@@ -646,6 +677,7 @@
                             <th class="px-5 py-3">User Account Status</th>
                             <th class="px-5 py-3">Vehicle Status</th>
                             <th class="px-5 py-3 text-right">Status Update</th>
+                            <th class="px-5 py-3 text-right">Validity</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#eee7da]">
@@ -678,11 +710,71 @@
                                         </button>
                                     @endif
                                 </td>
+                                <td class="px-5 py-3.5 text-right">
+                                    @if ($record['registration_status'] === 'approved')
+                                        <button type="button"
+                                                wire:click="openValidityExtensionModal({{ $record['id'] }})"
+                                                wire:loading.attr="disabled"
+                                                class="cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">
+                                            Extend validity
+                                        </button>
+                                    @else
+                                        <span class="text-xs text-[#766a6d]">Not eligible</span>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
+        </div>
+        <template x-teleport="body">
+            <div x-show="validityExtensionOpen" x-cloak x-transition.opacity
+                 @keydown.escape.window="validityExtensionOpen = false"
+                 @validity-extension-saved.window="validityExtensionOpen = false"
+                 class="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-[#241a1d]/50 p-4 backdrop-blur-sm"
+                 role="dialog" aria-modal="true" aria-labelledby="validity-extension-modal-title">
+                <div @click.self="validityExtensionOpen = false" class="flex min-h-full w-full items-center justify-center py-4">
+                    <form wire:submit="extendVehicleRegistrationValidity" class="w-full max-w-xl rounded-2xl border border-[#e8dfce] bg-white p-6 shadow-2xl sm:p-8">
+                        <div class="flex items-start justify-between gap-4 border-b border-[#eee7da] pb-4">
+                            <div>
+                                <h3 id="validity-extension-modal-title" class="text-lg font-semibold text-[#35101a]">Extend vehicle validity</h3>
+                                <p class="mt-1 text-xs text-[#766a6d]">Review the current campus validity and enter a later date. The reason is recorded in the audit log.</p>
+                            </div>
+                            <button type="button" @click="validityExtensionOpen = false" class="cursor-pointer rounded-lg px-2 py-1 text-xl text-[#766a6d] hover:bg-[#fbf8f1]" aria-label="Close validity form">&times;</button>
+                        </div>
+                        <div class="mt-5 space-y-4">
+                            <div class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1] p-4">
+                                <p class="text-xs font-semibold uppercase tracking-wide text-[#766a6d]">Vehicle</p>
+                                <p class="mt-1 text-sm font-semibold text-[#35101a]">{{ $validityExtensionVehiclePlateNumber }}</p>
+                                <p class="mt-2 text-xs text-[#766a6d]">
+                                    Current campus validity:
+                                    <span class="font-semibold text-[#35101a]">{{ $validityExtensionCurrentDate ? \Illuminate\Support\Carbon::parse($validityExtensionCurrentDate)->format('M d, Y') : 'Not set' }}</span>
+                                </p>
+                                @error('validityExtensionVehicleId')<p role="alert" class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label for="validity-extension-date" class="mb-1 block text-xs font-semibold text-[#35101a]">New valid-until date</label>
+                                <input id="validity-extension-date" type="date" wire:model="validityExtensionDate" min="{{ $validityExtensionCurrentDate ? \Illuminate\Support\Carbon::parse($validityExtensionCurrentDate)->addDay()->toDateString() : now()->addDay()->toDateString() }}" required class="min-h-11 w-full rounded-xl border border-[#e4daca] bg-white px-3 py-2 text-sm">
+                                @error('validityExtensionDate')<p role="alert" class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label for="validity-extension-reason" class="mb-1 block text-xs font-semibold text-[#35101a]">Reason (required for audit)</label>
+                                <textarea id="validity-extension-reason" wire:model="validityExtensionReason" maxlength="1000" rows="3" required class="w-full rounded-xl border border-[#e4daca] bg-white px-3 py-2 text-sm"></textarea>
+                                @error('validityExtensionReason')<p role="alert" class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+                        <div class="mt-5 flex justify-end gap-3 border-t border-[#eee7da] pt-4">
+                            <button type="button" @click="validityExtensionOpen = false" class="min-h-11 cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Cancel</button>
+                            <button type="submit" wire:loading.attr="disabled" class="min-h-11 cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#45111d] disabled:cursor-not-allowed disabled:opacity-60">
+                                <span wire:loading.remove wire:target="extendVehicleRegistrationValidity">Extend validity</span>
+                                <span wire:loading wire:target="extendVehicleRegistrationValidity">Saving...</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </template>
         </div>
     @endif
 
@@ -809,6 +901,9 @@
     @endif
 
     {{-- Manual Credential Verification Modal --}}
+@php
+    $reviewingRenewal = $this->reviewingRenewal;
+@endphp
 @if (in_array($activeTab, ['overview', 'approvals', 'account-approvals', 'vehicle-approvals'], true) && $this->reviewingRecord !== null)
         <template x-teleport="body">
  <div x-data="{ showDeclinePrompt: false }"
@@ -820,7 +915,7 @@
                     <div class="flex items-start justify-between border-b border-[#eee7da] pb-4">
                         <div>
                             <h3 class="mt-1 text-xl font-semibold tracking-tight text-[#35101a]">
-                            Verify Registration - {{ data_get($this->reviewingRecord, 'plate_number', '') }}
+                            {{ $reviewingRenewalId !== null ? 'Review Renewal - ' : 'Verify Registration - ' }}{{ data_get($this->reviewingRecord, 'plate_number', '') }}
                             </h3>
                         </div>
                         <button type="button" wire:click="closeVerificationModal" class="cursor-pointer rounded-lg p-1 text-lg leading-none text-[#766a6d] transition hover:bg-[#fbf8f1] hover:text-[#35101a]">&times;</button>
@@ -829,6 +924,12 @@
                     <div class="space-y-2.5 text-sm text-[#3d3033]">
                         <p><strong class="font-semibold text-[#35101a]">Registered Owner:</strong> {{ data_get($this->reviewingRecord, 'owner_name', '') }} ({{ data_get($this->reviewingRecord, 'role', '') }})</p>
                         <p><strong class="font-semibold text-[#35101a]">Vehicle Type:</strong> {{ data_get($this->reviewingRecord, 'vehicle_type', '') }}</p>
+                    @if ($reviewingRenewal)
+                        <p><strong class="font-semibold text-[#35101a]">Submitted OR Number:</strong> {{ $reviewingRenewal->or_number }}</p>
+                        @error('reviewingRenewalId')
+                            <p role="alert" class="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-800">{{ $message }}</p>
+                        @enderror
+                    @endif
                     <div>
                         <label for="reviewing-or-expiry" class="font-semibold text-[#35101a]">OR/CR Expiration Date:</label>
                         <input id="reviewing-or-expiry" type="date" wire:model="reviewingOrExpiry" required class="mt-2 block w-full rounded-xl border border-[#e4daca] bg-white px-3 py-2.5 text-sm text-[#241a1d] outline-none transition focus:border-[#800000] focus:ring-4 focus:ring-[#d9b451]/15">
@@ -836,13 +937,16 @@
                             <p class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>
                         @enderror
                     </div>
+                    @if ($reviewingRenewalId !== null)
+                        <p class="rounded-xl border border-sky-200 bg-sky-50 p-3.5 text-xs leading-5 text-sky-900">Approving this renewal updates the vehicle's expiry dates and validity period. Its existing QR code will remain unchanged.</p>
+                    @endif
                         <p class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] p-3.5 text-xs leading-5 text-[#5b1725]">
                             Confirm that the LTO Driver's License (front &amp; back) restriction code matches the vehicle type and that OR/CR and COR/Employee ID are valid.
                         </p>
                     </div>
 
                     <div class="border-t border-[#eee7da] pt-4">
-                        <h4 class="text-sm font-semibold text-[#35101a]">Uploaded Documents</h4>
+                        <h4 class="text-sm font-semibold text-[#35101a]">{{ $reviewingRenewalId !== null ? 'Renewal OR/CR Document' : 'Uploaded Documents' }}</h4>
 
                             <p class="{{ $this->reviewingDocuments->isEmpty() ? 'block' : 'hidden' }} mt-3 rounded-xl border border-dashed border-[#d9b451] bg-[#fff9e8] p-4 text-sm text-[#766a6d]">
                                 No uploaded documents were found for this registration.
@@ -889,7 +993,7 @@
                                 wire:click="approveRegistration({{ data_get($this->reviewingRecord, 'id', 0) }})"
                                 wire:loading.attr="disabled"
                                 class="cursor-pointer rounded-xl bg-[#800000] px-5 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
-                            {{ $activeTab === 'account-approvals' ? 'Approve Account & Vehicle' : 'Approve Vehicle' }}
+                            {{ $reviewingRenewal ? 'Approve Renewal' : ($activeTab === 'account-approvals' ? 'Approve Account & Vehicle' : 'Approve Vehicle') }}
                         </button>
                     </div>
 

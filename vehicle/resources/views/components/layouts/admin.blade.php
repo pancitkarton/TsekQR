@@ -9,6 +9,7 @@
     $pendingRegistrationCount = 0;
     $pendingAccountCount = 0;
     $pendingVehicleCount = 0;
+    $pendingRenewalCount = 0;
     $openViolationCount = 0;
     $temporaryVisitorCount = 0;
     $notificationLabel = $isSecurityDashboard ? 'Recent Security Alerts' : ($isVehicleOwnerDashboard ? 'Registration Alerts' : 'Governance Alerts');
@@ -35,15 +36,35 @@
                 ];
             }
         } elseif ($isVehicleOwnerDashboard) {
-            $notificationCount = auth()->user()->drivenVehicles()
+            $rejectedVehicleCount = auth()->user()->drivenVehicles()
                 ->where('registration_status', 'rejected')
                 ->count();
-            if ($notificationCount > 0) {
+            $rejectedRenewalCount = \App\Models\VehicleRegistration::query()
+                ->where('status', \App\Enums\RegistrationStatus::Rejected)
+                ->whereHas('vehicle', fn ($query) => $query->where('driver_user_id', auth()->id()))
+                ->whereNotExists(fn ($query) => $query
+                    ->selectRaw('1')
+                    ->from('vehicle_registrations as newer')
+                    ->whereColumn('newer.vehicle_id', 'vehicle_registrations.vehicle_id')
+                    ->whereColumn('newer.id', '>', 'vehicle_registrations.id'))
+                ->count();
+            $notificationCount = $rejectedVehicleCount + $rejectedRenewalCount;
+
+            if ($rejectedVehicleCount > 0) {
                 $notificationItems[] = [
                     'label' => 'Rejected registrations',
-                    'tab' => 'status',
-                    'count' => $notificationCount,
+                    'tab' => 'vehicle',
+                    'count' => $rejectedVehicleCount,
                     'message' => 'Review the rejection details and update your registration.',
+                ];
+            }
+
+            if ($rejectedRenewalCount > 0) {
+                $notificationItems[] = [
+                    'label' => 'Declined renewals',
+                    'tab' => 'vehicle',
+                    'count' => $rejectedRenewalCount,
+                    'message' => 'Review the administrator feedback before resubmitting.',
                 ];
             }
         } else {
@@ -51,14 +72,18 @@
                 ->where('registration_status', 'pending')
                 ->count();
             $pendingVehicleCount = $pendingRegistrationCount;
+            $pendingRenewalCount = \App\Models\VehicleRegistration::query()
+                ->where('status', \App\Enums\RegistrationStatus::Pending)
+                ->count();
             $pendingAccountCount = \App\Models\User::query()
                 ->where('account_status', 'pending')
                 ->where('role', 'user')
+                ->whereHas('drivenVehicles', fn ($query) => $query->where('registration_status', 'pending'))
                 ->count();
             $openViolationCount = \App\Models\ViolationLog::query()
                 ->whereIn('status', ['reported', 'under_review', 'confirmed'])
                 ->count();
-            $notificationCount = $pendingAccountCount + $pendingVehicleCount + $openViolationCount;
+            $notificationCount = $pendingAccountCount + $pendingVehicleCount + $pendingRenewalCount + $openViolationCount;
 
             if ($pendingAccountCount > 0) {
                 $notificationItems[] = [
@@ -75,6 +100,15 @@
                     'tab' => 'vehicle-approvals',
                     'count' => $pendingVehicleCount,
                     'message' => 'Vehicle registration' . ($pendingVehicleCount === 1 ? ' is' : 's are') . ' waiting for review.',
+                ];
+            }
+
+            if ($pendingRenewalCount > 0) {
+                $notificationItems[] = [
+                    'label' => 'Vehicle renewals',
+                    'tab' => 'vehicle-approvals',
+                    'count' => $pendingRenewalCount,
+                    'message' => 'Renewal request' . ($pendingRenewalCount === 1 ? ' is' : 's are') . ' waiting for review.',
                 ];
             }
 
@@ -339,8 +373,8 @@
 </li>
 <li>
     <button type="button" @click="$dispatch('switch-tab', { tab: 'vehicle-approvals' }); activeSection = 'vehicle-approvals'; mobileSidebarOpen = false" :class="activeSection === 'vehicle-approvals' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left transition">
-        <span class="flex items-center gap-3 truncate"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13l1.5-4.5A2 2 0 0 1 6.4 7h11.2a2 2 0 0 1 1.9 1.5L21 13m-18 0v5h3v-2h12v2h3v-5M5 13h14M7 16h.01M17 16h.01" /></svg><span x-show="!desktopSidebarCollapsed" class="truncate">Vehicle Approvals</span></span>
-        @if ($pendingVehicleCount > 0)<span x-show="!desktopSidebarCollapsed" class="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-[#f4df9c]">{{ $pendingVehicleCount }}</span>@endif
+        <span class="flex items-center gap-3 truncate"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13l1.5-4.5A2 2 0 0 1 6.4 7h11.2a2 2 0 0 1 1.9 1.5L21 13m-18 0v5h3v-2h12v2h3v-5M5 13h14M7 16h.01M17 16h.01" /></svg><span x-show="!desktopSidebarCollapsed" class="truncate">Vehicle &amp; Renewal Approvals</span></span>
+        @if ($pendingVehicleCount + $pendingRenewalCount > 0)<span x-show="!desktopSidebarCollapsed" class="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-[#f4df9c]">{{ $pendingVehicleCount + $pendingRenewalCount }}</span>@endif
     </button>
 </li>
                         <li>

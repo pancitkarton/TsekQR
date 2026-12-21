@@ -2,23 +2,21 @@
 
 namespace App\Livewire;
 
-use App\Models\ViolationLog;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
 class TodayViolationReports extends Component
 {
-    #[On('violation-reported')]
+    #[On('violation-report-submitted')]
     public function refreshReports(): void
     {
     }
 
     public function render()
     {
-        $reports = ViolationLog::query()
+        $reports = auth()->user()->violationLogsAsReporter()
             ->with(['vehicle', 'temporaryVisitor'])
-            ->where('reported_by_user_id', auth()->id())
-            ->whereDate('recorded_at', now()->toDateString())
+            ->whereDate('recorded_at', today())
             ->latest('recorded_at')
             ->get();
 

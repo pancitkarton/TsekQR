@@ -14,7 +14,24 @@
                 @foreach ([['Entries today', $entriesToday, 'text-[#800000]'], ['Exits today', $exitsToday, 'text-sky-700'], ['Allowed today', $allowedToday, 'text-emerald-700'], ['Denied today', $deniedToday, 'text-rose-700']] as [$label, $value, $color])<article class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm"><p class="text-xs text-[#766a6d]">{{ $label }}</p><p class="mt-2 text-3xl font-semibold {{ $color }}">{{ $value }}</p></article>@endforeach
             </div>
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <section class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm"><h3 class="font-semibold text-[#35101a]">Quick action</h3><p class="mt-2 text-sm text-[#766a6d]">Scan a registered vehicle or temporary vehicle pass.</p><button type="button" @click="activeSection = 'scan'" class="mt-5 w-full cursor-pointer rounded-xl bg-[#800000] px-4 py-3 text-sm font-semibold text-white">Scan QR code</button></section>
+                <section class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
+                    <h3 class="font-semibold text-[#35101a]">Quick action</h3>
+                    <p class="mt-2 text-sm text-[#766a6d]">
+                        Search a registered vehicle by plate number or scan a vehicle QR code.
+                    </p>
+
+                    <div class="mt-4 rounded-xl border border-[#eee7da] p-4">
+                        <p class="mb-3 text-xs font-semibold text-[#35101a]">
+                            Search Plate Number
+                        </p>
+                        <livewire:plate-search :navigate-to-scanner="true" />
+                    </div>
+
+                    <button type="button" @click="activeSection = 'scan'" class="mt-4 w-full cursor-pointer rounded-xl bg-[#800000] px-4 py-3 text-sm font-semibold text-white">
+                        Scan QR code
+                    </button>
+                </section>
+
                 <livewire:today-violation-reports wire:key="today-violation-reports" />
             </div>
             <section class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm"><div class="border-b border-[#eee7da] px-5 py-4"><h3 class="font-semibold text-[#35101a]">Recent vehicle activity</h3></div><div class="overflow-x-auto"><table class="min-w-full text-left text-xs"><thead class="bg-[#fbf8f1] text-[10px] uppercase tracking-wider text-[#766a6d]"><tr><th class="px-5 py-3">Time</th><th class="px-5 py-3">Plate</th><th class="px-5 py-3">Driver/Owner</th><th class="px-5 py-3">Result</th></tr></thead><tbody class="divide-y divide-[#eee7da]">@forelse ($recentLogs as $log)<tr><td class="px-5 py-3.5">{{ $log->scanned_at?->format('M d, h:i A') }}</td><td class="px-5 py-3.5 font-semibold">{{ $log->vehicle?->plate_number ?? $log->temporaryVisitor?->vehicle_plate ?? '-' }}</td><td class="px-5 py-3.5">{{ $log->driver?->name ?? $log->temporaryVisitor?->owner_name ?? 'Temporary vehicle owner' }}</td><td class="px-5 py-3.5">{{ ucfirst($log->verification_outcome?->value ?? '-') }}</td></tr>@empty<tr><td colspan="4" class="px-5 py-8 text-center text-[#766a6d]">No scans have been recorded yet.</td></tr>@endforelse</tbody></table></div></section>

@@ -11,6 +11,7 @@ use App\Enums\RegistrationStatus;
 use App\Enums\AccountStatus;
 use App\Enums\VehicleStatus;
 use App\Models\Vehicle;
+use App\Models\VehicleRegistration;
 use App\Models\AccessLog;
 use App\Models\AdminAuditLog;
 use App\Models\TemporaryVisitor;
@@ -22,6 +23,8 @@ use App\Enums\ViolationStatus;
 use App\Models\ViolationDecision;
 use App\Models\ViolationLog;
 use App\Models\AcademicCutoff;
+use App\Services\SqlCrudService;
+use App\Services\VehicleStatusService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -34,9 +37,15 @@ class AdminDashboard extends Component
     public string $search = '';
     public string $statusFilter = 'ALL';
     public ?int $reviewingId = null;
+    public ?int $reviewingRenewalId = null;
     public ?int $reviewingViolationId = null;
     public ?int $pendingStatusVehicleId = null;
     public ?string $pendingStatusTarget = null;
+    public ?int $validityExtensionVehicleId = null;
+    public string $validityExtensionDate = '';
+    public string $validityExtensionReason = '';
+    public string $validityExtensionVehiclePlateNumber = '';
+    public string $validityExtensionCurrentDate = '';
     public string $rejectionReason = '';
     public string $reviewingOrExpiry = '';
 
@@ -59,6 +68,8 @@ class AdminDashboard extends Component
     public string $editingVehicleModel = '';
     public string $editingVehicleColor = '';
     public string $editingVehicleOrExpiry = '';
+    public string $editingVehicleValidityDate = '';
+    public string $editingVehicleValidityReason = '';
     public string $profileName = '';
     public string $profileEmail = '';
     public string $profileIdNumber = '';
@@ -520,6 +531,7 @@ class AdminDashboard extends Component
     public function closeVerificationModal(): void
     {
         $this->reviewingId = null;
+        $this->reviewingRenewalId = null;
         $this->rejectionReason = '';
         $this->reviewingOrExpiry = '';
     }
@@ -550,6 +562,10 @@ class AdminDashboard extends Component
 
     public function getReviewingDocumentsProperty(): \Illuminate\Support\Collection
     {
+        if ($this->reviewingRenewalId !== null) {
+            return collect($this->reviewingRenewal?->documents ?? []);
+        }
+
         $documents = collect($this->reviewingVehicle?->documents ?? []);
 
         if ($this->activeTab === 'account-approvals') {
@@ -559,40 +575,108 @@ class AdminDashboard extends Component
         return $documents;
     }
 
+    public function getReviewingRenewalProperty(): ?VehicleRegistration
+    {
+        if ($this->reviewingRenewalId === null) {
+            return null;
+        }
+
+        return VehicleRegistration::query()
+            ->with('documents')
+            ->find($this->reviewingRenewalId);
+    }
+
+    public function openRenewalReview(int $registrationId): void
+    {
+        $registration = VehicleRegistration::query()->with('vehicle')->findOrFail($registrationId);
+        abort_unless($registration->status === RegistrationStatus::Pending, 404);
+
+        $this->activeTab = 'vehicle-approvals';
+        $this->reviewingRenewalId = $registration->getKey();
+        $this->reviewingId = $registration->vehicle_id;
+        $this->reviewingOrExpiry = $registration->or_expiry_date?->toDateString() ?? '';
+        $this->rejectionReason = '';
+    }
+
 public function approveRegistration(int $id, QrCodeService $qrCodeService): void
 {
+    if ($this->reviewingRenewalId !== null) {
+        $this->approveVehicleRenewal($id);
+        return;
+    }
+
     $this->validate([
         'reviewingOrExpiry' => ['required', 'date'],
     ], [
         'reviewingOrExpiry.required' => 'Enter the OR/CR expiration date before approving this registration.',
     ]);
 
-    $vehicle = Vehicle::with('driver')->findOrFail($id);
+    $approvedAt = now();
+    $vehicle = DB::transaction(function () use ($id, $approvedAt): Vehicle {
+        $vehicle = Vehicle::query()->with('driver')->lockForUpdate()->findOrFail($id);
+        $cutoff = AcademicCutoff::query()->latest('id')->first();
+        $validUntil = match ($vehicle->driver?->affiliation?->value) {
+            'student' => $cutoff?->semester_cutoff?->toDateString(),
+            'faculty', 'staff' => $cutoff?->school_year_cutoff?->toDateString(),
+            default => null,
+        };
 
-    $vehicle->update([
-        'registration_status' => RegistrationStatus::Approved,
-        'status' => VehicleStatus::Active,
-        'driver_authorization_status' => 'active',
-        'driver_authorization_active' => true,
-        'driver_authorized_from' => now()->toDateString(),
-        'or_expiry_date' => $this->reviewingOrExpiry,
-        'approved_by_user_id' => auth()->id(),
-        'approved_at' => now(),
-    ]);
+        if ($validUntil === null) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'reviewingOrExpiry' => 'Set the applicable academic cutoff before approving this registration.',
+            ]);
+        }
 
-    $vehicle->documents()->update([
-        'verified_at' => now(),
-        'verified_by_user_id' => auth()->id(),
-    ]);
+        $approvedBy = (int) auth()->id();
+        $procedureUpdated = app(SqlCrudService::class)->approveInitialVehicleRegistration(
+            $vehicle->getKey(),
+            $this->reviewingOrExpiry,
+            $validUntil,
+            $approvedBy,
+            $approvedAt->toDateTimeString(),
+        );
+        $vehicleValues = [
+            'registration_status' => RegistrationStatus::Approved,
+            'status' => VehicleStatus::Active,
+            'driver_authorization_status' => 'active',
+            'driver_authorization_active' => true,
+            'driver_authorized_from' => $approvedAt->toDateString(),
+            'or_expiry_date' => $this->reviewingOrExpiry,
+            'semester_end_date' => $validUntil,
+            'approved_by_user_id' => $approvedBy,
+            'approved_at' => $approvedAt,
+        ];
 
-    if ($vehicle->driver) {
-        $vehicle->driver->documents()->update([
-            'verified_at' => now(),
-            'verified_by_user_id' => auth()->id(),
+        if (! $procedureUpdated) {
+            $vehicle->update($vehicleValues);
+        }
+
+        VehicleRegistration::query()->create([
+            'vehicle_id' => $vehicle->getKey(),
+            'term_label' => 'Initial registration ending ' . $validUntil,
+            'or_number' => $vehicle->or_number,
+            'or_expiry_date' => $this->reviewingOrExpiry,
+            'valid_until' => $validUntil,
+            'status' => RegistrationStatus::Approved,
+            'submitted_at' => $vehicle->created_at ?? $approvedAt,
+            'reviewed_by_user_id' => $approvedBy,
+            'reviewed_at' => $approvedAt,
         ]);
-    }
+
+        $vehicle->documents()->update([
+            'verified_at' => $approvedAt,
+            'verified_by_user_id' => $approvedBy,
+        ]);
+        $vehicle->driver?->documents()->update([
+            'verified_at' => $approvedAt,
+            'verified_by_user_id' => $approvedBy,
+        ]);
+
+        return $vehicle->refresh()->load('driver');
+    });
 
     $qrCodeService->issue($vehicle->fresh());
+    $this->addAuditLog('VEHICLE_REGISTRATION_APPROVED', $vehicle->plate_number, 'Initial registration valid through ' . $vehicle->semester_end_date?->toDateString());
 
     $user = $vehicle->driver;
         if ($user && $user->account_status?->value !== 'active') {
@@ -623,11 +707,38 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
 
         $vehicle = Vehicle::findOrFail($id);
 
-        $vehicle->update([
+        if ($this->reviewingRenewalId !== null) {
+            $renewal = VehicleRegistration::query()
+                ->whereKey($this->reviewingRenewalId)
+                ->where('vehicle_id', $vehicle->getKey())
+                ->where('status', RegistrationStatus::Pending)
+                ->firstOrFail();
+
+            $renewal->update([
+                'status' => RegistrationStatus::Rejected,
+                'reviewed_by_user_id' => auth()->id(),
+                'reviewed_at' => now(),
+                'rejection_reason' => trim($this->rejectionReason),
+            ]);
+            $this->addAuditLog('VEHICLE_RENEWAL_DECLINED', $vehicle->plate_number, trim($this->rejectionReason));
+            $this->closeVerificationModal();
+            session()->flash('message', 'Vehicle renewal declined. The existing registration and QR code were left unchanged.');
+            return;
+        }
+
+        $vehicleValues = [
             'registration_status' => RegistrationStatus::Rejected,
             'status' => VehicleStatus::Inactive,
             'rejection_reason' => trim($this->rejectionReason),
+        ];
+        $crudUpdated = app(SqlCrudService::class)->updateVehicle($vehicle->id, [
+            ...$vehicleValues,
+            'registration_status' => RegistrationStatus::Rejected->value,
+            'status' => VehicleStatus::Inactive->value,
         ]);
+        if (! $crudUpdated) {
+            $vehicle->update($vehicleValues);
+        }
 
         $this->records = array_values(array_filter(
             $this->records,
@@ -637,6 +748,91 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         $this->closeVerificationModal();
 
         session()->flash('message', 'Vehicle registration declined and the reason was recorded.');
+    }
+
+    protected function approveVehicleRenewal(int $vehicleId): void
+    {
+        $this->validate(['reviewingOrExpiry' => ['required', 'date', 'after:today']]);
+
+        $registrationId = $this->reviewingRenewalId;
+        $adminId = (int) auth()->id();
+        $vehicle = DB::transaction(function () use ($vehicleId, $registrationId, $adminId): Vehicle {
+            $renewal = VehicleRegistration::query()->lockForUpdate()->findOrFail($registrationId);
+            if ((int) $renewal->vehicle_id !== $vehicleId || $renewal->status !== RegistrationStatus::Pending) {
+                abort(409, 'This renewal is no longer pending review.');
+            }
+
+            $vehicle = Vehicle::query()->with('driver')->lockForUpdate()->findOrFail($vehicleId);
+            $cutoff = AcademicCutoff::query()->latest('id')->first();
+            $validUntil = match ($vehicle->driver?->affiliation?->value) {
+                'student' => $cutoff?->semester_cutoff?->toDateString(),
+                'faculty', 'staff' => $cutoff?->school_year_cutoff?->toDateString(),
+                default => null,
+            };
+
+            if ($validUntil === null || $validUntil <= now()->toDateString()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'reviewingOrExpiry' => 'Set a future applicable academic cutoff before approving this renewal.',
+                ]);
+            }
+
+            $orNumber = trim((string) $renewal->or_number);
+            if ($orNumber === '') {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'reviewingRenewalId' => 'This renewal has no OR number. Decline it and ask the owner to resubmit.',
+                ]);
+            }
+
+            $updatedByProcedure = app(SqlCrudService::class)->approveVehicleRenewal(
+                $vehicleId,
+                $orNumber,
+                $this->reviewingOrExpiry,
+                $validUntil,
+                $adminId,
+            );
+
+            if (! $updatedByProcedure) {
+                $vehicle->update([
+                    'or_number' => $orNumber,
+                    'or_expiry_date' => $this->reviewingOrExpiry,
+                    'semester_end_date' => $validUntil,
+                    'approved_by_user_id' => $adminId,
+                    'approved_at' => now(),
+                ]);
+            }
+
+            $renewal->update([
+                'term_label' => 'Academic period ending ' . $validUntil,
+                'or_expiry_date' => $this->reviewingOrExpiry,
+                'valid_until' => $validUntil,
+                'status' => RegistrationStatus::Approved,
+                'reviewed_by_user_id' => $adminId,
+                'reviewed_at' => now(),
+                'rejection_reason' => null,
+            ]);
+            $renewal->documents()->update([
+                'verified_at' => now(),
+                'verified_by_user_id' => $adminId,
+            ]);
+
+            if ($vehicle->status !== VehicleStatus::Active) {
+                $vehicle = app(VehicleStatusService::class)->activate(
+                    $vehicle,
+                    auth()->user(),
+                    'Vehicle registration renewal approved.',
+                );
+            }
+
+            return $vehicle->refresh();
+        });
+
+        $this->addAuditLog(
+            'VEHICLE_RENEWAL_APPROVED',
+            $vehicle->plate_number,
+            'OR number ' . $vehicle->or_number . '; OR/CR expiry ' . $this->reviewingOrExpiry . '; campus validity through ' . $vehicle->semester_end_date?->toDateString(),
+        );
+        $this->closeVerificationModal();
+        session()->flash('message', 'Vehicle renewal approved. Its existing QR code remains unchanged.');
     }
 
     public function updateRuleBasedVehicleStatus(int $id, string $newStatus): void
@@ -693,6 +889,69 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
 
         $this->cancelStatusChange();
         $this->updateRuleBasedVehicleStatus($vehicleId, $targetStatus);
+    }
+
+    public function openValidityExtensionModal(int $vehicleId): void
+    {
+        $vehicle = Vehicle::query()->with('latestApprovedRegistration')->findOrFail($vehicleId);
+        abort_unless($vehicle->isApproved(), 422, 'Only approved vehicles can have their campus validity extended.');
+
+        $this->validityExtensionVehicleId = $vehicle->getKey();
+        $this->validityExtensionVehiclePlateNumber = $vehicle->plate_number;
+        $this->validityExtensionCurrentDate = ($vehicle->latestApprovedRegistration?->valid_until ?? $vehicle->semester_end_date)?->toDateString() ?? '';
+        $this->validityExtensionDate = '';
+        $this->validityExtensionReason = '';
+        $this->resetValidation('validityExtensionVehicleId');
+        $this->resetValidation('validityExtensionDate');
+        $this->resetValidation('validityExtensionReason');
+        $this->dispatch('validity-extension-modal-opened');
+    }
+
+    public function extendVehicleRegistrationValidity(): void
+    {
+        $this->validate([
+            'validityExtensionVehicleId' => ['required', 'integer', 'exists:vehicles,id'],
+            'validityExtensionDate' => ['required', 'date', 'after:today'],
+            'validityExtensionReason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $vehicle = DB::transaction(function (): Vehicle {
+            $vehicle = Vehicle::query()->lockForUpdate()->findOrFail($this->validityExtensionVehicleId);
+            abort_unless($vehicle->isApproved(), 422, 'Only approved vehicles can have their campus validity extended.');
+            $registration = $vehicle->latestApprovedRegistration()->lockForUpdate()->first();
+            if ($registration === null) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'validityExtensionVehicleId' => 'This vehicle has no approved registration history to extend.',
+                ]);
+            }
+            if ($registration->valid_until !== null && $this->validityExtensionDate <= $registration->valid_until->toDateString()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'validityExtensionDate' => 'Choose a date later than the current validity date.',
+                ]);
+            }
+
+            $updatedByProcedure = app(SqlCrudService::class)->extendVehicleRegistrationValidity(
+                $vehicle->getKey(),
+                $this->validityExtensionDate,
+            );
+            if (! $updatedByProcedure) {
+                $vehicle->update(['semester_end_date' => $this->validityExtensionDate]);
+            }
+            $registration->update(['valid_until' => $this->validityExtensionDate]);
+
+            return $vehicle->refresh();
+        });
+
+        $this->addAuditLog(
+            'VEHICLE_REGISTRATION_VALIDITY_EXTENDED',
+            $vehicle->plate_number,
+            'Extended through ' . $this->validityExtensionDate . ': ' . trim($this->validityExtensionReason),
+        );
+        $this->validityExtensionVehicleId = null;
+        $this->validityExtensionDate = '';
+        $this->validityExtensionReason = '';
+        $this->dispatch('validity-extension-saved');
+        session()->flash('message', 'Vehicle campus validity was extended and recorded in the audit trail.');
     }
 
     public function approveViolationAndSuspendUser(int $violationId): void
@@ -779,7 +1038,13 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             return;
         }
 
-        $user->update(['driver_status' => DriverStatus::Suspended]);
+        $crudUpdated = app(SqlCrudService::class)->updateUser(
+            $user->id,
+            ['driver_status' => DriverStatus::Suspended->value],
+        );
+        if (! $crudUpdated) {
+            $user->update(['driver_status' => DriverStatus::Suspended]);
+        }
 
         ViolationDecision::updateOrCreate(
             ['violation_log_id' => $violation->id],
@@ -794,7 +1059,13 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             ],
         );
 
-        $violation->update(['status' => ViolationStatus::Confirmed]);
+        $crudUpdated = app(SqlCrudService::class)->updateViolationStatus(
+            $violation->id,
+            ViolationStatus::Confirmed->value,
+        );
+        if (! $crudUpdated) {
+            $violation->update(['status' => ViolationStatus::Confirmed]);
+        }
         $this->loadViolations();
         $this->refreshDashboard();
         $this->addAuditLog('USER_SUSPENDED', $user->name, 'Driver status changed to suspended after violation review.');
@@ -810,7 +1081,13 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             return;
         }
 
-        $user->update(['driver_status' => DriverStatus::Active]);
+        $crudUpdated = app(SqlCrudService::class)->updateUser(
+            $user->id,
+            ['driver_status' => DriverStatus::Active->value],
+        );
+        if (! $crudUpdated) {
+            $user->update(['driver_status' => DriverStatus::Active]);
+        }
 
         if ($violation->decision) {
             $violation->decision->update([
@@ -880,7 +1157,7 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
 
     public function openVehicleEditor(int $id): void
     {
-        $vehicle = Vehicle::findOrFail($id);
+        $vehicle = Vehicle::query()->with('latestApprovedRegistration')->findOrFail($id);
         $this->editingVehicleId = $vehicle->id;
         $this->editingVehiclePlateNumber = $vehicle->plate_number;
         $this->editingVehicleType = $vehicle->vehicle_type;
@@ -888,11 +1165,14 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
         $this->editingVehicleModel = $vehicle->model ?? '';
         $this->editingVehicleColor = $vehicle->color ?? '';
         $this->editingVehicleOrExpiry = $vehicle->or_expiry_date?->format('Y-m-d') ?? '';
+        $this->editingVehicleValidityDate = ($vehicle->latestApprovedRegistration?->valid_until ?? $vehicle->semester_end_date)?->toDateString() ?? '';
+        $this->editingVehicleValidityReason = '';
     }
 
     public function closeVehicleEditor(): void
     {
         $this->editingVehicleId = null;
+        $this->editingVehicleValidityReason = '';
     }
 
     public function saveAdminProfile(): void
@@ -931,6 +1211,10 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
 
     public function saveVehicleEdit(): void
     {
+        $vehicle = Vehicle::query()->with('latestApprovedRegistration')->findOrFail($this->editingVehicleId);
+        $currentValidityDate = ($vehicle->latestApprovedRegistration?->valid_until ?? $vehicle->semester_end_date)?->toDateString() ?? '';
+        $validityChanged = $this->editingVehicleValidityDate !== $currentValidityDate;
+
         $this->validate([
             'editingVehiclePlateNumber' => ['required', 'string', 'max:30'],
             'editingVehicleType' => ['required', 'string', 'max:50'],
@@ -938,20 +1222,85 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             'editingVehicleModel' => ['nullable', 'string', 'max:100'],
             'editingVehicleColor' => ['nullable', 'string', 'max:50'],
             'editingVehicleOrExpiry' => ['nullable', 'date'],
+            'editingVehicleValidityDate' => $validityChanged
+                ? ['required', 'date', 'after:today']
+                : ['nullable', 'date'],
+            'editingVehicleValidityReason' => $validityChanged
+                ? ['required', 'string', 'max:1000']
+                : ['nullable', 'string', 'max:1000'],
         ]);
 
-        $vehicle = Vehicle::findOrFail($this->editingVehicleId);
-        $oldValues = [$vehicle->plate_number, $vehicle->vehicle_type, $vehicle->or_expiry_date?->format('Y-m-d')];
+        if ($validityChanged) {
+            if (! $vehicle->isApproved()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'editingVehicleValidityDate' => 'Only approved vehicles can have their campus validity changed.',
+                ]);
+            }
 
-        $vehicle->update([
+            if ($vehicle->latestApprovedRegistration === null) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'editingVehicleValidityDate' => 'This vehicle has no approved registration history to update.',
+                ]);
+            }
+
+            if ($currentValidityDate !== '' && $this->editingVehicleValidityDate <= $currentValidityDate) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'editingVehicleValidityDate' => 'Choose a date later than the current campus validity date.',
+                ]);
+            }
+        }
+
+        $registrationId = $vehicle->latestApprovedRegistration?->getKey();
+        $oldValues = [
+            $vehicle->plate_number,
+            $vehicle->vehicle_type,
+            $vehicle->or_expiry_date?->format('Y-m-d'),
+        ];
+
+        $vehicleValues = [
             'plate_number' => $this->editingVehiclePlateNumber,
             'vehicle_type' => $this->editingVehicleType,
             'make' => $this->editingVehicleMake ?: null,
             'model' => $this->editingVehicleModel ?: null,
             'color' => $this->editingVehicleColor ?: null,
             'or_expiry_date' => $this->editingVehicleOrExpiry ?: null,
-        ]);
+        ];
+        DB::transaction(function () use ($vehicle, $vehicleValues, $validityChanged, $registrationId, $currentValidityDate): void {
+            $lockedVehicle = Vehicle::query()->lockForUpdate()->findOrFail($vehicle->getKey());
+            $crudUpdated = app(SqlCrudService::class)->updateVehicle($lockedVehicle->getKey(), $vehicleValues);
+            if (! $crudUpdated) {
+                $lockedVehicle->update($vehicleValues);
+            }
 
+            if (! $validityChanged) {
+                return;
+            }
+
+            $registration = VehicleRegistration::query()
+                ->whereKey($registrationId)
+                ->where('vehicle_id', $lockedVehicle->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $latestValidityDate = $registration->valid_until?->toDateString() ?? $lockedVehicle->semester_end_date?->toDateString() ?? $currentValidityDate;
+
+            if ($latestValidityDate !== '' && $this->editingVehicleValidityDate <= $latestValidityDate) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'editingVehicleValidityDate' => 'Choose a date later than the current campus validity date.',
+                ]);
+            }
+
+            $updatedByProcedure = app(SqlCrudService::class)->extendVehicleRegistrationValidity(
+                $lockedVehicle->getKey(),
+                $this->editingVehicleValidityDate,
+            );
+            if (! $updatedByProcedure) {
+                $lockedVehicle->update(['semester_end_date' => $this->editingVehicleValidityDate]);
+            }
+
+            $registration->update(['valid_until' => $this->editingVehicleValidityDate]);
+        });
+
+        $vehicle->refresh();
         $this->records = collect($this->records)->map(function (array $item) use ($vehicle): array {
             return $item['id'] === $vehicle->id ? [
                 ...$item,
@@ -961,10 +1310,18 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
                 'model' => $vehicle->model,
                 'color' => $vehicle->color,
                 'or_expiry' => $vehicle->or_expiry_date?->format('Y-m-d'),
+                'valid_until' => $vehicle->semester_end_date?->toDateString(),
             ] : $item;
         })->all();
 
         $this->addAuditLog('VEHICLE_PROFILE_UPDATED', $vehicle->plate_number, implode(' | ', $oldValues));
+        if ($validityChanged) {
+            $this->addAuditLog(
+                'VEHICLE_REGISTRATION_VALIDITY_EXTENDED',
+                $vehicle->plate_number,
+                'Extended through ' . $this->editingVehicleValidityDate . ': ' . trim($this->editingVehicleValidityReason),
+            );
+        }
         $this->closeVehicleEditor();
         session()->flash('message', 'Vehicle information updated and added to the audit trail.');
     }
@@ -1214,20 +1571,28 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
                     $record = collect($this->records)->firstWhere('id', (int) $r->id);
                     return [
                         'Plate Number' => $r->plate_number ?? '',
-                        'Owner' => $r->owner_name ?? '',
-                        'Email' => $r->owner_email ?? '',
+                        'Owner' => $type === 'vehicle_expiration'
+                            ? ($r->driver_name ?? '')
+                            : ($r->owner_name ?? ''),
+                        'Email' => $type === 'vehicle_expiration'
+                            ? ($r->driver_email ?? '')
+                            : ($r->owner_email ?? ''),
                         'Affiliation' => $r->owner_affiliation ?? '',
                         'Vehicle Type' => $r->vehicle_type ?? '',
                         'Make' => $r->make ?? '',
                         'Model' => $r->model ?? '',
                         'OR Expiry' => $r->or_expiry_date ?? 'Not provided',
                         'Registration Status' => $r->registration_status ?? '',
-                        'Vehicle Status' => strtoupper((string) ($r->vehicle_status ?? 'inactive')),
+                        'Vehicle Status' => strtoupper((string) (
+                            $type === 'vehicle_expiration'
+                                ? ($r->status ?? 'inactive')
+                                : ($r->vehicle_status ?? 'inactive')
+                        )),
                         '__date' => $type === 'vehicle_expiration'
                             ? ($r->or_expiry_date ?? null)
                             : ($record['created_at'] ?? null),
                         '__status' => $type === 'vehicle_expiration'
-                            ? strtoupper((string) ($r->vehicle_status ?? 'inactive'))
+                            ? strtoupper((string) ($r->status ?? 'inactive'))
                             : strtolower((string) ($r->registration_status ?? '')),
                     ];
                 }, $procedureRows),
@@ -1242,6 +1607,18 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
                     '__status' => $r->verification_outcome ?? 'unknown',
                 ], $procedureRows),
                 'daily_gate_activity' => $this->dailyGateActivityRowsFromSql($procedureRows),
+                'audit_trail' => array_map(fn (object $r): array => [
+                    'Timestamp' => $r->created_at
+                        ? \Illuminate\Support\Carbon::parse($r->created_at)->format('M d, Y h:i A')
+                        : 'Not recorded',
+                    'Administrator' => $r->admin_name ?? 'Administrator',
+                    'Action' => $r->action ?? '',
+                    'Target' => $r->target ?? '',
+                    'Details' => $r->transition ?? '',
+                    '__date' => $r->created_at
+                        ? \Illuminate\Support\Carbon::parse($r->created_at)->toDateString()
+                        : null,
+                ], $procedureRows),
                 'violations' => array_map(fn (object $r): array => [
                     'Timestamp' => $r->recorded_at ? \Illuminate\Support\Carbon::parse($r->recorded_at)->format('M d, Y h:i A') : 'Not recorded',
                     'Plate Number' => $r->plate_number ?? $r->temporary_vehicle_plate ?? 'Temporary pass',
@@ -1310,8 +1687,11 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
     {
         $days = [];
         foreach ($logs as $log) {
-            $date = $log->scanned_at
-                ? \Illuminate\Support\Carbon::parse($log->scanned_at)->toDateString()
+            $dateValue = property_exists($log, 'activity_date')
+                ? $log->activity_date
+                : (property_exists($log, 'scanned_at') ? $log->scanned_at : null);
+            $date = $dateValue
+                ? \Illuminate\Support\Carbon::parse($dateValue)->toDateString()
                 : null;
             if (! $date) {
                 continue;
@@ -1325,6 +1705,22 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
                 'Denied' => 0,
                 '__date' => $date,
             ];
+
+            if (property_exists($log, 'total_events')) {
+                $count = (int) $log->total_events;
+                if (strtolower((string) $log->event_type) === 'entry') {
+                    $days[$date]['Entries'] += $count;
+                } else {
+                    $days[$date]['Exits'] += $count;
+                }
+                if (strtolower((string) $log->verification_outcome) === 'allowed') {
+                    $days[$date]['Allowed'] += $count;
+                } else {
+                    $days[$date]['Denied'] += $count;
+                }
+                continue;
+            }
+
             $days[$date][strtolower((string) $log->event_type) === 'entry' ? 'Entries' : 'Exits']++;
             $days[$date][strtolower((string) $log->verification_outcome) === 'allowed' ? 'Allowed' : 'Denied']++;
         }
@@ -1355,23 +1751,33 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             $out = fopen('php://output', 'w');
             fputcsv($out, ['TsekQR - ' . $report['title']]);
             fputcsv($out, ['Generated by', $this->safeCsvValue(auth()->user()?->name ?? 'Administrator')]);
-            fputcsv($out, ['Generated at', now()->format('Y-m-d H:i:s')]);
+            fputcsv($out, ['Generated at', $this->safeCsvValue(now()->format('Y-m-d H:i:s'), true)]);
             fputcsv($out, ['Date range', ($this->reportFromDate ?: 'Any') . ' to ' . ($this->reportToDate ?: 'Any')]);
             fputcsv($out, ['Status filter', $this->safeCsvValue($this->reportStatus)]);
             fputcsv($out, ['Search', $this->safeCsvValue($this->reportSearch ?: 'None')]);
             fputcsv($out, ['Matching records', $report['count']]);
             fputcsv($out, $report['columns']);
             foreach ($report['rows'] as $row) {
-                $values = array_map(fn (string $column): string => $this->safeCsvValue((string) ($row[$column] ?? '')), $report['columns']);
+                $values = array_map(
+                    fn (string $column): string => $this->safeCsvValue(
+                        (string) ($row[$column] ?? ''),
+                        str_contains(strtolower($column), 'date') || str_contains(strtolower($column), 'timestamp') || str_contains(strtolower($column), 'time'),
+                    ),
+                    $report['columns'],
+                );
                 fputcsv($out, $values);
             }
             fclose($out);
         }, 'tsekqr-' . str_replace(' ', '-', strtolower($report['title'])) . '-' . now()->format('Ymd-His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    protected function safeCsvValue(string $value): string
+    protected function safeCsvValue(string $value, bool $forceText = false): string
     {
-        return preg_match('/^[=+@\-\t\r]/u', $value) ? "'" . $value : $value;
+        if ($forceText || preg_match('/^[=+@\-\t\r]/u', $value)) {
+            return "'" . $value;
+        }
+
+        return $value;
     }
 
     public function exportReport()
@@ -1516,6 +1922,24 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
 
     protected function loadAuditLogs(): void
     {
+        $sqlRows = $this->queryReportingSql(
+            'EXEC dbo.usp_GetAuditTrailReport ?, ?',
+            [null, null],
+        );
+
+        if ($sqlRows !== null) {
+            $this->auditLogs = array_slice(array_map(fn (object $log): array => [
+                'timestamp' => $log->created_at
+                    ? \Illuminate\Support\Carbon::parse($log->created_at)->format('M d, Y h:i A')
+                    : 'Not recorded',
+                'admin' => $log->admin_name ?? 'Administrator',
+                'action' => $log->action,
+                'target' => $log->target ?? 'Not specified',
+                'transition' => $log->transition ?? '',
+            ], $sqlRows), 0, 50);
+            return;
+        }
+
         $this->auditLogs = AdminAuditLog::query()
             ->latest('created_at')
             ->limit(50)
@@ -1589,11 +2013,13 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
                 [$this->reportStatus === 'ALL' ? null : $this->reportStatus, null],
             ),
             'vehicle_expiration' => $this->queryReportingSql(
-                'EXEC dbo.usp_GetVehicleRegistrationReport ?, ?',
-                [null, $this->reportStatus === 'ALL' ? null : strtolower($this->reportStatus)],
+                'EXEC dbo.usp_GetVehicleExpirationReport ?',
+                [30],
             ),
             'access_logs', 'daily_gate_activity' => $this->queryReportingSql(
-                'EXEC dbo.usp_GetAccessLogReport ?, ?',
+                $type === 'daily_gate_activity'
+                    ? 'EXEC dbo.usp_GetDailyGateActivity ?, ?'
+                    : 'EXEC dbo.usp_GetAccessLogReport ?, ?',
                 [$from, $to],
             ),
             'violations' => $this->queryReportingSql(
@@ -1603,6 +2029,10 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             'temporary_visitors' => $this->queryReportingSql(
                 'EXEC dbo.usp_GetTemporaryVisitorReport ?',
                 [$this->reportStatus === 'ALL' ? null : $this->reportStatus],
+            ),
+            'audit_trail' => $this->queryReportingSql(
+                'EXEC dbo.usp_GetAuditTrailReport ?, ?',
+                [$from, $to],
             ),
             default => null,
         };
@@ -1627,6 +2057,11 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             $pendingRecords,
             fn (array $record): bool => $record['account_status'] === 'Active'
         );
+        $pendingRenewals = VehicleRegistration::query()
+            ->with(['vehicle.driver'])
+            ->where('status', RegistrationStatus::Pending)
+            ->latest('submitted_at')
+            ->get();
         $dashboardSummary = $this->getDashboardSummaryFromProcedure();
 
         $kpis = [
@@ -1646,6 +2081,7 @@ public function approveRegistration(int $id, QrCodeService $qrCodeService): void
             'pendingRecords' => $pendingRecords,
             'pendingAccountRecords' => $pendingAccountRecords,
             'pendingVehicleRecords' => $pendingVehicleRecords,
+            'pendingRenewals' => $pendingRenewals,
             'kpis' => $kpis,
             'forecastData' => $this->trafficForecast,
             'reportData' => $this->activeTab === 'reports' ? $this->getReportData() : [],
