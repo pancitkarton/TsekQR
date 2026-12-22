@@ -20,29 +20,35 @@ return new class extends Migration
                 ->whereNotNull('archived_by_user_id')
                 ->count();
 
-            if ($archivedDisabledCount !== 1) {
+            if ($archivedDisabledCount > 1) {
                 throw new RuntimeException(
-                    'Expected exactly one archived disabled account, found '.$archivedDisabledCount.'.'
+                    'Expected at most one archived disabled account to convert, found '.$archivedDisabledCount.'.'
                 );
             }
 
-            $converted = DB::table('users')
+            $disabledCount = (int) DB::table('users')
                 ->where('account_status', 'disabled')
-                ->whereNotNull('deleted_at')
-                ->whereNotNull('archived_by_user_id')
-                ->select('id')
-                ->first();
+                ->count();
 
-            if (! $converted) {
+            if ($disabledCount !== $archivedDisabledCount) {
                 throw new RuntimeException(
-                    'The archived disabled account could not be identified safely. No account status was changed.'
+                    'Found disabled accounts that are not archived. No account status was changed.'
                 );
             }
+
+            $converted = $archivedDisabledCount === 1
+                ? DB::table('users')
+                    ->where('account_status', 'disabled')
+                    ->whereNotNull('deleted_at')
+                    ->whereNotNull('archived_by_user_id')
+                    ->select('id')
+                    ->first()
+                : null;
 
             if (! Schema::hasTable('account_status_migration_tracking')) {
                 Schema::create('account_status_migration_tracking', function (Blueprint $table): void {
                     $table->string('migration_name', 255)->primary();
-                    $table->unsignedBigInteger('converted_user_id');
+                    $table->unsignedBigInteger('converted_user_id')->nullable();
                     $table->timestamps();
                 });
             }
@@ -51,7 +57,7 @@ return new class extends Migration
             DB::table('account_status_migration_tracking')->updateOrInsert(
                 ['migration_name' => $migrationName],
                 [
-                    'converted_user_id' => $converted->id,
+                    'converted_user_id' => $converted?->id,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ],
@@ -64,9 +70,11 @@ return new class extends Migration
                  END;"
             );
 
-            DB::table('users')
-                ->where('id', $converted->id)
-                ->update(['account_status' => 'inactive']);
+            if ($converted) {
+                DB::table('users')
+                    ->where('id', $converted->id)
+                    ->update(['account_status' => 'inactive']);
+            }
 
             DB::unprepared(
                 "IF OBJECT_ID(N'dbo.users_account_status_check', N'C') IS NOT NULL
@@ -98,11 +106,11 @@ return new class extends Migration
                 );
             }
 
-            $account = DB::table('users')
-                ->where('id', $tracking->converted_user_id)
-                ->first();
+            $account = $tracking->converted_user_id
+                ? DB::table('users')->where('id', $tracking->converted_user_id)->first()
+                : null;
 
-            if (! $account) {
+            if ($tracking->converted_user_id && ! $account) {
                 throw new RuntimeException(
                     'Rollback stopped: converted user ID '.$tracking->converted_user_id
                     .' no longer exists; no unrelated account was changed.'
@@ -130,7 +138,7 @@ return new class extends Migration
                  END;"
             );
 
-            if ($account->account_status === 'inactive') {
+            if ($account && $account->account_status === 'inactive') {
                 DB::table('users')
                     ->where('id', $tracking->converted_user_id)
                     ->update(['account_status' => 'disabled']);
