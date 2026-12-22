@@ -4,124 +4,13 @@
     $isSecurityDashboard = $dashboardType === 'security';
     $isVehicleOwnerDashboard = $dashboardType === 'owner';
     $dashboardRole = $isSecurityDashboard ? 'Security Personnel' : ($isVehicleOwnerDashboard ? 'Vehicle Owner' : 'Administration');
-    $notificationCount = 0;
-    $notificationItems = [];
-    $pendingRegistrationCount = 0;
-    $pendingAccountCount = 0;
-    $pendingVehicleCount = 0;
-    $pendingRenewalCount = 0;
-    $openViolationCount = 0;
     $temporaryVisitorCount = 0;
-    $notificationLabel = $isSecurityDashboard ? 'Recent Security Alerts' : ($isVehicleOwnerDashboard ? 'Registration Alerts' : 'Governance Alerts');
     $ownerDriverPhoto = $isVehicleOwnerDashboard && auth()->check()
         ? auth()->user()->documents()->where('document_type', 'driver_photo')->latest('created_at')->first()
         : null;
     $ownerDriverPhotoUrl = $ownerDriverPhoto
         ? route('vehicle-owner.documents.view', $ownerDriverPhoto)
         : null;
-
-    if (auth()->check()) {
-        if ($isSecurityDashboard) {
-            $notificationCount = \App\Models\AccessLog::query()
-                ->where('scanned_by_user_id', auth()->id())
-                ->where('verification_outcome', 'denied')
-                ->where('scanned_at', '>=', now()->subDay())
-                ->count();
-            if ($notificationCount > 0) {
-                $notificationItems[] = [
-                    'label' => 'Denied scans',
-                    'tab' => 'activity',
-                    'count' => $notificationCount,
-                    'message' => 'Recorded in the last 24 hours.',
-                ];
-            }
-        } elseif ($isVehicleOwnerDashboard) {
-            $rejectedVehicleCount = auth()->user()->drivenVehicles()
-                ->where('registration_status', 'rejected')
-                ->count();
-            $rejectedRenewalCount = \App\Models\VehicleRegistration::query()
-                ->where('status', \App\Enums\RegistrationStatus::Rejected)
-                ->whereHas('vehicle', fn ($query) => $query->where('driver_user_id', auth()->id()))
-                ->whereNotExists(fn ($query) => $query
-                    ->selectRaw('1')
-                    ->from('vehicle_registrations as newer')
-                    ->whereColumn('newer.vehicle_id', 'vehicle_registrations.vehicle_id')
-                    ->whereColumn('newer.id', '>', 'vehicle_registrations.id'))
-                ->count();
-            $notificationCount = $rejectedVehicleCount + $rejectedRenewalCount;
-
-            if ($rejectedVehicleCount > 0) {
-                $notificationItems[] = [
-                    'label' => 'Rejected registrations',
-                    'tab' => 'vehicle',
-                    'count' => $rejectedVehicleCount,
-                    'message' => 'Review the rejection details and update your registration.',
-                ];
-            }
-
-            if ($rejectedRenewalCount > 0) {
-                $notificationItems[] = [
-                    'label' => 'Declined renewals',
-                    'tab' => 'vehicle',
-                    'count' => $rejectedRenewalCount,
-                    'message' => 'Review the administrator feedback before resubmitting.',
-                ];
-            }
-        } else {
-            $pendingRegistrationCount = \App\Models\Vehicle::query()
-                ->where('registration_status', 'pending')
-                ->count();
-            $pendingVehicleCount = $pendingRegistrationCount;
-            $pendingRenewalCount = \App\Models\VehicleRegistration::query()
-                ->where('status', \App\Enums\RegistrationStatus::Pending)
-                ->count();
-            $pendingAccountCount = \App\Models\User::query()
-                ->where('account_status', 'pending')
-                ->where('role', 'user')
-                ->whereHas('drivenVehicles', fn ($query) => $query->where('registration_status', 'pending'))
-                ->count();
-            $openViolationCount = \App\Models\ViolationLog::query()
-                ->whereIn('status', ['reported', 'under_review', 'confirmed'])
-                ->count();
-            $notificationCount = $pendingAccountCount + $pendingVehicleCount + $pendingRenewalCount + $openViolationCount;
-
-            if ($pendingAccountCount > 0) {
-                $notificationItems[] = [
-                    'label' => 'Account approvals',
-                    'tab' => 'account-approvals',
-                    'count' => $pendingAccountCount,
-                    'message' => 'User account' . ($pendingAccountCount === 1 ? ' is' : 's are') . ' waiting for review.',
-                ];
-            }
-
-            if ($pendingVehicleCount > 0) {
-                $notificationItems[] = [
-                    'label' => 'Vehicle approvals',
-                    'tab' => 'vehicle-approvals',
-                    'count' => $pendingVehicleCount,
-                    'message' => 'Vehicle registration' . ($pendingVehicleCount === 1 ? ' is' : 's are') . ' waiting for review.',
-                ];
-            }
-
-            if ($pendingRenewalCount > 0) {
-                $notificationItems[] = [
-                    'label' => 'Vehicle renewals',
-                    'tab' => 'vehicle-approvals',
-                    'count' => $pendingRenewalCount,
-                    'message' => 'Renewal request' . ($pendingRenewalCount === 1 ? ' is' : 's are') . ' waiting for review.',
-                ];
-            }
-
-            if ($openViolationCount > 0) {
-                $notificationItems[] = [
-                    'label' => 'Violations',
-                    'tab' => 'violations',
-                    'count' => $openViolationCount,
-                    'message' => 'Violation record' . ($openViolationCount === 1 ? ' needs' : 's need') . ' attention.',
-                ];
-            }
-        }
-    }
 @endphp
 
 <!DOCTYPE html>
@@ -379,7 +268,7 @@
 </li>
 <li>
     <button type="button" @click="$dispatch('switch-tab', { tab: 'renewal-applications' }); activeSection = 'renewal-applications'; mobileSidebarOpen = false" :class="activeSection === 'renewal-applications' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left transition">
-        <span class="flex items-center gap-3 truncate"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5" /></svg><span x-show="!desktopSidebarCollapsed" class="truncate">Vehicle Renewal Applications</span></span>
+        <span class="flex items-center gap-3 truncate"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg><span x-show="!desktopSidebarCollapsed" class="truncate">Renewal Review</span></span>
         <livewire:admin-notification-badge tab="renewal-applications" />
     </button>
 </li>

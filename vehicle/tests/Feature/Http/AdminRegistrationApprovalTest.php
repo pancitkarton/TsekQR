@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Enums\VehicleStatus;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\VehicleRegistration;
 use App\Models\AcademicCutoff;
 use Livewire\Livewire;
 use App\Services\AdminAttentionCounts;
@@ -46,6 +47,78 @@ it('requires the OR CR expiration date before approving', function () {
 
     expect($vehicle->fresh()->registration_status)->toBe(RegistrationStatus::Pending)
         ->and($owner->fresh()->account_status)->toBe(AccountStatus::Pending);
+});
+
+it('shows administrators approval alerts but never leaks them into the vehicle-owner menu', function () {
+    $admin = User::factory()->create([
+        'role' => UserRole::Administrator,
+        'account_status' => AccountStatus::Active,
+    ]);
+    $owner = User::factory()->create([
+        'role' => UserRole::RegisteredUser,
+        'account_status' => AccountStatus::Active,
+    ]);
+    Vehicle::create([
+        'plate_number' => 'NNT-0001',
+        'vehicle_type' => 'Car',
+        'make' => 'Toyota',
+        'model' => 'Vios',
+        'color' => 'White',
+        'driver_user_id' => $owner->id,
+        'registration_status' => RegistrationStatus::Pending,
+        'status' => VehicleStatus::Inactive,
+    ]);
+
+    $this->actingAs($owner);
+
+    Livewire::test('admin-notification-summary')
+        ->assertSee('Registration Alerts')
+        ->assertDontSee('Vehicle approvals')
+        ->assertDontSee('Governance Alerts');
+
+    $this->actingAs($admin);
+
+    Livewire::test('admin-notification-summary')
+        ->assertSee('Vehicle approvals')
+        ->assertSee('Governance Alerts');
+});
+
+it('keeps OR/CR renewal review out of vehicle approvals and lists it in renewal review', function () {
+    $admin = User::factory()->create([
+        'role' => UserRole::Administrator,
+        'account_status' => AccountStatus::Active,
+    ]);
+    $owner = User::factory()->create([
+        'role' => UserRole::RegisteredUser,
+        'account_status' => AccountStatus::Active,
+    ]);
+    $vehicle = Vehicle::factory()->create([
+        'driver_user_id' => $owner->id,
+        'registration_status' => RegistrationStatus::Approved,
+        'status' => VehicleStatus::Active,
+    ]);
+    $registration = VehicleRegistration::factory()->create([
+        'vehicle_id' => $vehicle->id,
+        'status' => RegistrationStatus::Pending,
+        'or_number' => 'OR-RENEWAL-1',
+    ]);
+
+    expect(app(AdminAttentionCounts::class)->all()['pending_renewals'])->toBe(1);
+
+    $this->actingAs($admin);
+
+    Livewire::test('admin-dashboard')
+        ->call('switchTab', 'vehicle-approvals')
+        ->assertDontSee('OR/CR Update')
+        ->assertSee('Pending Vehicle Approvals')
+        ->call('switchTab', 'renewal-applications')
+        ->assertSee('OR/CR Update')
+        ->assertSee('OR-RENEWAL-1')
+        ->call('openRenewalReview', $registration->id)
+        ->assertSet('reviewingRenewalId', $registration->id)
+        ->assertSet('reviewingRenewalApplicationId', null)
+        ->assertSee('Review Renewal -')
+        ->assertDontSee('Review Vehicle Renewal');
 });
 
 it('approves the pending account and vehicle and generates a QR reference', function () {
@@ -154,7 +227,7 @@ it('notification counts return zero after the pending account and vehicle are ap
 
     expect(app(AdminAttentionCounts::class)->all())->toMatchArray([
         'pending_accounts' => 1,
-        'pending_vehicles' => 1,
+        'pending_vehicles' => 0,
     ]);
 
     $this->actingAs($admin);

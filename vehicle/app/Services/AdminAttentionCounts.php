@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\VehicleRegistration;
 use App\Models\ViolationLog;
 use App\Models\VehicleRenewalApplication;
 use App\Enums\RenewalStatus;
@@ -14,6 +15,7 @@ class AdminAttentionCounts
     {
         $pendingVehicleCount = Vehicle::query()
             ->where('registration_status', 'pending')
+            ->whereHas('driver', fn ($query) => $query->where('account_status', 'active'))
             ->count();
 
         $pendingAccountCount = User::query()
@@ -27,7 +29,10 @@ class AdminAttentionCounts
             ->count();
         $pendingRenewalCount = VehicleRenewalApplication::query()
             ->where('status', RenewalStatus::Pending)
-            ->count();
+            ->count()
+            + VehicleRegistration::query()
+                ->where('status', 'pending')
+                ->count();
 
         return [
             'pending_accounts' => $pendingAccountCount,

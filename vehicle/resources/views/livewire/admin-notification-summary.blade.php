@@ -18,7 +18,7 @@
          class="absolute right-0 mt-2 w-80 rounded-2xl border border-[#e8dfce] bg-white p-4 shadow-2xl"
          style="display: none;">
         <div class="flex items-center justify-between border-b border-[#eee7da] pb-2.5">
-            <span class="text-xs font-semibold tracking-[.12em] text-[#800000] uppercase">Governance Alerts</span>
+            <span class="text-xs font-semibold tracking-[.12em] text-[#800000] uppercase">{{ $label }}</span>
             <span class="rounded-lg bg-[#f3ead3] px-2 py-0.5 text-[10px] font-bold text-[#5b1725]">{{ $count }} {{ $count === 1 ? 'item' : 'items' }}</span>
         </div>
         <ul class="mt-2 divide-y divide-[#eee7da] text-xs">
@@ -35,7 +35,7 @@
                     </button>
                 </li>
             @empty
-                <li class="py-2.5 text-[#766a6d]">No current governance alerts.</li>
+                <li class="py-2.5 text-[#766a6d]">No current alerts.</li>
             @endforelse
         </ul>
     </div>

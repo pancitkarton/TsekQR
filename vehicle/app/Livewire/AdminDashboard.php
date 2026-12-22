@@ -42,6 +42,7 @@ class AdminDashboard extends Component
     public string $statusFilter = 'ALL';
     public ?int $reviewingId = null;
     public ?int $reviewingRenewalId = null;
+    public ?int $reviewingRenewalApplicationId = null;
     public ?int $reviewingViolationId = null;
     public ?int $pendingStatusVehicleId = null;
     public ?string $pendingStatusTarget = null;
@@ -54,7 +55,6 @@ class AdminDashboard extends Component
     public string $reviewingOrExpiry = '';
     public ?string $approvalError = null;
     public array $renewals = [];
-    public ?int $reviewingApplicationId = null;
     public string $renewalRemarks = '';
     public string $renewalOrExpiry = '';
 
@@ -560,6 +560,8 @@ class AdminDashboard extends Component
 
     public function openVerificationModal(int $id): void
     {
+        $this->reviewingRenewalId = null;
+        $this->reviewingRenewalApplicationId = null;
         $this->reviewingId = $id;
         $this->rejectionReason = '';
         $this->approvalError = null;
@@ -570,6 +572,7 @@ class AdminDashboard extends Component
     {
         $this->reviewingId = null;
         $this->reviewingRenewalId = null;
+        $this->reviewingRenewalApplicationId = null;
         $this->rejectionReason = '';
         $this->reviewingOrExpiry = '';
         $this->approvalError = null;
@@ -630,7 +633,8 @@ class AdminDashboard extends Component
         $registration = VehicleRegistration::query()->with('vehicle')->findOrFail($registrationId);
         abort_unless($registration->status === RegistrationStatus::Pending, 404);
 
-        $this->activeTab = 'vehicle-approvals';
+        $this->activeTab = 'renewal-applications';
+        $this->reviewingRenewalApplicationId = null;
         $this->reviewingRenewalId = $registration->getKey();
         $this->reviewingId = $registration->vehicle_id;
         $this->reviewingOrExpiry = $registration->or_expiry_date?->toDateString() ?? '';
@@ -796,8 +800,10 @@ class AdminDashboard extends Component
                 'make' => $renewal->vehicle?->make ?? '-',
                 'model' => $renewal->vehicle?->model ?? '-',
                 'renewal_reason' => $renewal->renewal_reason?->value ?? 'unknown',
+                'or_expiry_date' => $renewal->vehicle?->or_expiry_date?->format('M d, Y'),
                 'status' => $renewal->status?->value ?? 'pending',
                 'submitted_at' => $renewal->created_at?->format('M d, Y h:i A') ?? 'Not recorded',
+                'sort_timestamp' => $renewal->created_at?->timestamp ?? 0,
                 'remarks' => $renewal->remarks,
                 'document_id' => $renewal->document?->id,
                 'document_name' => $renewal->document?->file_name,
@@ -808,14 +814,16 @@ class AdminDashboard extends Component
     public function openRenewalApplicationReview(int $id): void
     {
         $renewal = VehicleRenewalApplication::with(['vehicle', 'owner', 'document'])->findOrFail($id);
-        $this->reviewingRenewalId = $renewal->id;
+        $this->reviewingId = null;
+        $this->reviewingRenewalId = null;
+        $this->reviewingRenewalApplicationId = $renewal->id;
         $this->renewalRemarks = $renewal->remarks ?? '';
         $this->renewalOrExpiry = $renewal->vehicle?->or_expiry_date?->format('Y-m-d') ?? '';
     }
 
     public function closeRenewalReview(): void
     {
-        $this->reviewingRenewalId = null;
+        $this->reviewingRenewalApplicationId = null;
         $this->renewalRemarks = '';
         $this->renewalOrExpiry = '';
     }
@@ -2291,6 +2299,41 @@ class AdminDashboard extends Component
             ->where('status', RegistrationStatus::Pending)
             ->latest('submitted_at')
             ->get();
+        $renewalQueue = collect($this->renewals)
+            ->map(fn (array $renewal): array => [
+                'kind' => 'application',
+                'id' => $renewal['id'],
+                'owner_name' => $renewal['owner_name'],
+                'affiliation' => $renewal['affiliation'],
+                'plate_number' => $renewal['plate_number'],
+                'vehicle_details' => $renewal['make'].' '.$renewal['model'].' · '.$renewal['vehicle_type'],
+                'request_type' => $renewal['renewal_reason'] === 'academic_cutoff'
+                    ? 'Academic Cutoff'
+                    : 'OR Expiration',
+                'or_number' => null,
+                'or_expiry' => $renewal['or_expiry_date'],
+                'status' => $renewal['status'],
+                'submitted_at' => $renewal['submitted_at'],
+                'sort_timestamp' => $renewal['sort_timestamp'],
+            ])
+            ->merge($pendingRenewals->map(fn (VehicleRegistration $renewal): array => [
+                'kind' => 'or-cr',
+                'id' => $renewal->id,
+                'owner_name' => $renewal->vehicle?->driver?->name ?? 'Unknown',
+                'affiliation' => ucfirst($renewal->vehicle?->driver?->affiliation?->value ?? 'Not provided'),
+                'plate_number' => $renewal->vehicle?->plate_number ?? 'Vehicle unavailable',
+                'vehicle_details' => $renewal->vehicle
+                    ? $renewal->vehicle->make.' '.$renewal->vehicle->model.' · '.$renewal->vehicle->vehicle_type
+                    : 'Vehicle unavailable',
+                'request_type' => 'OR/CR Update',
+                'or_number' => $renewal->or_number,
+                'or_expiry' => $renewal->or_expiry_date?->format('M d, Y'),
+                'status' => $renewal->status?->value ?? 'pending',
+                'submitted_at' => $renewal->submitted_at?->format('M d, Y h:i A') ?? 'Not recorded',
+                'sort_timestamp' => $renewal->submitted_at?->timestamp ?? 0,
+            ]))
+            ->sortByDesc('sort_timestamp')
+            ->values();
         $dashboardSummary = $this->getDashboardSummaryFromProcedure();
 
         $kpis = [
@@ -2310,7 +2353,7 @@ class AdminDashboard extends Component
             'pendingRecords' => $pendingRecords,
             'pendingAccountRecords' => $pendingAccountRecords,
             'pendingVehicleRecords' => $pendingVehicleRecords,
-            'pendingRenewals' => $pendingRenewals,
+            'renewalQueue' => $renewalQueue,
             'kpis' => $kpis,
             'forecastData' => $this->trafficForecast,
             'reportData' => $this->activeTab === 'reports' ? $this->getReportData() : [],
