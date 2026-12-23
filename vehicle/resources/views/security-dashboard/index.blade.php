@@ -18,7 +18,7 @@
                     <h3 class="font-semibold text-[#35101a]">Quick action</h3>
                     <p class="mt-2 text-sm text-[#766a6d]">
                         Search a registered vehicle by plate number or scan a vehicle QR code.
-                    </p>git add resources/views/security-dashboard/index.blade.php
+                    </p>
 
                     <div class="mt-4 rounded-xl border border-[#eee7da] p-4">
                         <p class="mb-3 text-xs font-semibold text-[#35101a]">
