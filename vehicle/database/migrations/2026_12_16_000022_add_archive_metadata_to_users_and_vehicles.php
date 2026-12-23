@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -8,35 +9,29 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table): void {
-            $table->foreignId('archived_by_user_id')
-                ->nullable()
-                ->after('deleted_at')
-                ->constrained('users')
-                ->nullOnDelete();
-            $table->text('archive_reason')->nullable()->after('archived_by_user_id');
-        });
+        foreach (['users', 'vehicles'] as $tableName) {
+            if (! Schema::hasColumn($tableName, 'archived_by_user_id')) {
+                Schema::table($tableName, function (Blueprint $table): void {
+                    $table->foreignId('archived_by_user_id')
+                        ->nullable()
+                        ->after('deleted_at')
+                        ->constrained('users')
+                        ->noActionOnDelete();
+                });
+            }
 
-        Schema::table('vehicles', function (Blueprint $table): void {
-            $table->foreignId('archived_by_user_id')
-                ->nullable()
-                ->after('deleted_at')
-                ->constrained('users')
-                ->nullOnDelete();
-            $table->text('archive_reason')->nullable()->after('archived_by_user_id');
-        });
+            if (! Schema::hasColumn($tableName, 'archive_reason')) {
+                Schema::table($tableName, function (Blueprint $table): void {
+                    $table->text('archive_reason')
+                        ->nullable()
+                        ->after('archived_by_user_id');
+                });
+            }
+        }
     }
 
     public function down(): void
     {
-        Schema::table('vehicles', function (Blueprint $table): void {
-            $table->dropForeign(['archived_by_user_id']);
-            $table->dropColumn(['archived_by_user_id', 'archive_reason']);
-        });
-
-        Schema::table('users', function (Blueprint $table): void {
-            $table->dropForeign(['archived_by_user_id']);
-            $table->dropColumn(['archived_by_user_id', 'archive_reason']);
-        });
+        // Preserve archive metadata that may have existed before this migration.
     }
 };

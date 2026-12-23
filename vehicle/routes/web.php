@@ -51,6 +51,9 @@ Route::post('/admin/profile', [AdminProfileController::class, 'update'])
 Route::get('/admin/documents/{document}/view', [AdminDocumentController::class, 'view'])
     ->middleware(['auth', 'role:admin'])
     ->name('admin.documents.view');
+Route::get('/renewal-documents/{document}/view', [AdminDocumentController::class, 'viewRenewal'])
+    ->middleware('auth')
+    ->name('renewal.documents.view');
 
 Route::get('/security/documents/{document}/view', [AdminDocumentController::class, 'view'])
     ->middleware(['auth', 'role:security'])
@@ -79,6 +82,10 @@ Route::view('/vehicle-owner-dashboard', 'vehicle-owner.index')
 Route::post('/vehicle-owner/vehicles', [VehicleOwnerVehicleController::class, 'store'])
     ->middleware(['auth', 'role:user'])
     ->name('vehicle-owner.vehicles.store');
+
+Route::post('/vehicle-owner/vehicles/{vehicle}/renew', [VehicleOwnerVehicleController::class, 'renew'])
+    ->middleware(['auth', 'role:user'])
+    ->name('vehicle-owner.vehicles.renew');
 
 Route::get('/vehicle/{vehicle}/qr-code', [VehicleQrCodeController::class, 'show'])
     ->middleware('auth')

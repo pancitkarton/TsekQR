@@ -37,10 +37,10 @@ it('rejects an active user with a different role', function () {
         ->assertForbidden();
 });
 
-it('rejects a disabled account even with the required role', function () {
+it('rejects an inactive account for the admin role', function () {
     $admin = User::factory()->create([
         'role' => UserRole::Administrator,
-        'account_status' => AccountStatus::Disabled,
+        'account_status' => AccountStatus::Inactive,
     ]);
 
     $this->actingAs($admin)

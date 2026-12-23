@@ -3,13 +3,14 @@
 namespace App\Services;
 
 use App\Enums\AccessEventType;
+use App\Enums\AccountStatus;
 use App\Enums\DriverStatus;
-use App\Enums\VehicleStatus;
 use App\Enums\VerificationOutcome;
+use App\Enums\VehicleStatus;
 use App\Models\AccessLog;
-use App\Models\AcademicCutoff;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\VehicleRegistration;
 use Illuminate\Support\Facades\DB;
 
 class GateVerificationService
@@ -56,15 +57,35 @@ class GateVerificationService
 
     protected function denialReason(Vehicle $vehicle, User $driver): ?string
     {
-        $cutoff = AcademicCutoff::query()->latest('id')->first();
-        $cutoffDate = match ($driver->affiliation?->value) {
-            'student' => $cutoff?->semester_cutoff?->toDateString(),
-            'faculty', 'staff' => $cutoff?->school_year_cutoff?->toDateString(),
-            default => null,
-        };
+        $today = now()->setTimezone('Asia/Manila')->toDateString();
 
-        if ($cutoffDate !== null && now()->toDateString() > $cutoffDate) {
-            return 'Vehicle validity period has expired.';
+        $registration = VehicleRegistration::query()
+            ->where('vehicle_id', $vehicle->getKey())
+            ->where('status', 'approved')
+            ->orderByDesc('reviewed_at')
+            ->orderByDesc('id')
+            ->first();
+
+        $orExpiryDate = $registration?->or_expiry_date?->toDateString()
+            ?? $vehicle->or_expiry_date?->toDateString();
+
+        if ($orExpiryDate !== null && $today >= $orExpiryDate) {
+            return $registration !== null
+                ? 'OR/CR has expired.'
+                : 'Vehicle OR has expired.';
+        }
+
+        if ($registration !== null && $registration->valid_until !== null) {
+            if ($today >= $registration->valid_until->toDateString()) {
+                return 'Campus registration has expired.';
+            }
+        } elseif ($registration !== null) {
+            return 'Campus registration validity is not set.';
+        } elseif ($registration === null) {
+            $academicReason = app(EligibilityStatusService::class)->academicReason($driver);
+            if ($academicReason !== null) {
+                return 'Vehicle validity period has expired.';
+            }
         }
 
         if ($vehicle->status !== VehicleStatus::Active) {
@@ -73,6 +94,10 @@ class GateVerificationService
 
         if (! $vehicle->hasValidDriverAuthorization($driver)) {
             return 'Driver is not authorized for this vehicle.';
+        }
+
+        if ($driver->account_status !== AccountStatus::Active) {
+            return 'Driver is not active.';
         }
 
         if ($driver->driver_status !== DriverStatus::Active) {

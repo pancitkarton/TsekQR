@@ -32,10 +32,17 @@ class AuthenticatedSessionController extends Controller
         $authenticated = Auth::attempt([
             'email' => $credentials['email'],
             'password' => $credentials['password'],
-            'account_status' => AccountStatus::Active->value,
         ], $request->boolean('remember'));
 
         if (! $authenticated) {
+            throw ValidationException::withMessages([
+                'email' => 'These credentials are invalid or the account is not active.',
+            ]);
+        }
+
+        $user = Auth::user();
+        if ($user->account_status !== AccountStatus::Active) {
+            Auth::logout();
             throw ValidationException::withMessages([
                 'email' => 'These credentials are invalid or the account is not active.',
             ]);

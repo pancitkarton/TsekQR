@@ -4,91 +4,13 @@
     $isSecurityDashboard = $dashboardType === 'security';
     $isVehicleOwnerDashboard = $dashboardType === 'owner';
     $dashboardRole = $isSecurityDashboard ? 'Security Personnel' : ($isVehicleOwnerDashboard ? 'Vehicle Owner' : 'Administration');
-    $notificationCount = 0;
-    $notificationItems = [];
-    $pendingRegistrationCount = 0;
-    $pendingAccountCount = 0;
-    $pendingVehicleCount = 0;
-    $openViolationCount = 0;
     $temporaryVisitorCount = 0;
-    $notificationLabel = $isSecurityDashboard ? 'Recent Security Alerts' : ($isVehicleOwnerDashboard ? 'Registration Alerts' : 'Governance Alerts');
     $ownerDriverPhoto = $isVehicleOwnerDashboard && auth()->check()
         ? auth()->user()->documents()->where('document_type', 'driver_photo')->latest('created_at')->first()
         : null;
     $ownerDriverPhotoUrl = $ownerDriverPhoto
         ? route('vehicle-owner.documents.view', $ownerDriverPhoto)
         : null;
-
-    if (auth()->check()) {
-        if ($isSecurityDashboard) {
-            $notificationCount = \App\Models\AccessLog::query()
-                ->where('scanned_by_user_id', auth()->id())
-                ->where('verification_outcome', 'denied')
-                ->where('scanned_at', '>=', now()->subDay())
-                ->count();
-            if ($notificationCount > 0) {
-                $notificationItems[] = [
-                    'label' => 'Denied scans',
-                    'tab' => 'activity',
-                    'count' => $notificationCount,
-                    'message' => 'Recorded in the last 24 hours.',
-                ];
-            }
-        } elseif ($isVehicleOwnerDashboard) {
-            $notificationCount = auth()->user()->drivenVehicles()
-                ->where('registration_status', 'rejected')
-                ->count();
-            if ($notificationCount > 0) {
-                $notificationItems[] = [
-                    'label' => 'Rejected registrations',
-                    'tab' => 'status',
-                    'count' => $notificationCount,
-                    'message' => 'Review the rejection details and update your registration.',
-                ];
-            }
-        } else {
-            $pendingRegistrationCount = \App\Models\Vehicle::query()
-                ->where('registration_status', 'pending')
-                ->count();
-            $pendingVehicleCount = $pendingRegistrationCount;
-            $pendingAccountCount = \App\Models\User::query()
-                ->where('account_status', 'pending')
-                ->where('role', 'user')
-                ->whereHas('drivenVehicles', fn ($query) => $query->where('registration_status', 'pending'))
-                ->count();
-            $openViolationCount = \App\Models\ViolationLog::query()
-                ->whereIn('status', ['reported', 'under_review', 'confirmed'])
-                ->count();
-            $notificationCount = $pendingAccountCount + $pendingVehicleCount + $openViolationCount;
-
-            if ($pendingAccountCount > 0) {
-                $notificationItems[] = [
-                    'label' => 'Account approvals',
-                    'tab' => 'account-approvals',
-                    'count' => $pendingAccountCount,
-                    'message' => 'User account' . ($pendingAccountCount === 1 ? ' is' : 's are') . ' waiting for review.',
-                ];
-            }
-
-            if ($pendingVehicleCount > 0) {
-                $notificationItems[] = [
-                    'label' => 'Vehicle approvals',
-                    'tab' => 'vehicle-approvals',
-                    'count' => $pendingVehicleCount,
-                    'message' => 'Vehicle registration' . ($pendingVehicleCount === 1 ? ' is' : 's are') . ' waiting for review.',
-                ];
-            }
-
-            if ($openViolationCount > 0) {
-                $notificationItems[] = [
-                    'label' => 'Violations',
-                    'tab' => 'violations',
-                    'count' => $openViolationCount,
-                    'message' => 'Violation record' . ($openViolationCount === 1 ? ' needs' : 's need') . ' attention.',
-                ];
-            }
-        }
-    }
 @endphp
 
 <!DOCTYPE html>
@@ -265,8 +187,8 @@
                     <div>
                         <p x-show="!desktopSidebarCollapsed" class="px-5 text-[10px] font-semibold uppercase tracking-[.16em] text-[#f4df9c]/70">My Campus Access</p>
                         <ul class="mt-2 space-y-0.5">
-                            @foreach ([['overview', 'Overview'], ['vehicle', 'My Vehicle'], ['documents', 'My Documents'], ['history', 'Entry/Exit History'], ['status', 'Status & Notices']] as [$section, $label])
-                                <li><button type="button" @click="activeSection = '{{ $section }}'; mobileSidebarOpen = false" :class="activeSection === '{{ $section }}' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">@if ($section === 'overview')<path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />@elseif ($section === 'vehicle')<path stroke-linecap="round" stroke-linejoin="round" d="M3 13l1.5-4.5A2 2 0 016.4 7h11.2a2 2 0 011.9 1.5L21 13m-18 0v5h3v-2h12v2h3v-5M5 13h14M7 16h.01M17 16h.01" />@elseif ($section === 'documents')<path stroke-linecap="round" stroke-linejoin="round" d="M10.125 2.25h-4.5c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125v-9M10.125 2.25h.375a9 9 0 0 1 9 9v.375M10.125 2.25A3.375 3.375 0 0 1 13.5 5.625v1.5c0 .621.504 1.125 1.125 1.125h1.5a3.375 3.375 0 0 1 3.375 3.375M9 15l2.25 2.25L15 12" />@elseif ($section === 'history')<path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8m0-5v5h5m4-1v5l4 2" />@else<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 4h.01M10.3 3.86L2.8 17a2 2 0 001.74 3h14.92a2 2 0 001.74-3l-7.5-13.14a2 2 0 00-3.4 0z" />@endif</svg><span x-show="!desktopSidebarCollapsed" class="truncate">{{ $label }}</span></button></li>
+                            @foreach ([['overview', 'Overview'], ['vehicle', 'My Vehicle'], ['renewal', 'Renewal Application'], ['documents', 'My Documents'], ['history', 'Entry/Exit History'], ['status', 'Status & Notices']] as [$section, $label])
+                                <li><button type="button" @click="activeSection = '{{ $section }}'; mobileSidebarOpen = false" :class="activeSection === '{{ $section }}' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">@if ($section === 'overview')<path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />@elseif ($section === 'vehicle')<path stroke-linecap="round" stroke-linejoin="round" d="M3 13l1.5-4.5A2 2 0 016.4 7h11.2a2 2 0 011.9 1.5L21 13m-18 0v5h3v-2h12v2h3v-5M5 13h14M7 16h.01M17 16h.01" />@elseif ($section === 'renewal')<path stroke-linecap="round" stroke-linejoin="round" d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5" />@elseif ($section === 'documents')<path stroke-linecap="round" stroke-linejoin="round" d="M10.125 2.25h-4.5c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125v-9M10.125 2.25h.375a9 9 0 0 1 9 9v.375M10.125 2.25A3.375 3.375 0 0 1 13.5 5.625v1.5c0 .621.504 1.125 1.125 1.125h1.5a3.375 3.375 0 0 1 3.375 3.375M9 15l2.25 2.25L15 12" />@elseif ($section === 'history')<path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8m0-5v5h5m4-1v5l4 2" />@else<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 4h.01M10.3 3.86L2.8 17a2 2 0 001.74 3h14.92a2 2 0 001.74-3l-7.5-13.14a2 2 0 00-3.4 0z" />@endif</svg><span x-show="!desktopSidebarCollapsed" class="truncate">{{ $label }}</span></button></li>
                             @endforeach
                         </ul>
                     </div>
@@ -335,13 +257,19 @@
                         <li>
     <button type="button" @click="$dispatch('switch-tab', { tab: 'account-approvals' }); activeSection = 'account-approvals'; mobileSidebarOpen = false" :class="activeSection === 'account-approvals' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left transition">
         <span class="flex items-center gap-3 truncate"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5h6m-7 0H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2m-5 6h5m-5 4h3" /></svg><span x-show="!desktopSidebarCollapsed" class="truncate">Account Approvals</span></span>
-        @if ($pendingAccountCount > 0)<span x-show="!desktopSidebarCollapsed" class="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-[#f4df9c]">{{ $pendingAccountCount }}</span>@endif
+        <livewire:admin-notification-badge tab="account-approvals" />
     </button>
 </li>
 <li>
     <button type="button" @click="$dispatch('switch-tab', { tab: 'vehicle-approvals' }); activeSection = 'vehicle-approvals'; mobileSidebarOpen = false" :class="activeSection === 'vehicle-approvals' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left transition">
         <span class="flex items-center gap-3 truncate"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13l1.5-4.5A2 2 0 0 1 6.4 7h11.2a2 2 0 0 1 1.9 1.5L21 13m-18 0v5h3v-2h12v2h3v-5M5 13h14M7 16h.01M17 16h.01" /></svg><span x-show="!desktopSidebarCollapsed" class="truncate">Vehicle Approvals</span></span>
-        @if ($pendingVehicleCount > 0)<span x-show="!desktopSidebarCollapsed" class="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-[#f4df9c]">{{ $pendingVehicleCount }}</span>@endif
+        <livewire:admin-notification-badge tab="vehicle-approvals" />
+    </button>
+</li>
+<li>
+    <button type="button" @click="$dispatch('switch-tab', { tab: 'renewal-applications' }); activeSection = 'renewal-applications'; mobileSidebarOpen = false" :class="activeSection === 'renewal-applications' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'" class="flex w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left transition">
+        <span class="flex items-center gap-3 truncate"><svg class="h-4 w-4 shrink-0 text-[#f3ead3]/70" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg><span x-show="!desktopSidebarCollapsed" class="truncate">Renewal Review</span></span>
+        <livewire:admin-notification-badge tab="renewal-applications" />
     </button>
 </li>
                         <li>
@@ -355,9 +283,7 @@
                                     </svg>
                                     <span x-show="!desktopSidebarCollapsed" class="truncate">Violations &amp; Suspensions</span>
                                 </span>
-                                @if ($openViolationCount > 0)
-                                    <span x-show="!desktopSidebarCollapsed" class="rounded-md bg-[#800000] px-1.5 py-0.5 text-[10px] font-bold text-[#f4df9c] ring-1 ring-[#d9b451]/40">{{ $openViolationCount }}</span>
-                                @endif
+                                <livewire:admin-notification-badge tab="violations" />
                             </button>
                         </li>
                     </ul>
@@ -547,54 +473,7 @@
 
                 <!-- Right Cluster -->
                 <div class="flex shrink-0 items-center gap-2.5">
-                    <div class="relative" @click.outside="notifOpen = false">
-                        <button type="button"
-                                @click="notifOpen = !notifOpen"
-                                class="relative cursor-pointer rounded-xl border border-[#e4daca] bg-white p-2.5 text-[#5b1725] transition hover:border-[#c8b47a] hover:bg-[#fff9e8] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/20"
-                                aria-label="Notifications">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                            </svg>
-                            @if ($notificationCount > 0)
-                                <span class="absolute -top-1.5 -right-1.5 flex min-h-4 min-w-4 items-center justify-center rounded-md bg-[#d9b451] px-1 text-[10px] font-bold text-[#35101a]">{{ $notificationCount > 99 ? '99+' : $notificationCount }}</span>
-                            @endif
-                        </button>
-
-                        <div x-show="notifOpen"
-                             x-transition:enter="transition ease-out duration-200"
-                             x-transition:enter-start="translate-y-1 opacity-0"
-                             x-transition:enter-end="translate-y-0 opacity-100"
-                             x-transition:leave="transition ease-in duration-150"
-                             x-transition:leave-start="translate-y-0 opacity-100"
-                             x-transition:leave-end="translate-y-1 opacity-0"
-                             class="absolute right-0 mt-2 w-80 rounded-2xl border border-[#e8dfce] bg-white p-4 shadow-2xl"
-                             style="display: none;">
-                            <div class="flex items-center justify-between border-b border-[#eee7da] pb-2.5">
-                                <span class="text-xs font-semibold tracking-[.12em] text-[#800000] uppercase">{{ $notificationLabel }}</span>
-                                <span class="rounded-lg bg-[#f3ead3] px-2 py-0.5 text-[10px] font-bold text-[#5b1725]">{{ $notificationCount }} {{ $notificationCount === 1 ? 'item' : 'items' }}</span>
-                            </div>
-                            <ul class="mt-2 divide-y divide-[#eee7da] text-xs">
-                                @forelse ($notificationItems as $item)
-                                    <li>
-                                        <button type="button"
-                                                @click="activeSection = '{{ $item['tab'] }}'; notifOpen = false; $dispatch('switch-tab', { tab: '{{ $item['tab'] }}' })"
-                                                class="block w-full cursor-pointer py-2.5 text-left transition hover:bg-[#fbf8f1]">
-                                            <div class="flex items-center justify-between gap-3">
-                                                <p class="font-semibold text-[#35101a]">{{ $item['label'] }}</p>
-                                                <span class="rounded-md bg-[#f3ead3] px-1.5 py-0.5 text-[10px] font-bold text-[#5b1725]">{{ $item['count'] }}</span>
-                                            </div>
-                                            <p class="mt-0.5 text-[#766a6d]">{{ $item['message'] }}</p>
-                                        </button>
-                                    </li>
-                                @empty
-                                    <li class="py-2.5">
-                                        <p class="font-semibold text-[#35101a]">All caught up</p>
-                                        <p class="mt-0.5 text-[#766a6d]">There are no items requiring attention.</p>
-                                    </li>
-                                @endforelse
-                            </ul>
-                        </div>
-                    </div>
+                    <livewire:admin-notification-summary />
 
                     <div x-data="{ profileOpen: false }" class="relative" @click.outside="profileOpen = false">
                         <button type="button" @click="profileOpen = !profileOpen" class="flex cursor-pointer items-center gap-2 rounded-xl border border-[#e4daca] bg-white p-1.5 text-[#5b1725] transition hover:border-[#c8b47a] hover:bg-[#fff9e8] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/20" aria-label="Open user profile menu">

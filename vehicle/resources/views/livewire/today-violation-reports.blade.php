@@ -1,7 +1,16 @@
 <section wire:poll.30s class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
-    <div class="border-b border-[#eee7da] px-5 py-4">
-        <h3 class="font-semibold text-[#35101a]">Reported Violations</h3>
-        <p class="mt-1 text-xs text-[#766a6d]">Reports submitted by you today.</p>
+    <div class="flex items-center justify-between gap-3 border-b border-[#eee7da] px-5 py-4">
+        <div>
+            <h3 class="font-semibold text-[#35101a]">Reported Violations</h3>
+            <p class="mt-1 text-xs text-[#766a6d]">Reports submitted by you today.</p>
+        </div>
+        <button
+            type="button"
+            @click="$dispatch('section-changed', { section: 'violations' })"
+            class="shrink-0 cursor-pointer rounded-xl bg-[#800000] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#5b1725] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30"
+        >
+            Report
+        </button>
     </div>
 
     <div class="divide-y divide-[#eee7da]">

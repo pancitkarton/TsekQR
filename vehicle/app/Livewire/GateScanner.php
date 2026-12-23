@@ -9,6 +9,7 @@ use App\Models\TemporaryVisitor;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\GateVerificationService;
+use App\Services\EligibilityStatusService;
 use Livewire\Attributes\On;
 use App\Services\SqlCrudService;
 use Livewire\Component;
@@ -28,6 +29,7 @@ class GateScanner extends Component
     public ?string $vehicleType = null;
     public ?string $vehicleMakeModel = null;
     public ?string $vehicleColor = null;
+    public ?string $vehicleOrExpiry = null;
     public ?string $vehicleStatus = null;
     public ?string $driverAffiliation = null;
     public ?string $driverStatus = null;
@@ -48,9 +50,12 @@ class GateScanner extends Component
         $this->loadRegisteredVehicle($vehicle);
     }
 
-    public function scanVehicle(): void
+    public function scanVehicle(?string $qrToken = null): void
     {
         $this->resetScanDetails();
+        if ($qrToken !== null) {
+            $this->qrToken = $qrToken;
+        }
         $this->qrToken = trim($this->qrToken, " \t\n\r\0\x0B\"'");
 
         $temporaryVisitor = TemporaryVisitor::query()
@@ -86,6 +91,7 @@ class GateScanner extends Component
         $this->vehicleType = $vehicle->vehicle_type;
         $this->vehicleMakeModel = trim($vehicle->make.' '.$vehicle->model);
         $this->vehicleColor = $vehicle->color;
+        $this->vehicleOrExpiry = $vehicle->or_expiry_date?->format('M d, Y');
         $this->vehicleStatus = ucfirst($vehicle->status?->value ?? 'unknown');
         $this->driverId = $vehicle->driver->id;
         $this->driverName = $vehicle->driver->name;
@@ -94,8 +100,15 @@ class GateScanner extends Component
         $this->driverStatus = ucfirst($vehicle->driver->driver_status?->value ?? 'unknown');
         $driverPhoto = $vehicle->driver->documents->firstWhere('document_type', 'driver_photo');
         $this->driverPhotoUrl = $driverPhoto ? route('security.documents.view', $driverPhoto) : null;
-        $this->scanResult = 'ACTION REQUIRED: Visually confirm the driver, then choose entry or exit.';
-        $this->statusColor = 'amber';
+        $denialReason = app(EligibilityStatusService::class)->denialReason($vehicle, $vehicle->driver);
+
+        if ($denialReason !== null) {
+            $this->scanResult = 'DENIED: '.$denialReason;
+            $this->statusColor = 'red';
+        } else {
+            $this->scanResult = 'VERIFIED: Vehicle and driver are active. Choose entry or exit.';
+            $this->statusColor = 'green';
+        }
     }
 
     public function openViolationReport(): void
@@ -155,6 +168,7 @@ class GateScanner extends Component
         $this->vehicleType = null;
         $this->vehicleMakeModel = null;
         $this->vehicleColor = null;
+        $this->vehicleOrExpiry = null;
         $this->vehicleStatus = null;
         $this->driverAffiliation = null;
         $this->driverStatus = null;

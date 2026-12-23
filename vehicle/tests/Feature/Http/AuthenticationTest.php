@@ -40,15 +40,15 @@ it('rejects invalid credentials', function () {
     $this->assertGuest();
 });
 
-it('rejects disabled accounts with the correct password', function () {
+it('rejects inactive accounts with the correct password', function () {
     User::factory()->create([
-        'email' => 'disabled@test.edu',
+        'email' => 'inactive@test.edu',
         'password' => Hash::make('secret-password'),
-        'account_status' => AccountStatus::Disabled,
+        'account_status' => AccountStatus::Inactive,
     ]);
 
     $this->post('/login', [
-        'email' => 'disabled@test.edu',
+        'email' => 'inactive@test.edu',
         'password' => 'secret-password',
     ])->assertSessionHasErrors('email');
 

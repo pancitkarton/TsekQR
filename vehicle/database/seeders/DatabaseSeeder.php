@@ -11,11 +11,13 @@ use App\Enums\UserRole;
 use App\Enums\VehicleStatus;
 use App\Enums\VerificationOutcome;
 use App\Models\AccessLog;
+use App\Models\AcademicCutoff;
 use App\Models\AdminAuditLog;
 use App\Models\Document;
 use App\Models\TemporaryVisitor;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\VehicleRegistration;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -61,6 +63,18 @@ class DatabaseSeeder extends Seeder
                 'email_verified_at' => now(),
             ],
         );
+
+        $academicCutoff = AcademicCutoff::query()->latest('id')->first();
+        $cutoffValues = [
+            'semester_cutoff' => Carbon::now()->addMonths(6)->toDateString(),
+            'school_year_cutoff' => Carbon::now()->addYear()->toDateString(),
+            'set_by_user_id' => $administrator->id,
+        ];
+        if ($academicCutoff) {
+            $academicCutoff->update($cutoffValues);
+        } else {
+            AcademicCutoff::query()->create($cutoffValues);
+        }
 
         $studentOne = User::updateOrCreate(
             ['email' => 'student1@university.edu'],
@@ -169,6 +183,67 @@ class DatabaseSeeder extends Seeder
                 'semester_end_date' => Carbon::now()->addMonths(6)->toDateString(),
                 'approved_at' => null,
                 'approved_by_user_id' => null,
+            ],
+        );
+
+        $expiredVehicle = Vehicle::updateOrCreate(
+            ['plate_number' => 'EXP-9000'],
+            [
+                'vehicle_type' => 'Car',
+                'make' => 'Nissan',
+                'model' => 'Almera',
+                'color' => 'Gray',
+                'qr_code_reference' => hash('sha256', 'vehicle-registration-seed-exp-9000'),
+                'status' => VehicleStatus::Inactive,
+                'registration_status' => RegistrationStatus::Approved,
+                'driver_user_id' => $studentTwo->id,
+                'driver_authorization_status' => 'active',
+                'driver_authorization_active' => true,
+                'driver_authorized_from' => Carbon::now()->subYear()->toDateString(),
+                'driver_authorized_until' => Carbon::now()->subDay()->toDateString(),
+                'or_number' => 'OR-2025-009000',
+                'cr_number' => 'CR-2025-009000',
+                'or_expiry_date' => Carbon::now()->subDay()->toDateString(),
+                'semester_end_date' => Carbon::now()->subDay()->toDateString(),
+                'approved_at' => Carbon::now()->subYear(),
+                'approved_by_user_id' => $administrator->id,
+            ],
+        );
+
+        VehicleRegistration::updateOrCreate(
+            ['vehicle_id' => $vehicle->id, 'term_label' => 'Demo current term'],
+            [
+                'or_number' => 'OR-2026-000123',
+                'or_expiry_date' => Carbon::now()->addYear()->toDateString(),
+                'valid_until' => Carbon::now()->addMonths(6)->toDateString(),
+                'status' => RegistrationStatus::Approved,
+                'submitted_at' => $vehicle->created_at ?? now(),
+                'reviewed_by_user_id' => $administrator->id,
+                'reviewed_at' => $vehicle->approved_at ?? now(),
+            ],
+        );
+        VehicleRegistration::updateOrCreate(
+            ['vehicle_id' => $studentTwoVehicle->id, 'term_label' => 'Demo current term'],
+            [
+                'or_number' => 'OR-2026-000789',
+                'or_expiry_date' => Carbon::now()->addDays(25)->toDateString(),
+                'valid_until' => Carbon::now()->addMonths(6)->toDateString(),
+                'status' => RegistrationStatus::Approved,
+                'submitted_at' => $studentTwoVehicle->created_at ?? now(),
+                'reviewed_by_user_id' => $administrator->id,
+                'reviewed_at' => $studentTwoVehicle->approved_at ?? now(),
+            ],
+        );
+        VehicleRegistration::updateOrCreate(
+            ['vehicle_id' => $expiredVehicle->id, 'term_label' => 'Demo expired term'],
+            [
+                'or_number' => 'OR-2025-009000',
+                'or_expiry_date' => Carbon::now()->subDay()->toDateString(),
+                'valid_until' => Carbon::now()->subDay()->toDateString(),
+                'status' => RegistrationStatus::Approved,
+                'submitted_at' => $expiredVehicle->created_at ?? now()->subYear(),
+                'reviewed_by_user_id' => $administrator->id,
+                'reviewed_at' => $expiredVehicle->approved_at ?? now()->subYear(),
             ],
         );
 
@@ -283,7 +358,7 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
-        $this->command?->info('Seeded administrator, security officer, students, vehicle documents, access logs, and a temporary visitor.');
+        $this->command?->info('Seeded administrator, security officer, students, vehicle documents, access logs, temporary visitor, and current/expiring/expired registration examples.');
         $this->command?->info("Vehicle QR reference: {$vehicle->qr_code_reference}");
         $this->command?->info("Temporary visitor QR token: {$visitor->qr_token}");
     }

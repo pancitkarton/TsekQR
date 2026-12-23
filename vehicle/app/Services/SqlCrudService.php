@@ -51,7 +51,7 @@ class SqlCrudService
                 $id,
                 $deletedBy,
                 $reason,
-                $values['account_status'] ?? 'disabled',
+                $values['account_status'] ?? 'inactive',
                 $values['driver_status'] ?? 'inactive',
             ],
         );
@@ -94,6 +94,40 @@ class SqlCrudService
                 $values['approved_by_user_id'] ?? null,
                 $values['rejection_reason'] ?? null,
             ],
+        );
+    }
+
+    public function approveVehicleRenewal(
+        int $id,
+        string $orNumber,
+        string $orExpiryDate,
+        string $validUntil,
+        int $reviewedBy,
+    ): bool {
+        return $this->execute(
+            'EXEC dbo.usp_ApproveVehicleRenewal ?, ?, ?, ?, ?',
+            [$id, $orNumber, $orExpiryDate, $validUntil, $reviewedBy],
+        );
+    }
+
+    public function approveInitialVehicleRegistration(
+        int $id,
+        string $orExpiryDate,
+        string $validUntil,
+        int $approvedBy,
+        string $approvedAt,
+    ): bool {
+        return $this->execute(
+            'EXEC dbo.usp_ApproveInitialVehicleRegistration ?, ?, ?, ?, ?',
+            [$id, $orExpiryDate, $validUntil, $approvedBy, $approvedAt],
+        );
+    }
+
+    public function extendVehicleRegistrationValidity(int $id, string $validUntil): bool
+    {
+        return $this->execute(
+            'EXEC dbo.usp_ExtendVehicleRegistrationValidity ?, ?',
+            [$id, $validUntil],
         );
     }
 

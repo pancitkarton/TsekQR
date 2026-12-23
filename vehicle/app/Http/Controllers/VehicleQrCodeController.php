@@ -8,6 +8,7 @@ use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Encoding\Encoding;
 use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\Writer\PngWriter;
+use Endroid\QrCode\Writer\SvgWriter;
 use Illuminate\Http\Response;
 
 class VehicleQrCodeController extends Controller
@@ -27,20 +28,36 @@ class VehicleQrCodeController extends Controller
             404
         );
 
-        $result = new Builder(
-            writer: new PngWriter(),
-            data: $vehicle->qr_code_reference,
-            encoding: new Encoding('UTF-8'),
-            errorCorrectionLevel: ErrorCorrectionLevel::High,
-            size: 360,
-            margin: 12,
-        );
+        try {
+            if (! extension_loaded('gd')) {
+                throw new \LogicException('GD is unavailable.');
+            }
 
-        $result = $result->build();
+            $result = new Builder(
+                writer: new PngWriter(),
+                data: $vehicle->qr_code_reference,
+                encoding: new Encoding('UTF-8'),
+                errorCorrectionLevel: ErrorCorrectionLevel::High,
+                size: 360,
+                margin: 12,
+            );
+            $result = $result->build();
+            $extension = 'png';
+        } catch (\Throwable) {
+            $result = new Builder(
+                writer: new SvgWriter(),
+                data: $vehicle->qr_code_reference,
+                encoding: new Encoding('UTF-8'),
+                errorCorrectionLevel: ErrorCorrectionLevel::High,
+                size: 360,
+                margin: 12,
+            )->build();
+            $extension = 'svg';
+        }
 
         return response($result->getString(), 200, [
             'Content-Type' => $result->getMimeType(),
-            'Content-Disposition' => 'inline; filename="vehicle-'.$vehicle->plate_number.'.png"',
+            'Content-Disposition' => 'inline; filename="vehicle-'.$vehicle->plate_number.'.'.$extension.'"',
             'Cache-Control' => 'private, no-store',
         ]);
     }

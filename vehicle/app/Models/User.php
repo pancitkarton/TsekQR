@@ -118,6 +118,11 @@ class User extends Authenticatable
         return $this->hasMany(ViolationLog::class, 'reported_by_user_id');
     }
 
+    public function renewalApplications(): HasMany
+    {
+        return $this->hasMany(VehicleRenewalApplication::class, 'user_id');
+    }
+
     /**
      * Uploaded personal documents (ID, 2x2 photo, etc.).
      */
