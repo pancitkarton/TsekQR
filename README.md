@@ -50,7 +50,7 @@ Install the following first:
 
 ```powershell
 git clone https://github.com/pancitkarton/TsekQR.git
-cd vehicle (o kung ano man name nyan sayo)
+cd TsekQR/vehicle
 ```
 
 Run the remaining commands in the folder containing the `artisan` and `composer.json` files. If the Laravel application is inside an additional folder, enter that folder first.
