@@ -138,9 +138,10 @@ class AdminDashboard extends Component
             ->map(function (Vehicle $vehicle): array {
                 return [
                     'id' => $vehicle->id,
-                    'owner_name' => $vehicle->driver?->name ?? 'Unknown',
-                    'email' => $vehicle->driver?->email ?? '',
-                    'role' => $vehicle->driver?->affiliation?->value ?? '',
+            'owner_name' => $vehicle->driver?->name ?? 'Unknown',
+            'email' => $vehicle->driver?->email ?? '',
+            'id_number' => $vehicle->driver?->id_number ?? '',
+            'role' => $vehicle->driver?->affiliation?->value ?? '',
                     'plate_number' => $vehicle->plate_number,
                     'vehicle_type' => $vehicle->vehicle_type,
                     'make' => $vehicle->make,

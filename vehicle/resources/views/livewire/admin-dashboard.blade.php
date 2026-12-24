@@ -633,7 +633,10 @@
                     </div>
                     <div class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1] p-4">
                         <p class="mt-2 font-semibold text-[#35101a]">{{ $reportedDriver?->name ?? $this->reviewingViolation->temporaryVisitor?->owner_name ?? 'Temporary pass holder' }}</p>
-                        <p class="mt-1 text-[#766a6d]">{{ $reportedDriver?->email ?? $this->reviewingViolation->temporaryVisitor?->owner_contact ?? 'No account linked' }}</p>
+                            <p class="mt-1 text-[#766a6d]">{{ $reportedDriver?->email ?? $this->reviewingViolation->temporaryVisitor?->owner_contact ?? 'No account linked' }}</p>
+                            @if ($reportedDriver)
+                                <p class="mt-1 text-[#766a6d]">University ID: {{ $reportedDriver->id_number ?: 'Not provided' }}</p>
+                            @endif
                         <p class="mt-1 text-[#766a6d]">Reported by: {{ $this->reviewingViolation->reportingOfficer?->name ?? 'Unknown officer' }}</p>
                     </div>
                 </div>
@@ -1013,7 +1016,10 @@
                         @if ($approvalError)
                             <p class="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">{{ $approvalError }}</p>
                         @endif
-                        <p><strong class="font-semibold text-[#35101a]">Registered Owner:</strong> {{ data_get($this->reviewingRecord, 'owner_name', '') }} ({{ data_get($this->reviewingRecord, 'role', '') }})</p>
+                    <p><strong class="font-semibold text-[#35101a]">Registered Owner:</strong> {{ data_get($this->reviewingRecord, 'owner_name', '') }} ({{ data_get($this->reviewingRecord, 'role', '') }})</p>
+                    @if ($this->reviewingVehicle?->driver)
+                        <p><strong class="font-semibold text-[#35101a]">{{ ucfirst($this->reviewingVehicle->driver->affiliation?->value ?? 'University') }} ID:</strong> {{ $this->reviewingVehicle->driver->id_number ?: 'Not provided' }}</p>
+                    @endif
                         <p><strong class="font-semibold text-[#35101a]">Vehicle Type:</strong> {{ data_get($this->reviewingRecord, 'vehicle_type', '') }}</p>
                     @if ($reviewingRenewal)
                         <p><strong class="font-semibold text-[#35101a]">Submitted OR Number:</strong> {{ $reviewingRenewal->or_number }}</p>

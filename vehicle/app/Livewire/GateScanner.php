@@ -21,6 +21,7 @@ class GateScanner extends Component
     public ?int $temporaryVisitorId = null;
     public ?string $driverName = null;
     public ?string $driverEmail = null;
+    public ?string $driverIdNumber = null;
     public ?string $scanResult = null;
     public ?string $statusColor = null;
     public string $eventType = 'entry';
@@ -96,6 +97,7 @@ class GateScanner extends Component
         $this->driverId = $vehicle->driver->id;
         $this->driverName = $vehicle->driver->name;
         $this->driverEmail = $vehicle->driver->email;
+        $this->driverIdNumber = $vehicle->driver->id_number;
         $this->driverAffiliation = ucfirst($vehicle->driver->affiliation?->value ?? 'Not specified');
         $this->driverStatus = ucfirst($vehicle->driver->driver_status?->value ?? 'unknown');
         $driverPhoto = $vehicle->driver->documents->firstWhere('document_type', 'driver_photo');
@@ -163,6 +165,7 @@ class GateScanner extends Component
         $this->temporaryVisitorId = null;
         $this->driverName = null;
         $this->driverEmail = null;
+        $this->driverIdNumber = null;
         $this->vehicleID = null;
         $this->vehiclePlate = null;
         $this->vehicleType = null;
@@ -243,6 +246,7 @@ class GateScanner extends Component
         $this->temporaryVisitorId = null;
         $this->driverName = null;
         $this->driverEmail = null;
+        $this->driverIdNumber = null;
         $this->vehicleID = null;
         $this->vehiclePlate = null;
         $this->vehicleType = null;

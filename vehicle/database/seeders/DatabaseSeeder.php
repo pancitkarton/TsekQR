@@ -114,6 +114,40 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
+        $faculty = User::updateOrCreate(
+            ['email' => 'faculty@university.edu'],
+            [
+                'name' => 'Demo Faculty Member',
+                'first_name' => 'Demo',
+                'last_name' => 'Faculty',
+                'password' => $password,
+                'role' => UserRole::RegisteredUser,
+                'affiliation' => Affiliation::Faculty,
+                'id_number' => 'FAC-2026-0001',
+                'account_status' => AccountStatus::Active,
+                'driver_status' => DriverStatus::Inactive,
+                'address' => 'Faculty Building',
+                'email_verified_at' => now(),
+            ],
+        );
+
+        $staff = User::updateOrCreate(
+            ['email' => 'staff@university.edu'],
+            [
+                'name' => 'Demo Staff Member',
+                'first_name' => 'Demo',
+                'last_name' => 'Staff',
+                'password' => $password,
+                'role' => UserRole::RegisteredUser,
+                'affiliation' => Affiliation::Staff,
+                'id_number' => 'STF-2026-0001',
+                'account_status' => AccountStatus::Active,
+                'driver_status' => DriverStatus::Inactive,
+                'address' => 'Staff Services Office',
+                'email_verified_at' => now(),
+            ],
+        );
+
         $vehicle = Vehicle::updateOrCreate(
             ['plate_number' => 'ABC-1234'],
             [

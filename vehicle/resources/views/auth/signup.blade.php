@@ -52,7 +52,7 @@
 
         <div>
             <label for="affiliation" class="mb-2 block text-sm font-medium text-[#3d3033] cursor-pointer">Which best describes your role at the university?</label>
-            <select id="affiliation" name="affiliation" required onchange="toggleStudentNumber()" class="w-full rounded-xl cursor-pointer border border-[#e4daca] bg-white px-4 py-3 text-sm text-[#5a4d50] outline-none transition hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                <select id="affiliation" name="affiliation" required onchange="toggleStudentNumber(); toggleFacultyStaffId()" class="w-full rounded-xl cursor-pointer border border-[#e4daca] bg-white px-4 py-3 text-sm text-[#5a4d50] outline-none transition hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
                 <option value="" disabled selected>Select your affiliation</option>
                 <option value="student" class="cursor-pointer">Student</option>
                 <option value="faculty" class="cursor-pointer">Faculty</option>
@@ -60,9 +60,13 @@
             </select>
         </div>
 
-        <div id="student-number-section" hidden>
-            <label for="student_number" class="mb-2 block text-sm font-medium text-[#3d3033]">Student number</label>
-            <input id="student_number" name="student_number" type="text" autocomplete="off" placeholder="Enter your student number" maxlength="50" disabled class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                <div id="student-number-section" hidden>
+                    <label for="student_number" class="mb-2 block text-sm font-medium text-[#3d3033]">Student ID number</label>
+                    <input id="student_number" name="student_number" type="text" autocomplete="off" placeholder="Enter your student number" maxlength="50" disabled class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                </div>
+                <div id="faculty-staff-id-section" hidden>
+                    <label id="faculty-staff-id-label" for="faculty_staff_id" class="mb-2 block text-sm font-medium text-[#3d3033]">University ID number</label>
+                    <input id="faculty_staff_id" name="faculty_staff_id" type="text" autocomplete="off" placeholder="Enter your university ID number" maxlength="50" disabled class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
         </div>
 
         <div>
@@ -207,7 +211,8 @@
                     <div><dt class="text-xs text-[#766a6d]">Name</dt><dd id="review-name" class="break-words font-medium text-[#3d3033]">—</dd></div>
                     <div><dt class="text-xs text-[#766a6d]">Email</dt><dd id="review-email" class="break-words font-medium text-[#3d3033]">—</dd></div>
                     <div><dt class="text-xs text-[#766a6d]">Affiliation</dt><dd id="review-affiliation" class="font-medium text-[#3d3033]">—</dd></div>
-                    <div id="review-student-number-row" hidden><dt class="text-xs text-[#766a6d]">Student number</dt><dd id="review-student-number" class="font-medium text-[#3d3033]">—</dd></div>
+                <div id="review-student-number-row" hidden><dt class="text-xs text-[#766a6d]">Student number</dt><dd id="review-student-number" class="font-medium text-[#3d3033]">—</dd></div>
+                <div id="review-faculty-staff-id-row" hidden><dt id="review-faculty-staff-id-label" class="text-xs text-[#766a6d]">University ID number</dt><dd id="review-faculty-staff-id" class="font-medium text-[#3d3033]">—</dd></div>
                 </dl>
             </div>
 
@@ -544,4 +549,42 @@
     @endif
 
     <p class="mt-6 text-center text-sm text-[#766a6d]">Already have an account? <a href="{{ route('login') }}" class="font-semibold text-[#6b1e2d] underline decoration-[#d9b451] decoration-2 underline-offset-4 transition hover:text-[#8b6b22]">Sign in</a></p>
+<script>
+    function toggleFacultyStaffId() {
+        const affiliation = document.getElementById('affiliation').value;
+        const section = document.getElementById('faculty-staff-id-section');
+        const input = document.getElementById('faculty_staff_id');
+        const label = document.getElementById('faculty-staff-id-label');
+        const labels = { faculty: 'Faculty ID number', staff: 'Staff ID number' };
+        const isFacultyOrStaff = Object.hasOwn(labels, affiliation);
+
+        section.hidden = !isFacultyOrStaff;
+        input.disabled = !isFacultyOrStaff;
+        input.required = isFacultyOrStaff;
+
+        if (isFacultyOrStaff) {
+            label.textContent = labels[affiliation];
+            input.placeholder = `Enter your ${labels[affiliation].toLowerCase()}`;
+        }
+    }
+
+    const renderOriginalReview = window.renderReview;
+    window.renderReview = function () {
+        renderOriginalReview();
+
+        const affiliation = document.getElementById('affiliation').value;
+        const labels = { faculty: 'Faculty ID number', staff: 'Staff ID number' };
+        const row = document.getElementById('review-faculty-staff-id-row');
+        const showId = Object.hasOwn(labels, affiliation);
+
+        row.hidden = !showId;
+
+        if (showId) {
+            document.getElementById('review-faculty-staff-id-label').textContent = labels[affiliation];
+            setReviewValue('review-faculty-staff-id', document.getElementById('faculty_staff_id').value);
+        }
+    };
+
+    toggleFacultyStaffId();
+</script>
 </x-layouts.auth>

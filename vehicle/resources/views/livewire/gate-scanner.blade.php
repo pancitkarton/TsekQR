@@ -193,7 +193,10 @@
                         <div class="min-w-0">
                             <p class="text-[10px] font-semibold uppercase tracking-wider text-[#766a6d]">Driver</p>
                             <p class="text-xl font-bold leading-tight text-[#35101a] sm:text-2xl">{{ $driverName }}</p>
-                            <p class="mt-0.5 break-words text-xs text-[#766a6d]">{{ $driverEmail ?: 'No contact provided' }}</p>
+                                        <p class="mt-0.5 break-words text-xs text-[#766a6d]">{{ $driverEmail ?: 'No contact provided' }}</p>
+                                        @if ($driverIdNumber)
+                                            <p class="mt-1 break-words text-xs text-[#766a6d]">University ID: {{ $driverIdNumber }}</p>
+                                        @endif
                             <div class="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
                                 <span class="rounded-full bg-[#f3ede1] px-2.5 py-1 text-[#5b1725]">{{ $driverAffiliation }}</span>
                                 <span class="rounded-full px-2.5 py-1 {{ $driverOk ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800' }}">{{ $driverStatus }}</span>

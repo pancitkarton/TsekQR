@@ -28,9 +28,16 @@ public function store(Request $request): RedirectResponse
         'last_name' => ['required', 'string', 'max:100'],
         'email' => ['required', 'email', 'max:255', 'unique:users,email'],
         'affiliation' => ['required', Rule::in(['student', 'faculty', 'staff'])],
-        'student_number' => [
-            'nullable',
-            'required_if:affiliation,student',
+            'student_number' => [
+                'nullable',
+                'required_if:affiliation,student',
+                'string',
+                'max:50',
+                'unique:users,id_number',
+            ],
+            'faculty_staff_id' => [
+                'nullable',
+                'required_if:affiliation,faculty,staff',
             'string',
             'max:50',
             'unique:users,id_number',
@@ -73,7 +80,7 @@ public function store(Request $request): RedirectResponse
                 'affiliation' => $data['affiliation'] instanceof \App\Enums\Affiliation
                     ? $data['affiliation']->value
                     : $data['affiliation'],
-                'id_number' => $data['student_number'] ?? null,
+                'id_number' => trim($data['student_number'] ?? $data['faculty_staff_id'] ?? ''),
                 'account_status' => AccountStatus::Pending->value,
                 'driver_status' => DriverStatus::Inactive->value,
             ];
