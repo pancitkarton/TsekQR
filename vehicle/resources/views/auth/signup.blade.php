@@ -71,12 +71,24 @@
 
         <div>
             <label for="password" class="mb-2 block text-sm font-medium text-[#3d3033]">Password</label>
-            <input id="password" name="password" type="password" autocomplete="new-password" placeholder="Create a password (at least 8 characters)" minlength="8" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+            <div class="relative">
+                <input id="password" name="password" type="password" autocomplete="new-password" placeholder="Create a password (at least 8 characters)" minlength="8" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 pr-12 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                    <button type="button" onclick="togglePasswordVisibility('password', this)" aria-label="Show password" aria-pressed="false" class="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-r-xl text-[#766a6d] transition-colors hover:bg-[#fbf8f1] hover:text-[#5b1725] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#d9b451] active:scale-95" aria-controls="password">
+                        <svg data-eye-open aria-hidden="true" class="absolute h-5 w-5 origin-center scale-100 opacity-100 transition duration-200 ease-out motion-reduce:transition-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-7 9.75-7 9.75 7 9.75 7-3.5 7-9.75 7-9.75-7-9.75-7z" /><circle cx="12" cy="12" r="3" /></svg>
+                        <svg data-eye-closed aria-hidden="true" class="absolute h-5 w-5 origin-center scale-75 -rotate-12 opacity-0 transition duration-200 ease-out motion-reduce:transition-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.7 10.7 0 0 1 12 5c6.25 0 9.75 7 9.75 7a16 16 0 0 1-3.2 4.1M6.2 6.2C3.7 7.8 2.25 12 2.25 12s3.5 7 9.75 7a10.7 10.7 0 0 0 4.1-.8" /></svg>
+                </button>
+            </div>
         </div>
 
         <div>
             <label for="confirmpassword" class="mb-2 block text-sm font-medium text-[#3d3033]">Confirm password</label>
-            <input id="confirmpassword" name="password_confirmation" type="password" autocomplete="new-password" placeholder="Confirm password" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+            <div class="relative">
+                <input id="confirmpassword" name="password_confirmation" type="password" autocomplete="new-password" placeholder="Confirm password" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 pr-12 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                    <button type="button" onclick="togglePasswordVisibility('confirmpassword', this)" aria-label="Show password" aria-pressed="false" class="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-r-xl text-[#766a6d] transition-colors hover:bg-[#fbf8f1] hover:text-[#5b1725] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#d9b451] active:scale-95" aria-controls="confirmpassword">
+                        <svg data-eye-open aria-hidden="true" class="absolute h-5 w-5 origin-center scale-100 opacity-100 transition duration-200 ease-out motion-reduce:transition-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-7 9.75-7 9.75 7 9.75 7-3.5 7-9.75 7-9.75-7-9.75-7z" /><circle cx="12" cy="12" r="3" /></svg>
+                        <svg data-eye-closed aria-hidden="true" class="absolute h-5 w-5 origin-center scale-75 -rotate-12 opacity-0 transition duration-200 ease-out motion-reduce:transition-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.7 10.7 0 0 1 12 5c6.25 0 9.75 7 9.75 7a16 16 0 0 1-3.2 4.1M6.2 6.2C3.7 7.8 2.25 12 2.25 12s3.5 7 9.75 7a10.7 10.7 0 0 0 4.1-.8" /></svg>
+                </button>
+            </div>
         </div>
 
         <label class="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-5 text-[#766a6d]">
@@ -241,6 +253,17 @@
     </form>
 
     <script>
+        function togglePasswordVisibility(inputId, button) {
+            const input = document.getElementById(inputId);
+            const showPassword = input.type === 'password';
+
+            input.type = showPassword ? 'text' : 'password';
+            button.setAttribute('aria-label', showPassword ? 'Hide password' : 'Show password');
+            button.setAttribute('aria-pressed', String(showPassword));
+            button.querySelector('[data-eye-open]').hidden = showPassword;
+            button.querySelector('[data-eye-closed]').hidden = !showPassword;
+        }
+
         function toggleVehicleTypeOther() {
             const vehicleType = document.getElementById('vehicle_type');
             const customType = document.getElementById('vehicle_type_other');
@@ -583,6 +606,31 @@
             document.getElementById('review-faculty-staff-id-label').textContent = labels[affiliation];
             setReviewValue('review-faculty-staff-id', document.getElementById('faculty_staff_id').value);
         }
+    };
+
+    window.togglePasswordVisibility = function (inputId, button) {
+        const input = document.getElementById(inputId);
+        const isRevealing = input.type === 'password';
+        const eyeOpen = button.querySelector('[data-eye-open]');
+        const eyeClosed = button.querySelector('[data-eye-closed]');
+
+        input.type = isRevealing ? 'text' : 'password';
+        button.setAttribute('aria-label', isRevealing ? 'Hide password' : 'Show password');
+        button.setAttribute('aria-pressed', String(isRevealing));
+
+        eyeOpen.classList.toggle('scale-100', !isRevealing);
+        eyeOpen.classList.toggle('opacity-100', !isRevealing);
+        eyeOpen.classList.toggle('scale-75', isRevealing);
+        eyeOpen.classList.toggle('opacity-0', isRevealing);
+        eyeOpen.classList.toggle('rotate-12', isRevealing);
+        eyeOpen.classList.toggle('rotate-0', !isRevealing);
+
+        eyeClosed.classList.toggle('scale-100', isRevealing);
+        eyeClosed.classList.toggle('opacity-100', isRevealing);
+        eyeClosed.classList.toggle('-rotate-12', !isRevealing);
+        eyeClosed.classList.toggle('rotate-0', isRevealing);
+        eyeClosed.classList.toggle('scale-75', !isRevealing);
+        eyeClosed.classList.toggle('opacity-0', !isRevealing);
     };
 
     toggleFacultyStaffId();

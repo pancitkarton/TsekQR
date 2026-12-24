@@ -42,6 +42,22 @@ function renewalFixture(VehicleStatus $vehicleStatus = VehicleStatus::Active): a
     return [$driver, $vehicle];
 }
 
+it('shows each vehicle expiration date on the owner dashboard overview', function () {
+    [$driver, $vehicle] = renewalFixture();
+    $registration = VehicleRegistration::factory()->create([
+        'vehicle_id' => $vehicle->id,
+        'status' => RegistrationStatus::Approved,
+        'or_expiry_date' => now()->addYear()->toDateString(),
+        'valid_until' => now()->addMonths(4)->toDateString(),
+    ]);
+
+    $this->actingAs($driver)
+        ->get(route('vehicle-owner.dashboard'))
+        ->assertOk()
+        ->assertSeeText('Registration expires')
+        ->assertSeeText($registration->valid_until->format('M d, Y'));
+});
+
 it('approves a renewal, records history, reactivates the vehicle, and preserves its QR reference', function () {
     $admin = User::factory()->create([
         'role' => UserRole::Administrator,

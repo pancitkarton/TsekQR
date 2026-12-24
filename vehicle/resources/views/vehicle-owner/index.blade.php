@@ -62,7 +62,45 @@
                 </section>
             @endif
             <div class="owner-kpis grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"><article class="rounded-2xl border bg-white p-5 shadow-sm"><p class="text-xs text-[#766a6d]">Registered vehicles</p><p class="mt-2 text-3xl font-semibold text-[#35101a]">{{ $vehicles->count() }}</p></article><article class="rounded-2xl border bg-white p-5 shadow-sm"><p class="text-xs text-[#766a6d]">Active vehicles</p><p class="mt-2 text-3xl font-semibold text-emerald-700">{{ $activeVehicles->count() }}</p></article><article class="rounded-2xl border bg-white p-5 shadow-sm"><p class="text-xs text-[#766a6d]">Recorded movements</p><p class="mt-2 text-3xl font-semibold text-sky-700">{{ $accessLogs->count() }}</p></article><article class="rounded-2xl border bg-white p-5 shadow-sm"><p class="text-xs text-[#766a6d]">Pending review</p><p class="mt-2 text-3xl font-semibold text-amber-700">{{ $vehicles->where('registration_status', \App\Enums\RegistrationStatus::Pending)->count() }}</p></article></div>
-            <section class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm"><div class="flex items-center justify-between"><div><h3 class="font-semibold text-[#35101a]">My vehicles</h3><p class="mt-1 text-xs text-[#766a6d]">Live vehicle records linked to your account</p></div><button type="button" @click="activeSection = 'vehicle'" class="cursor-pointer text-xs font-semibold text-[#800000] hover:underline">View details</button></div><div class="mt-4 grid gap-4 md:grid-cols-2">@forelse ($vehicles as $vehicle)<article class="rounded-xl border border-[#eee7da] bg-[#fbf8f1] p-4 transition hover:-translate-y-0.5 hover:border-[#d9b451]"><div class="flex items-start justify-between gap-3"><div><p class="text-xs text-[#766a6d]">{{ $vehicle->vehicle_type }}</p><h4 class="mt-1 text-lg font-semibold text-[#35101a]">{{ $vehicle->plate_number }}</h4></div><span class="rounded-full px-2.5 py-1 text-[10px] font-semibold {{ $vehicle->isActive() ? 'bg-emerald-50 text-emerald-800' : ($vehicle->isPending() ? 'bg-[#fff9e8] text-[#8b6b22]' : 'bg-gray-100 text-gray-600') }}">{{ ucfirst($vehicle->status?->value ?? 'inactive') }}</span></div><dl class="mt-4 grid grid-cols-2 gap-3 text-xs"><div><dt class="text-[#766a6d]">Make and model</dt><dd class="mt-1 font-semibold text-[#35101a]">{{ $vehicle->make }} {{ $vehicle->model }}</dd></div><div><dt class="text-[#766a6d]">Color</dt><dd class="mt-1 font-semibold text-[#35101a]">{{ $vehicle->color }}</dd></div></dl></article>@empty<p class="rounded-xl bg-[#fbf8f1] p-4 text-sm text-[#766a6d]">No vehicles are currently linked to your account.</p>@endforelse</div></section>
+            <section class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="font-semibold text-[#35101a]">My vehicles</h3>
+                        <p class="mt-1 text-xs text-[#766a6d]">Live vehicle records linked to your account</p>
+                    </div>
+                    <button type="button" @click="activeSection = 'vehicle'" class="cursor-pointer text-xs font-semibold text-[#800000] hover:underline">View details</button>
+                </div>
+                <div class="mt-4 grid gap-4 md:grid-cols-2">
+                    @forelse ($vehicles as $vehicle)
+                        @php
+                            $approvedRegistration = $vehicle->latestApprovedRegistration;
+                            $effectiveExpiryDate = collect([
+                                $approvedRegistration?->or_expiry_date?->toDateString() ?? $vehicle->or_expiry_date?->toDateString(),
+                                $approvedRegistration?->valid_until?->toDateString() ?? $vehicle->semester_end_date?->toDateString(),
+                            ])->filter()->min();
+                        @endphp
+                        <article class="rounded-xl border border-[#eee7da] bg-[#fbf8f1] p-4 transition hover:-translate-y-0.5 hover:border-[#d9b451]">
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <p class="text-xs text-[#766a6d]">{{ $vehicle->vehicle_type }}</p>
+                                    <h4 class="mt-1 text-lg font-semibold text-[#35101a]">{{ $vehicle->plate_number }}</h4>
+                                </div>
+                                <span class="rounded-full px-2.5 py-1 text-[10px] font-semibold {{ $vehicle->isActive() ? 'bg-emerald-50 text-emerald-800' : ($vehicle->isPending() ? 'bg-[#fff9e8] text-[#8b6b22]' : 'bg-gray-100 text-gray-600') }}">{{ ucfirst($vehicle->status?->value ?? 'inactive') }}</span>
+                            </div>
+                            <dl class="mt-4 grid grid-cols-2 gap-3 text-xs">
+                                <div><dt class="text-[#766a6d]">Make and model</dt><dd class="mt-1 font-semibold text-[#35101a]">{{ $vehicle->make }} {{ $vehicle->model }}</dd></div>
+                                <div><dt class="text-[#766a6d]">Color</dt><dd class="mt-1 font-semibold text-[#35101a]">{{ $vehicle->color }}</dd></div>
+                                <div class="col-span-2 border-t border-[#eee7da] pt-3">
+                                    <dt class="text-[#766a6d]">Registration expires</dt>
+                                    <dd class="mt-1 font-semibold text-[#35101a]">{{ $effectiveExpiryDate ? \Illuminate\Support\Carbon::parse($effectiveExpiryDate)->format('M d, Y') : 'Not available' }}</dd>
+                                </div>
+                            </dl>
+                        </article>
+                    @empty
+                        <p class="rounded-xl bg-[#fbf8f1] p-4 text-sm text-[#766a6d]">No vehicles are currently linked to your account.</p>
+                    @endforelse
+                </div>
+            </section>
             <section class="grid gap-4 lg:grid-cols-2"><article class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm"><h3 class="mt-1 font-semibold text-[#35101a]">Account standing</h3><p class="mt-3 text-sm text-[#766a6d]">{{ ucfirst($user->account_status?->value ?? 'pending') }}</p></article><article class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm"><h3 class="mt-1 font-semibold text-[#35101a]">Registration updates</h3><p class="mt-3 text-sm text-[#766a6d]">{{ $vehicles->where('registration_status', \App\Enums\RegistrationStatus::Pending)->count() > 0 ? 'Your vehicle registration is still awaiting review.' : ($approvedVehicles->isNotEmpty() ? 'Your approved vehicle is eligible for campus access.' : 'No new registration notices.') }}</p></article></section>
         </section>
 
