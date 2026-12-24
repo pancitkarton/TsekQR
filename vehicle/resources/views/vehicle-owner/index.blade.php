@@ -110,10 +110,13 @@
                     <h2 class="text-2xl font-semibold tracking-tight text-[#35101a]">My Vehicles &amp; QR Codes</h2>
                     <p class="mt-1 text-sm text-[#766a6d]">View your approved vehicle details and scan-ready QR code.</p>
                 </div>
-                <a href="{{ url('/signup') }}" class="inline-flex cursor-pointer items-center justify-center rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#5b1725] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">Register New Vehicle</a>
+                <button type="button" onclick="document.getElementById('vehicle-registration-modal').showModal()" class="group inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#800000] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#5b1725] hover:shadow-md focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30 active:translate-y-0 active:scale-[.98]">
+                    <svg class="h-4 w-4 transition-transform duration-200 group-hover:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    Add new vehicle
+                </button>
             </div>
 
-            <div class="grid gap-6 xl:grid-cols-2">
+            <div class="grid gap-4 md:grid-cols-2">
                 @forelse ($vehicles as $vehicle)
                     @php
                         $pendingRenewal = $vehicle->registrations->contains(
@@ -398,6 +401,14 @@
                 @empty
                     <p class="rounded-xl bg-[#fbf8f1] p-4 text-sm text-[#766a6d]">No vehicle registration found.</p>
                 @endforelse
+
+                <button type="button" onclick="document.getElementById('vehicle-registration-modal').showModal()" class="group flex min-h-[16rem] cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-[#d9c9a3] bg-[#fbf8f1] p-6 text-center transition hover:border-[#8b6b22] hover:bg-[#fff9e8] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
+                    <span class="flex h-12 w-12 items-center justify-center rounded-full bg-[#f3ead3] text-[#800000] transition duration-200 group-hover:scale-110 group-hover:bg-[#800000] group-hover:text-white">
+                        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    </span>
+                    <span class="text-sm font-semibold text-[#35101a]">Add another vehicle</span>
+                    <span class="max-w-[16rem] text-xs leading-5 text-[#766a6d]">An administrator reviews it before it gets a QR code.</span>
+                </button>
             </div>
         </section>
 
@@ -432,13 +443,70 @@
  <div><label for="owner-vehicle-color" class="mb-2 block text-sm font-medium">Color</label><input id="owner-vehicle-color" name="vehicle_color" required maxlength="50" placeholder="e.g. Pearl White" class="w-full rounded-xl border border-[#e4daca] px-4 py-3 text-sm outline-none focus:border-[#8b6b22]"></div>
  <div><label for="owner-or-expiry-date" class="mb-2 block text-sm font-medium">OR/CR expiration date</label><input id="owner-or-expiry-date" name="or_expiry_date" type="date" min="{{ now()->addDay()->toDateString() }}" required class="w-full rounded-xl border border-[#e4daca] px-4 py-3 text-sm outline-none focus:border-[#8b6b22]"><p class="mt-1 text-xs text-[#766a6d]">Enter the date printed on your OR/CR. Admin will verify it against the uploaded copy.</p></div>
         </div>
-        <div class="mt-6 border-t border-[#eee7da] pt-5"><h3 class="font-semibold text-[#35101a]">Required documents</h3><p class="mt-1 text-xs text-[#766a6d]">Upload the vehicle's OR/CR as a PDF or image up to 5 MB.</p><div class="mt-4 grid gap-4 sm:grid-cols-2"><div class="flex flex-col rounded-xl border border-[#e8dfce] bg-[#fbf8f1] p-4 text-sm font-semibold">OR/CR photocopy<input type="file" name="documents[or_cr]" accept=".pdf,image/*" required class="mt-2 block w-full text-xs font-normal"></div></div></div>
+        <div class="mt-6 border-t border-[#eee7da] pt-5"><h3 class="font-semibold text-[#35101a]">Required documents</h3><p class="mt-1 text-xs text-[#766a6d]">Upload the vehicle's OR/CR as a PDF or image up to 5 MB.</p><div class="mt-4 grid gap-4 sm:grid-cols-2"><div class="flex flex-col rounded-xl border border-[#e8dfce] bg-[#fbf8f1] p-4 text-sm font-semibold"><label for="owner-or-cr-file">OR/CR photocopy</label><p id="owner-or-cr-file-status" aria-live="polite" class="mt-1 truncate text-xs font-normal text-[#766a6d]">No file selected</p><input id="owner-or-cr-file" type="file" name="documents[or_cr]" accept=".pdf,image/*" required class="mt-2 block w-full text-xs font-normal"><div id="owner-or-cr-preview" hidden class="mt-3 space-y-2"><img id="owner-or-cr-image-preview" alt="Preview of selected OR/CR image" class="hidden max-h-56 w-full rounded-lg border border-[#e8dfce] bg-white object-contain"><iframe id="owner-or-cr-pdf-preview" title="Preview of selected OR/CR PDF" class="hidden h-56 w-full rounded-lg border border-[#e8dfce] bg-white"></iframe><a id="owner-or-cr-view-link" href="#" target="_blank" rel="noopener" class="inline-flex text-xs font-semibold text-[#800000] underline hover:text-[#5b1725]">Open uploaded file</a></div></div></div></div>
         <div class="mt-6 flex justify-end gap-3 border-t border-[#eee7da] pt-5"><button type="button" onclick="document.getElementById('vehicle-registration-modal').close()" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-sm font-semibold text-[#5b1725] hover:bg-[#fff9e8]">Cancel</button><button type="submit" class="cursor-pointer rounded-xl bg-[#800000] px-5 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#5b1725]">Submit for review</button></div>
     </form>
 </dialog>
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const modal = document.getElementById('vehicle-registration-modal');
+        const orCrInput = document.getElementById('owner-or-cr-file');
+        const orCrStatus = document.getElementById('owner-or-cr-file-status');
+        const orCrPreview = document.getElementById('owner-or-cr-preview');
+        const orCrImagePreview = document.getElementById('owner-or-cr-image-preview');
+        const orCrPdfPreview = document.getElementById('owner-or-cr-pdf-preview');
+        const orCrViewLink = document.getElementById('owner-or-cr-view-link');
+        let orCrObjectUrl = null;
+
+        const clearOrCrPreview = () => {
+            if (orCrObjectUrl) {
+                URL.revokeObjectURL(orCrObjectUrl);
+                orCrObjectUrl = null;
+            }
+
+            orCrPreview.hidden = true;
+            orCrImagePreview.removeAttribute('src');
+            orCrPdfPreview.removeAttribute('src');
+            orCrImagePreview.classList.add('hidden');
+            orCrPdfPreview.classList.add('hidden');
+            orCrViewLink.href = '#';
+        };
+
+        const updateOrCrPreview = () => {
+            clearOrCrPreview();
+            const file = orCrInput.files[0];
+            const browseButton = orCrInput.parentElement.querySelector('[data-file-picker]');
+
+            if (!file) {
+                orCrStatus.textContent = 'No file selected';
+                browseButton.textContent = 'Browse file';
+                return;
+            }
+
+            orCrStatus.textContent = `Selected: ${file.name}`;
+            browseButton.textContent = 'Change file';
+            orCrObjectUrl = URL.createObjectURL(file);
+            orCrPreview.hidden = false;
+            orCrViewLink.href = orCrObjectUrl;
+
+            if (file.type === 'application/pdf') {
+                orCrPdfPreview.src = orCrObjectUrl;
+                orCrPdfPreview.classList.remove('hidden');
+            } else if (file.type.startsWith('image/')) {
+                orCrImagePreview.src = orCrObjectUrl;
+                orCrImagePreview.classList.remove('hidden');
+            }
+        };
+
+        orCrInput.addEventListener('change', updateOrCrPreview);
+        modal.addEventListener('close', () => {
+            clearOrCrPreview();
+            orCrInput.value = '';
+            orCrStatus.textContent = 'No file selected';
+            const browseButton = orCrInput.parentElement.querySelector('[data-file-picker]');
+            browseButton.textContent = 'Browse file';
+        });
+
         window.toggleOwnerVehicleTypeOther = () => {
             const vehicleType = document.getElementById('owner-vehicle-type');
             const customType = document.getElementById('owner-vehicle-type-other');
@@ -455,18 +523,10 @@
             const browseButton = document.createElement('button');
             browseButton.type = 'button';
             browseButton.textContent = 'Browse file';
-        browseButton.className = 'mt-2 ml-auto inline-flex shrink-0 cursor-pointer rounded-lg border border-[#d9b451] px-3 py-2 text-xs font-semibold text-[#5b1725] transition hover:-translate-y-0.5 hover:bg-[#fff9e8] hover:shadow-sm active:translate-y-0';
+            browseButton.dataset.filePicker = '';
+            browseButton.className = 'mt-2 ml-auto inline-flex shrink-0 cursor-pointer rounded-lg border border-[#d9b451] px-3 py-2 text-xs font-semibold text-[#5b1725] transition hover:-translate-y-0.5 hover:bg-[#fff9e8] hover:shadow-sm active:translate-y-0';
             browseButton.addEventListener('click', () => input.click());
             input.parentElement.insertBefore(browseButton, input);
-        input.parentElement.classList.remove('flex-col');
-        input.parentElement.classList.add('flex-row', 'items-center', 'justify-between', 'gap-3');
-        });
-        document.querySelectorAll('a').forEach((link) => {
-            if (link.textContent.trim() === 'Register New Vehicle') {
-                link.removeAttribute('href');
-                link.setAttribute('role', 'button');
-                link.addEventListener('click', () => modal?.showModal());
-            }
         });
     });
 </script>
