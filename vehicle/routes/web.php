@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminDocumentController;
 use App\Http\Controllers\AdminProfileController;
 use App\Http\Controllers\Auth\AccountActivationController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\TemporaryVisitorController;
 use App\Http\Controllers\VehicleOwnerVehicleController;
@@ -30,6 +31,10 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
     Route::view('/signup', 'auth.signup')->name('signup');
     Route::post('/signup', [RegisteredUserController::class, 'store'])->name('signup.store');
+    Route::get('/forgot-password', [PasswordResetController::class, 'requestForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:5,1')->name('password.update');
 });
 
 Route::get('/account/activate/{user}', [AccountActivationController::class, 'activate'])

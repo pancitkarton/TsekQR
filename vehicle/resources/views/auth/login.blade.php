@@ -9,7 +9,11 @@
         <a href="{{ route('signup') }}" class="rounded-lg px-4 py-2.5 text-center font-medium text-[#766a6d] decoration-2 underline-offset-4 transition hover:bg-[#f3ead3] hover:text-[#5b1725]">Create account</a>
     </div>
 
-    <form method="POST" action="{{ route('login.store') }}" class="space-y-5">
+                @if (session('status'))
+                    <div role="status" class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{{ session('status') }}</div>
+                @endif
+
+                <form method="POST" action="{{ route('login.store') }}" class="space-y-5">
     @csrf
         <div>
             <label for="email" class="mb-2 block text-sm font-medium text-[#3d3033]">Email</label>
@@ -19,7 +23,7 @@
         <div>
             <div class="mb-2 flex items-center justify-between gap-3">
                 <label for="password" class="block text-sm font-medium text-[#3d3033]">Password</label>
-                <a href="#" class="text-xs font-semibold text-[#8b6b22] transition hover:text-[#5b1725]">Forgot password?</a>
+                            <a href="{{ route('password.request') }}" class="text-xs font-semibold text-[#8b6b22] transition hover:text-[#5b1725]">Forgot password?</a>
             </div>
                 <div class="relative">
                     <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 pr-12 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
