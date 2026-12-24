@@ -941,7 +941,7 @@
 
     @if ($reviewingRenewalApplicationId)
         <template x-teleport="body">
-        <div x-cloak class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#241a1d]/20 p-4 backdrop-blur-sm sm:p-6">
+        <div x-data="{ showApprovePrompt: false }" x-cloak class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#241a1d]/20 p-4 backdrop-blur-md sm:p-6" style="backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);">
             @php
                 $renewal = \App\Models\VehicleRenewalApplication::with(['owner', 'vehicle', 'document'])->find($reviewingRenewalApplicationId);
             @endphp
@@ -973,9 +973,21 @@
                         @error('renewalRemarks')<p class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>@enderror
                         <div class="mt-6 flex justify-end gap-3 border-t border-[#eee7da] pt-5">
                             <button type="button" wire:click="closeRenewalReview" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725]">Cancel</button>
-                            <button type="button" wire:click="declineRenewal({{ $renewal->id }})" wire:loading.attr="disabled" class="cursor-pointer rounded-xl border border-red-300 px-4 py-2.5 text-xs font-semibold text-red-700">Decline</button>
-                            <button type="button" wire:click="approveRenewal({{ $renewal->id }})" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-[#800000] px-5 py-2.5 text-xs font-semibold text-white">Approve</button>
+                            <button type="button" wire:click="declineRenewal({{ $renewal->id }})" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-red-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-800">Decline</button>
+                            <button type="button" @click="showApprovePrompt = true" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-800">Approve</button>
                         </div>
+                        <template x-teleport="body">
+                        <div x-show="showApprovePrompt" x-cloak x-transition.opacity class="fixed inset-0 z-[100] flex items-center justify-center bg-[#241a1d]/35 p-4 backdrop-blur-md" style="backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);">
+                            <div @click.stop class="w-full max-w-md rounded-2xl border border-[#e8dfce] bg-white p-7 shadow-2xl sm:p-8">
+                                <h4 class="text-lg font-semibold text-[#35101a]">Approve this renewal?</h4>
+                                <p class="mt-2 text-sm leading-6 text-[#766a6d]">This will approve the renewal for {{ $renewal->vehicle?->plate_number }} and update its registration eligibility.</p>
+                                <div class="mt-5 flex justify-end gap-3">
+                                    <button type="button" @click="showApprovePrompt = false" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725]">Go back</button>
+                                    <button type="button" wire:click="approveRenewal({{ $renewal->id }})" @click="showApprovePrompt = false" wire:loading.attr="disabled" class="cursor-pointer rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-800">Yes, approve renewal</button>
+                                </div>
+                            </div>
+                        </div>
+                        </template>
                     @else
                         <div class="mt-5 rounded-xl bg-[#fbf8f1] p-4 text-sm">
                             <p><span class="font-semibold">Status:</span> {{ ucfirst($renewal->status->value) }}</p>
@@ -997,11 +1009,11 @@
 @endphp
 @if (in_array($activeTab, ['overview', 'approvals', 'account-approvals', 'vehicle-approvals', 'renewal-applications'], true) && $this->reviewingRecord !== null)
         <template x-teleport="body">
- <div x-data="{ showDeclinePrompt: false }"
+ <div x-data="{ showDeclinePrompt: false, showApprovePrompt: false }"
       x-show="['overview', 'approvals', 'account-approvals', 'vehicle-approvals', 'renewal-applications'].includes(activeSection)"
       x-cloak
-      class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-[#241a1d]/20 p-4 backdrop-blur-sm sm:p-6"
-      style="backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(1px);">
+      class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-[#241a1d]/20 p-4 backdrop-blur-md sm:p-6"
+      style="backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);">
         <div class="my-4 max-h-[90vh] w-full max-w-5xl space-y-6 overflow-y-auto rounded-3xl border border-[#e8dfce] bg-white p-6 text-[#241a1d] shadow-2xl sm:my-8 sm:p-8 lg:p-10" style="border-radius: 1.5rem;">
                     <div class="flex items-start justify-between border-b border-[#eee7da] pb-4">
                         <div>
@@ -1012,21 +1024,95 @@
                         <button type="button" wire:click="closeVerificationModal" class="cursor-pointer rounded-lg p-1 text-lg leading-none text-[#766a6d] transition hover:bg-[#fbf8f1] hover:text-[#35101a]">&times;</button>
                     </div>
 
-                    <div class="space-y-2.5 text-sm text-[#3d3033]">
+                    <div class="space-y-4 text-sm text-[#3d3033]">
                         @if ($approvalError)
                             <p class="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">{{ $approvalError }}</p>
                         @endif
-                    <p><strong class="font-semibold text-[#35101a]">Registered Owner:</strong> {{ data_get($this->reviewingRecord, 'owner_name', '') }} ({{ data_get($this->reviewingRecord, 'role', '') }})</p>
-                    @if ($this->reviewingVehicle?->driver)
-                        <p><strong class="font-semibold text-[#35101a]">{{ ucfirst($this->reviewingVehicle->driver->affiliation?->value ?? 'University') }} ID:</strong> {{ $this->reviewingVehicle->driver->id_number ?: 'Not provided' }}</p>
-                    @endif
-                        <p><strong class="font-semibold text-[#35101a]">Vehicle Type:</strong> {{ data_get($this->reviewingRecord, 'vehicle_type', '') }}</p>
+                        @if ($activeTab === 'account-approvals')
+                            @php
+                                $reviewOwner = $this->reviewingVehicle?->driver;
+                                $reviewVehicle = $this->reviewingVehicle;
+                                $ownerPhoto = $reviewOwner?->documents
+                                    ?->where('document_type', 'driver_photo')
+                                    ->sortByDesc('created_at')
+                                    ->first();
+                            @endphp
+                            <div class="grid gap-4 md:grid-cols-2">
+                                <section class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1] p-4">
+                                    <h4 class="text-sm font-semibold text-[#35101a]">Vehicle owner information</h4>
+                                    <div class="mt-3 grid grid-cols-[minmax(0,1fr)_112px] gap-3">
+                                        <dl class="space-y-3 text-xs">
+                                            <div>
+                                                <dt class="text-[#766a6d]">Full name</dt>
+                                                <dd class="mt-0.5 font-semibold text-[#35101a]">{{ $reviewOwner?->name ?: data_get($this->reviewingRecord, 'owner_name', 'Not provided') }}</dd>
+                                            </div>
+                                            <div>
+                                                <dt class="text-[#766a6d]">Email</dt>
+                                                <dd class="mt-0.5 break-all font-semibold text-[#35101a]">{{ $reviewOwner?->email ?: data_get($this->reviewingRecord, 'email', 'Not provided') }}</dd>
+                                            </div>
+                                            <div>
+                                                <dt class="text-[#766a6d]">Affiliation</dt>
+                                                <dd class="mt-0.5 font-semibold capitalize text-[#35101a]">{{ $reviewOwner?->affiliation?->value ?? 'Not provided' }}</dd>
+                                            </div>
+                                            <div>
+                                                <dt class="text-[#766a6d]">{{ ucfirst($reviewOwner?->affiliation?->value ?? 'University') }} ID</dt>
+                                                <dd class="mt-0.5 font-semibold text-[#35101a]">{{ $reviewOwner?->id_number ?: 'Not provided' }}</dd>
+                                            </div>
+                                        </dl>
+                                        <figure>
+                                            <figcaption class="mb-1 text-[10px] font-medium text-[#766a6d]">Owner ID photo</figcaption>
+                                            @if ($ownerPhoto && str_starts_with((string) $ownerPhoto->mime_type, 'image/'))
+                                                <a href="{{ route('admin.documents.view', $ownerPhoto->id) }}" target="_blank" rel="noopener" class="block overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm ring-2 ring-[#d9b451]/60" aria-label="Open owner ID photo">
+                                                    <img src="{{ route('admin.documents.view', $ownerPhoto->id) }}" alt="Uploaded ID photo of {{ $reviewOwner?->name ?? 'the vehicle owner' }}" class="aspect-square w-28 object-contain">
+                                                </a>
+                                            @else
+                                                <div class="flex aspect-square w-28 items-center justify-center rounded-lg border border-dashed border-[#d9b451] bg-white px-2 text-center text-[10px] text-[#766a6d]">No photo available</div>
+                                            @endif
+                                        </figure>
+                                    </div>
+                                </section>
+                                <section class="rounded-xl border border-[#e8dfce] bg-[#fbf8f1] p-4">
+                                    <h4 class="text-sm font-semibold text-[#35101a]">Vehicle information</h4>
+                                    <dl class="mt-3 space-y-3 text-xs">
+                                        <div>
+                                            <dt class="text-[#766a6d]">Plate number</dt>
+                                            <dd class="mt-0.5 font-semibold text-[#35101a]">{{ $reviewVehicle?->plate_number ?: 'Not provided' }}</dd>
+                                        </div>
+                                        <div>
+                                            <dt class="text-[#766a6d]">Vehicle type</dt>
+                                            <dd class="mt-0.5 font-semibold text-[#35101a]">{{ $reviewVehicle?->vehicle_type ?: 'Not provided' }}</dd>
+                                        </div>
+                                        <div>
+                                            <dt class="text-[#766a6d]">Make and model</dt>
+                                            <dd class="mt-0.5 font-semibold text-[#35101a]">{{ trim(($reviewVehicle?->make ?? '').' '.($reviewVehicle?->model ?? '')) ?: 'Not provided' }}</dd>
+                                        </div>
+                                        <div>
+                                            <dt class="text-[#766a6d]">Color</dt>
+                                            <dd class="mt-0.5 font-semibold text-[#35101a]">{{ $reviewVehicle?->color ?: 'Not provided' }}</dd>
+                                        </div>
+                                        <div>
+                                            <dt class="text-[#766a6d]">OR/CR expiration date</dt>
+                                            <dd class="mt-0.5 font-semibold text-[#35101a]">{{ $reviewVehicle?->or_expiry_date?->format('M d, Y') ?? 'Not provided' }}</dd>
+                                        </div>
+                                    </dl>
+                                </section>
+                            </div>
+                        @else
+                            <div class="space-y-2.5">
+                                <p><strong class="font-semibold text-[#35101a]">Registered Owner:</strong> {{ data_get($this->reviewingRecord, 'owner_name', '') }} ({{ data_get($this->reviewingRecord, 'role', '') }})</p>
+                                @if ($this->reviewingVehicle?->driver)
+                                    <p><strong class="font-semibold text-[#35101a]">{{ ucfirst($this->reviewingVehicle->driver->affiliation?->value ?? 'University') }} ID:</strong> {{ $this->reviewingVehicle->driver->id_number ?: 'Not provided' }}</p>
+                                @endif
+                                <p><strong class="font-semibold text-[#35101a]">Vehicle Type:</strong> {{ data_get($this->reviewingRecord, 'vehicle_type', '') }}</p>
+                            </div>
+                        @endif
                     @if ($reviewingRenewal)
                         <p><strong class="font-semibold text-[#35101a]">Submitted OR Number:</strong> {{ $reviewingRenewal->or_number }}</p>
                         @error('reviewingRenewalId')
                             <p role="alert" class="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-800">{{ $message }}</p>
                         @enderror
                     @endif
+                    @if ($activeTab !== 'account-approvals')
                     <div>
                         <label for="reviewing-or-expiry" class="font-semibold text-[#35101a]">Owner-submitted OR/CR expiration date (verify against document):</label>
                         <input id="reviewing-or-expiry" type="date" wire:model="reviewingOrExpiry" disabled class="mt-2 block w-full rounded-xl border border-[#e4daca] bg-[#fbf8f1] px-3 py-2.5 text-sm text-[#241a1d]">
@@ -1034,6 +1120,7 @@
                             <p class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>
                         @enderror
                     </div>
+                    @endif
                     @if ($reviewingRenewalId !== null)
                         <p class="rounded-xl border border-sky-200 bg-sky-50 p-3.5 text-xs leading-5 text-sky-900">Approving this renewal updates the vehicle's expiry dates and validity period. Its existing QR code will remain unchanged.</p>
                     @endif
@@ -1042,36 +1129,79 @@
                         </p>
                     </div>
 
-                    <div class="border-t border-[#eee7da] pt-4">
-                        <h4 class="text-sm font-semibold text-[#35101a]">{{ $reviewingRenewalId !== null ? 'Renewal OR/CR Document' : 'Uploaded Documents' }}</h4>
+                    @php
+                        $documentTypeLabels = [
+                            'or_cr' => 'Vehicle OR/CR',
+                            'university_id' => 'Owner university ID',
+                            'student_id' => 'Owner student ID / student number proof',
+                            'driver_photo' => 'Owner 2×2 identification photo',
+                            'driver_license' => 'Owner driver’s license',
+                            'valid_id' => 'Owner valid ID',
+                            'renewal_cor' => 'Renewal Certificate of Registration (COR)',
+                            'renewal_employee_id' => 'Renewal employee ID',
+                            'renewal_or' => 'Renewal Official Receipt (OR)',
+                        ];
+                        $documentGroups = $activeTab === 'account-approvals'
+                            ? [
+                                [
+                                    'title' => 'Owner one-time documents',
+                                    'description' => 'Identity documents submitted for the account and reused for future vehicle applications.',
+                                    'documents' => $this->reviewingVehicle?->driver?->documents ?? collect(),
+                                ],
+                                [
+                                    'title' => 'Vehicle registration documents',
+                                    'description' => 'Documents submitted specifically for this vehicle.',
+                                    'documents' => $this->reviewingVehicle?->documents ?? collect(),
+                                ],
+                            ]
+                            : [[
+                                'title' => $reviewingRenewalId !== null ? 'Renewal OR/CR document' : 'Vehicle registration documents',
+                                'description' => $reviewingRenewalId !== null
+                                    ? 'Document submitted for this renewal request.'
+                                    : 'Documents submitted for this vehicle.',
+                                'documents' => $this->reviewingDocuments,
+                            ]];
+                    @endphp
+                    <div class="space-y-5 border-t border-[#eee7da] pt-4">
+                        @foreach ($documentGroups as $documentGroup)
+                            <section>
+                                <div>
+                                    <h4 class="text-sm font-semibold text-[#35101a]">{{ $documentGroup['title'] }}</h4>
+                                    <p class="mt-1 text-xs text-[#766a6d]">{{ $documentGroup['description'] }}</p>
+                                </div>
+                                @if ($documentGroup['documents']->isEmpty())
+                                    <p class="mt-3 rounded-xl border border-dashed border-[#d9b451] bg-[#fff9e8] p-4 text-sm text-[#766a6d]">No documents were uploaded in this category.</p>
+                                @else
+                                    <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                                        @foreach ($documentGroup['documents'] as $document)
+                                            @php
+                                                $documentUrl = route('admin.documents.view', $document->id);
+                                                $isImage = str_starts_with((string) $document->mime_type, 'image/');
+                                                $documentLabel = $documentTypeLabels[$document->document_type]
+                                                    ?? \Illuminate\Support\Str::headline($document->document_type);
+                                            @endphp
 
-                            <p class="{{ $this->reviewingDocuments->isEmpty() ? 'block' : 'hidden' }} mt-3 rounded-xl border border-dashed border-[#d9b451] bg-[#fff9e8] p-4 text-sm text-[#766a6d]">
-                                No uploaded documents were found for this registration.
-                            </p>
-                            <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                                <?php foreach ($this->reviewingDocuments as $document) { ?>
-                                    @php
-                                        $documentUrl = route('admin.documents.view', $document->id);
-                                        $isImage = str_starts_with((string) $document->mime_type, 'image/');
-                                    @endphp
+                                            <article class="overflow-hidden rounded-xl border border-[#e8dfce] bg-[#fbf8f1]">
+                                                <div class="border-b border-[#eee7da] px-3 py-2.5">
+                                                    <p class="text-xs font-semibold text-[#35101a]">{{ $documentLabel }}</p>
+                                                </div>
+                                                <a href="{{ $documentUrl }}" target="_blank" rel="noopener" class="{{ $isImage ? 'block' : 'hidden' }}">
+                                                    <img src="{{ $documentUrl }}" alt="Preview: {{ $documentLabel }}" class="h-40 w-full bg-white p-2 object-contain">
+                                                </a>
+                                                <div class="{{ $isImage ? 'hidden' : 'flex' }} h-40 items-center justify-center bg-[#fff9e8] text-sm font-semibold text-[#800000]">
+                                                    {{ strtoupper(pathinfo($document->file_name, PATHINFO_EXTENSION) ?: 'FILE') }} document
+                                                </div>
 
-                                    <div class="overflow-hidden rounded-xl border border-[#e8dfce] bg-[#fbf8f1]">
-                                        <a href="{{ $documentUrl }}" target="_blank" rel="noopener" class="{{ $isImage ? 'block' : 'hidden' }}">
-                                            <img src="{{ $documentUrl }}" alt="{{ $document->document_type }}" class="h-40 w-full object-contain bg-white p-2">
-                                        </a>
-                                        <div class="{{ $isImage ? 'hidden' : 'flex' }} h-40 items-center justify-center bg-[#fff9e8] text-sm font-semibold text-[#800000]">
-                                            {{ strtoupper(pathinfo($document->file_name, PATHINFO_EXTENSION) ?: 'FILE') }} document
-                                        </div>
-
-                                        <div class="space-y-1 p-3">
-                                            <p class="truncate text-xs text-[#766a6d]" title="{{ $document->file_name }}">{{ $document->file_name }}</p>
-                                            <a href="{{ $documentUrl }}" target="_blank" rel="noopener" class="inline-block pt-1 text-xs font-semibold text-[#800000] underline hover:text-[#45111d]">
-                                                Open document
-                                            </a>
-                                        </div>
+                                                <div class="space-y-1 p-3">
+                                                    <p class="truncate text-xs text-[#766a6d]" title="{{ $document->file_name }}">{{ $document->file_name }}</p>
+                                                    <a href="{{ $documentUrl }}" target="_blank" rel="noopener" class="inline-block pt-1 text-xs font-semibold text-[#800000] underline hover:text-[#45111d]">Open document</a>
+                                                </div>
+                                            </article>
+                                        @endforeach
                                     </div>
-                                <?php } ?>
-                            </div>
+                                @endif
+                            </section>
+                        @endforeach
                     </div>
 
                 <div class="flex justify-end gap-3 border-t border-[#eee7da] pt-4">
@@ -1083,18 +1213,46 @@
                         <button type="button"
                                 @click="showDeclinePrompt = true"
                                 wire:loading.attr="disabled"
-                                class="cursor-pointer rounded-xl border border-red-300 px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">
+                                class="cursor-pointer rounded-xl bg-red-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60">
                             Decline
                         </button>
                         <button type="button"
-                                wire:click="approveRegistration({{ data_get($this->reviewingRecord, 'id', 0) }})"
+                                @click="showApprovePrompt = true"
                                 wire:loading.attr="disabled"
-                                class="cursor-pointer rounded-xl bg-[#800000] px-5 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#5b1725]/15 transition duration-200 hover:-translate-y-0.5 hover:bg-[#45111d] focus:outline-none focus:ring-4 focus:ring-[#d9b451]/30">
+                                class="cursor-pointer rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-emerald-800 focus:outline-none focus:ring-4 focus:ring-emerald-200">
                             {{ $reviewingRenewal ? 'Approve Renewal' : ($activeTab === 'account-approvals' ? 'Approve Account & Vehicle' : 'Approve Vehicle') }}
                         </button>
                     </div>
 
-                    <div x-show="showDeclinePrompt" x-cloak x-transition.opacity class="fixed inset-0 z-[60] flex items-center justify-center bg-[#241a1d]/20 p-4 backdrop-blur-sm">
+                    <template x-teleport="body">
+                    <div x-show="showApprovePrompt" x-cloak x-transition.opacity class="fixed inset-0 z-[100] flex items-center justify-center bg-[#241a1d]/35 p-4 backdrop-blur-md" style="backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);">
+                        <div @click.stop class="w-full max-w-lg rounded-2xl border border-[#e8dfce] bg-white p-7 shadow-2xl sm:p-8">
+                            <h4 class="text-lg font-semibold text-[#35101a]">Are you sure you want to approve?</h4>
+                            <p class="mt-2 text-sm leading-6 text-[#766a6d]">
+                                @if ($reviewingRenewal)
+                                    This will approve the renewal for {{ data_get($this->reviewingRecord, 'plate_number', 'this vehicle') }} and update its registration eligibility.
+                                @elseif ($activeTab === 'account-approvals')
+                                    This will activate the applicant's account and approve {{ data_get($this->reviewingRecord, 'plate_number', 'this vehicle') }} for campus access.
+                                @else
+                                    This will approve {{ data_get($this->reviewingRecord, 'plate_number', 'this vehicle') }} and activate its campus access.
+                                @endif
+                            </p>
+                            <div class="mt-5 flex justify-end gap-3">
+                                <button type="button" @click="showApprovePrompt = false" class="cursor-pointer rounded-xl border border-[#d9b451] px-4 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:bg-[#fff9e8]">Go back</button>
+                                <button type="button"
+                                        wire:click="approveRegistration({{ data_get($this->reviewingRecord, 'id', 0) }})"
+                                        @click="showApprovePrompt = false"
+                                        wire:loading.attr="disabled"
+                                        class="cursor-pointer rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
+                                    Yes, approve
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    </template>
+
+                    <template x-teleport="body">
+                    <div x-show="showDeclinePrompt" x-cloak x-transition.opacity class="fixed inset-0 z-[100] flex items-center justify-center bg-[#241a1d]/25 p-4 backdrop-blur-md" style="backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);">
                         <div @click.stop class="w-full max-w-lg rounded-2xl border border-[#e8dfce] bg-white p-7 shadow-2xl sm:p-8">
                             <h4 class="mt-1 text-lg font-semibold text-[#35101a]">Provide a decline message</h4>
                             <p class="mt-1 text-xs leading-5 text-[#766a6d]">Explain what the applicant needs to correct before submitting again.</p>
@@ -1106,6 +1264,7 @@
                             </div>
                         </div>
                     </div>
+                    </template>
 
                 </div>
             </div>
