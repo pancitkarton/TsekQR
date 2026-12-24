@@ -54,7 +54,8 @@ public function store(Request $request): RedirectResponse
         'vehicle_model' => ['required', 'string', 'max:50'],
         'vehicle_color' => ['required', 'string', 'max:50'],
 
-        'documents.or_cr' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'or_expiry_date' => ['required', 'date', 'after:today'],
+            'documents.or_cr' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         'documents.university_id' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         'documents.student_id' => [
             'nullable',
@@ -94,7 +95,8 @@ public function store(Request $request): RedirectResponse
                     : $data['vehicle_type'],
                 'make' => $data['vehicle_make'],
                 'model' => $data['vehicle_model'],
-                'color' => $data['vehicle_color'],
+                    'color' => $data['vehicle_color'],
+                    'or_expiry_date' => $data['or_expiry_date'],
                 'driver_user_id' => $user->id,
                 'registration_status' => RegistrationStatus::Pending->value,
                 'status' => VehicleStatus::Inactive->value,
@@ -102,7 +104,12 @@ public function store(Request $request): RedirectResponse
                 'driver_authorization_active' => false,
             ];
             $vehicleId = app(SqlCrudService::class)->createVehicle($vehicleValues);
-            $vehicle = $vehicleId ? Vehicle::findOrFail($vehicleId) : Vehicle::create($vehicleValues);
+                $vehicle = $vehicleId ? Vehicle::findOrFail($vehicleId) : Vehicle::create($vehicleValues);
+                // usp_CreateVehicle predates owner-submitted OR/CR expiry dates.
+                // Persist the validated date after the stored-procedure path returns.
+                if ($vehicleId) {
+                    $vehicle->forceFill(['or_expiry_date' => $data['or_expiry_date']])->save();
+                }
 
             $uploads = [
                 ['key' => 'or_cr', 'owner' => $vehicle, 'type' => 'or_cr'],

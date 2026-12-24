@@ -141,10 +141,15 @@
                         <label for="vehicle_model" class="mb-2 block text-sm font-medium text-[#3d3033]">Model</label>
                         <input id="vehicle_model" name="vehicle_model" type="text" placeholder="e.g. Vios" maxlength="50" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
                     </div>
-                    <div class="sm:col-span-2">
-                        <label for="vehicle_color" class="mb-2 block text-sm font-medium text-[#3d3033]">Color</label>
-                        <input id="vehicle_color" name="vehicle_color" type="text" placeholder="e.g. Pearl white" maxlength="50" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
-                    </div>
+                        <div>
+                            <label for="vehicle_color" class="mb-2 block text-sm font-medium text-[#3d3033]">Color</label>
+                            <input id="vehicle_color" name="vehicle_color" type="text" placeholder="e.g. Pearl white" maxlength="50" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition placeholder:text-[#aa9fa1] hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                        </div>
+                        <div>
+                            <label for="or_expiry_date" class="mb-2 block text-sm font-medium text-[#3d3033]">OR/CR expiration date</label>
+                            <input id="or_expiry_date" name="or_expiry_date" type="date" min="{{ now()->addDay()->toDateString() }}" required class="w-full rounded-xl border border-[#e4daca] bg-white px-4 py-3 text-sm outline-none transition hover:border-[#c8b47a] focus:border-[#8b6b22] focus:ring-4 focus:ring-[#d9b451]/15">
+                            <p class="mt-1 text-xs text-[#766a6d]">Enter the date printed on your OR/CR. An administrator will verify it against your uploaded document.</p>
+                        </div>
                 </div>
 
                 <div class="border-t border-[#e8dfce] pt-4">
@@ -238,6 +243,7 @@
                     <div><dt class="text-xs text-[#766a6d]">Vehicle type</dt><dd id="review-type" class="font-medium text-[#3d3033]">—</dd></div>
                     <div><dt class="text-xs text-[#766a6d]">Make and model</dt><dd id="review-make-model" class="font-medium text-[#3d3033]">—</dd></div>
                     <div><dt class="text-xs text-[#766a6d]">Color</dt><dd id="review-color" class="font-medium text-[#3d3033]">—</dd></div>
+                        <div><dt class="text-xs text-[#766a6d]">OR/CR expiration date</dt><dd id="review-or-expiry" class="font-medium text-[#3d3033]">—</dd></div>
                 </dl>
                 <div id="review-documents-section" class="mt-4 border-t border-[#eee7da] pt-3">
                     <p class="text-xs font-semibold text-[#3d3033]">Selected documents</p>
@@ -487,6 +493,7 @@
                 : vehicleType.value);
             setReviewValue('review-make-model', `${document.getElementById('vehicle_make').value} ${document.getElementById('vehicle_model').value}`.trim());
             setReviewValue('review-color', document.getElementById('vehicle_color').value);
+    setReviewValue('review-or-expiry', document.getElementById('or_expiry_date').value);
 
             const documentNames = [
                 ['or_cr', 'OR/CR photocopy'],

@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\User;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -52,6 +53,7 @@ class AdminDashboard extends Component
     public string $validityExtensionVehiclePlateNumber = '';
     public string $validityExtensionCurrentDate = '';
     public string $rejectionReason = '';
+    #[Locked]
     public string $reviewingOrExpiry = '';
     public ?string $approvalError = null;
     public array $renewals = [];

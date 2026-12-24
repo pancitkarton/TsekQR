@@ -104,6 +104,7 @@ class VehicleOwnerVehicleController extends Controller
             'vehicle_make' => ['required', 'string', 'max:50'],
             'vehicle_model' => ['required', 'string', 'max:50'],
             'vehicle_color' => ['required', 'string', 'max:50'],
+            'or_expiry_date' => ['required', 'date', 'after:today'],
             'documents.or_cr' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ]);
 
@@ -119,6 +120,7 @@ class VehicleOwnerVehicleController extends Controller
                     'make' => $data['vehicle_make'],
                     'model' => $data['vehicle_model'],
                     'color' => $data['vehicle_color'],
+                'or_expiry_date' => $data['or_expiry_date'],
                     'driver_user_id' => $user->id,
                     'registration_status' => RegistrationStatus::Pending->value,
                     'status' => VehicleStatus::Inactive->value,
@@ -127,6 +129,10 @@ class VehicleOwnerVehicleController extends Controller
                 ];
                 $vehicleId = app(SqlCrudService::class)->createVehicle($vehicleValues);
                 $vehicle = $vehicleId ? Vehicle::findOrFail($vehicleId) : Vehicle::create($vehicleValues);
+                // usp_CreateVehicle does not accept the expiry date yet.
+                if ($vehicleId) {
+                    $vehicle->forceFill(['or_expiry_date' => $data['or_expiry_date']])->save();
+                }
 
                 $file = $request->file('documents.or_cr');
                 $path = $file->store('registration-documents', 'local');
