@@ -1,5 +1,18 @@
 @php
-    $activeTab = $activeTab === 'scenarios' ? 'overview' : $activeTab;
+    $forecastLastPoint = collect($forecastData['series'])->last();
+    $forecastChangePercent = $forecastLastPoint && $forecastLastPoint['actual'] !== 0
+        ? (($forecastData['next_prediction'] - $forecastLastPoint['actual']) / $forecastLastPoint['actual']) * 100
+        : null;
+    $forecastLevelClasses = match ($forecastData['level']) {
+        'low' => 'border-sky-200 bg-sky-50 text-sky-800',
+        'high' => 'border-amber-200 bg-amber-50 text-amber-800',
+        default => 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    };
+    $forecastAdvisoryClasses = match ($forecastData['level']) {
+        'low' => 'border-sky-200 bg-sky-50 text-sky-900',
+        'high' => 'border-amber-200 bg-amber-50 text-amber-900',
+        default => 'border-emerald-200 bg-emerald-50 text-emerald-900',
+    };
 @endphp
 <div x-data="{ showStatusConfirm: false, statusTarget: '' }" class="space-y-6">
     <style>
@@ -61,6 +74,127 @@
                 </table>
             </div>
         </div>
+    @endif
+
+    @if ($activeTab === 'forecast')
+        <section class="space-y-5">
+            <header class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                    <h1 class="text-2xl font-semibold tracking-tight text-[#35101a]">Campus Vehicle Entry Forecast</h1>
+                    <p class="mt-1 text-sm text-[#766a6d]">{{ $forecastData['is_sample'] ? 'Presentation preview using example monthly counts.' : 'Estimate next month’s allowed vehicle entries from recent completed months.' }}</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    @if ($forecastData['is_sample'])
+                        <span class="inline-flex w-fit items-center rounded-full border border-[#e7d7ad] bg-[#fff9e8] px-3 py-1.5 text-xs font-semibold text-[#5b1725]">Presentation sample data</span>
+                    @elseif (! $forecastData['has_data'])
+                        <span class="inline-flex w-fit items-center rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800">No entry data yet</span>
+                    @endif
+                    <button type="button" wire:click="toggleForecastSample" class="cursor-pointer rounded-xl border border-[#e4daca] px-3 py-2 text-xs font-semibold text-[#5b1725] transition hover:border-[#d9b451] hover:bg-[#fff9e8]">
+                        {{ $forecastData['is_sample'] ? 'Back to live data' : 'Show presentation sample' }}
+                    </button>
+                </div>
+            </header>
+
+            @if ($forecastData['is_sample'])
+                <div class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-4 py-3.5 text-sm leading-6 text-[#5b1725]">
+                    Presentation sample only. These example values are not real access-log data and are not used in the live forecast.
+                </div>
+            @elseif (! $forecastData['has_data'])
+                <div class="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3.5 text-sm leading-6 text-sky-900">
+                    No allowed entries were logged during the completed months shown. The estimate uses the real logged counts and will update as entries are recorded.
+                </div>
+            @endif
+
+            <div class="grid gap-4 md:grid-cols-3">
+                <article class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
+                    <p class="text-xs font-medium text-[#766a6d]">Next month estimate</p>
+                    <p class="mt-2 text-3xl font-semibold tracking-tight text-[#800000]">{{ number_format($forecastData['next_prediction']) }}</p>
+                    <p class="mt-1 text-xs text-[#766a6d]">allowed entries</p>
+                </article>
+                <article class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
+                    <p class="text-xs font-medium text-[#766a6d]">Last month: actual vs forecast</p>
+                    <p class="mt-2 text-2xl font-semibold tracking-tight text-[#35101a]">
+                        {{ number_format($forecastLastPoint['actual'] ?? 0) }}
+                        <span class="text-sm font-normal text-[#766a6d]">actual / {{ number_format($forecastLastPoint['forecast'] ?? 0, 1) }} forecast</span>
+                    </p>
+                </article>
+                <article class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
+                    <p class="text-xs font-medium text-[#766a6d]">Accuracy</p>
+                    <p class="mt-2 text-sm font-semibold text-[#35101a]">Mean absolute error: {{ $forecastData['mae'] === null ? 'Not available' : number_format($forecastData['mae'], 1) }}</p>
+                    <p class="mt-1 text-xs text-[#766a6d]">Mean absolute percentage error: {{ $forecastData['mape'] === null ? 'Not available' : number_format($forecastData['mape'], 1).'%' }}</p>
+                </article>
+            </div>
+
+            @if ($forecastData['has_data'])
+                <div class="rounded-xl border px-4 py-3.5 text-sm leading-6 {{ $forecastAdvisoryClasses }}">
+                    <strong class="font-semibold">{{ ucfirst($forecastData['level']) }} advisory:</strong>
+                    {{ $forecastData['advisory'] }}
+                </div>
+            @endif
+
+            <section class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-semibold text-[#35101a]">Monthly allowed entries</h2>
+                        <p class="mt-1 text-xs text-[#766a6d]">Observed entries and the estimate made for each month.</p>
+                    </div>
+                    <div class="flex gap-4 text-[11px] text-[#766a6d]">
+                        <span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-[#800000]"></i>Actual</span>
+                        <span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-[#d9b451]"></i>Forecast</span>
+                    </div>
+                </div>
+                <div class="mt-6 flex h-52 items-end gap-3 overflow-x-auto border-b border-[#eee7da] pb-2 sm:gap-5">
+                    @foreach ($forecastData['series'] as $point)
+                        <div class="flex h-full min-w-[72px] flex-1 flex-col items-center justify-end gap-2">
+                            <span class="text-[10px] font-semibold text-[#5b1725]">{{ number_format($point['actual']) }}</span>
+                            <div class="flex h-36 w-full items-end justify-center gap-1">
+                                <div class="w-1/2 rounded-t-md bg-[#800000]" style="height: {{ $point['actual'] > 0 ? max(4, ($point['actual'] / $forecastData['chart_max']) * 100) : 0 }}%" title="Actual: {{ $point['actual'] }}"></div>
+                                <div class="w-1/2 rounded-t-md bg-[#d9b451]" style="height: {{ $point['forecast'] > 0 ? max(4, ($point['forecast'] / $forecastData['chart_max']) * 100) : 0 }}%" title="Forecast: {{ number_format($point['forecast'], 1) }}"></div>
+                            </div>
+                            <span class="max-w-full truncate text-[10px] text-[#766a6d]">{{ $point['month'] }}</span>
+                        </div>
+                    @endforeach
+                    <div class="flex h-full min-w-[72px] flex-1 flex-col items-center justify-end gap-2">
+                        <span class="text-[10px] font-semibold text-[#5b1725]">{{ number_format($forecastData['next_prediction']) }}</span>
+                        <div class="flex h-36 w-full items-end justify-center">
+                            <div class="w-1/2 rounded-t-md bg-[#d9b451]" style="height: {{ $forecastData['next_prediction'] > 0 ? max(4, ($forecastData['next_prediction'] / $forecastData['chart_max']) * 100) : 0 }}%" title="Next month forecast: {{ $forecastData['next_prediction'] }}"></div>
+                        </div>
+                        <span class="text-[10px] font-semibold text-[#800000]">Forecast</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="overflow-hidden rounded-2xl border border-[#e8dfce] bg-white shadow-sm">
+                <div class="border-b border-[#eee7da] px-5 py-4">
+                    <h2 class="font-semibold text-[#35101a]">Forecast details</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-left text-xs">
+                        <thead class="bg-[#fbf8f1] font-semibold uppercase tracking-wider text-[#766a6d]">
+                            <tr><th class="px-5 py-3">Month</th><th class="px-5 py-3">Actual</th><th class="px-5 py-3">Forecast</th><th class="px-5 py-3">Error</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#eee7da]">
+                            @foreach ($forecastData['series'] as $point)
+                                <tr>
+                                    <td class="px-5 py-3 font-medium text-[#35101a]">{{ $point['month'] }}</td>
+                                    <td class="px-5 py-3">{{ number_format($point['actual']) }}</td>
+                                    <td class="px-5 py-3">{{ number_format($point['forecast'], 1) }}</td>
+                                    <td class="px-5 py-3">{{ number_format($point['error'], 1) }}</td>
+                                </tr>
+                            @endforeach
+                            <tr class="bg-[#fbf8f1]">
+                                <td class="px-5 py-3 font-semibold text-[#800000]">Next month</td>
+                                <td class="px-5 py-3 text-[#766a6d]">Not available</td>
+                                <td class="px-5 py-3 font-semibold text-[#35101a]">{{ number_format($forecastData['next_prediction']) }}</td>
+                                <td class="px-5 py-3 text-[#766a6d]">Not available</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <button type="button" wire:click="exportTrafficForecast" class="cursor-pointer rounded-xl bg-[#800000] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#5b1725]">Download CSV</button>
+        </section>
     @endif
 
     {{-- 1. MAIN OVERVIEW --}}
@@ -126,50 +260,6 @@
             --}}
         </div>
 
-        {{-- Temporarily hidden forecast card. Remove this Blade comment to restore it.
-        <div class="space-y-3 rounded-2xl border border-[#e8dfce] bg-white p-4 shadow-sm">
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                    </div>
-                    <h2 class="mt-1 text-sm font-semibold tracking-tight text-[#35101a]">Campus Vehicle Volume Forecast</h2>
-                    <p class="mt-1 text-xs text-[#766a6d]">Example: use previous vehicle-entry volumes to estimate the next month's traffic.</p>
-                </div>
-                <span class="inline-flex items-center rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-3 py-1.5 text-xs font-semibold text-[#5b1725]">
-                    Projected Next Month: {{ $forecastData['next_prediction'] }} entries
-                </span>
-            </div>
-
-            <div class="rounded-xl border border-[#e7d7ad] bg-[#fff9e8] px-4 py-3 text-xs leading-5 text-[#5b1725]">
-                <strong class="font-semibold">Operational Advisory:</strong> {{ $forecastData['advisory'] }}
-            </div>
-
-            <div class="rounded-xl border border-[#eee7da] bg-[#fbf8f1] p-4">
-                <div class="mb-4 flex items-center justify-between text-xs">
-                    <span class="font-semibold text-[#35101a]">Monthly vehicle-entry volume</span>
-                    <span class="text-[#766a6d]">Next estimate: <strong class="text-[#800000]">{{ $forecastData['next_prediction'] }}</strong></span>
-                </div>
-                <div class="flex h-24 items-end gap-3 sm:gap-5">
-                    @foreach ($forecastData['series'] as $point)
-                        <div class="flex min-w-0 flex-1 flex-col items-center gap-2">
-                            <span class="text-[10px] font-semibold text-[#5b1725]">{{ $point['actual'] }}</span>
-                            <div class="flex h-14 w-full items-end justify-center gap-1">
-                                <div class="w-1/2 rounded-t-md bg-[#800000]" style="height: {{ max(8, ($point['actual'] / $forecastData['chart_max']) * 100) }}%" title="Actual: {{ $point['actual'] }}"></div>
-                                <div class="w-1/2 rounded-t-md bg-[#d9b451]" style="height: {{ max(8, ($point['forecast'] / $forecastData['chart_max']) * 100) }}%" title="Forecast: {{ $point['forecast'] }}"></div>
-                            </div>
-                            <span class="truncate text-[10px] text-[#766a6d]">{{ str_replace(' (Baseline)', '', $point['month']) }}</span>
-                        </div>
-                    @endforeach
-                </div>
-                <div class="mt-3 flex justify-center gap-4 text-[10px] text-[#766a6d]">
-                    <span><i class="mr-1 inline-block h-2 w-2 rounded-sm bg-[#800000]"></i>Actual</span>
-                    <span><i class="mr-1 inline-block h-2 w-2 rounded-sm bg-[#d9b451]"></i>Smoothed forecast</span>
-                </div>
-            </div>
-
-        </div>
-        --}}
-
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div class="rounded-2xl border border-[#e8dfce] bg-white p-5 shadow-sm">
                 <div class="flex items-center justify-between">
@@ -216,6 +306,43 @@
                 <button type="button" wire:click="switchTab('vehicles')" class="mt-4 w-full cursor-pointer rounded-xl border border-[#e4daca] px-3 py-2.5 text-xs font-semibold text-[#5b1725] transition hover:border-[#d9b451] hover:bg-[#fff9e8]">Open vehicle registry</button>
             </div>
         </div>
+        <section class="rounded-2xl border border-[#e8dfce] bg-white p-4 shadow-sm sm:flex sm:items-center sm:justify-between sm:gap-6">
+            <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="text-sm font-semibold text-[#35101a]">Next month vehicle entry forecast</h2>
+                    @if ($forecastData['is_sample'])
+                        <span class="rounded-full border border-[#e7d7ad] bg-[#fff9e8] px-2 py-0.5 text-[10px] font-semibold text-[#5b1725]">Presentation sample</span>
+                    @elseif (! $forecastData['has_data'])
+                        <span class="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800">No log data</span>
+                    @endif
+                </div>
+                <div class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span class="text-3xl font-semibold tracking-tight text-[#800000]">{{ number_format($forecastData['next_prediction']) }}</span>
+                    <span class="text-xs text-[#766a6d]">allowed entries</span>
+                    @if ($forecastChangePercent !== null)
+                        <span class="text-xs font-semibold {{ $forecastChangePercent > 0 ? 'text-emerald-700' : ($forecastChangePercent < 0 ? 'text-sky-700' : 'text-[#766a6d]') }}">
+                            {{ $forecastChangePercent > 0 ? '↑' : ($forecastChangePercent < 0 ? '↓' : '→') }}
+                            {{ number_format(abs($forecastChangePercent), 1) }}% vs last month
+                        </span>
+                    @else
+                        <span class="text-xs text-[#766a6d]">Change unavailable for last month</span>
+                    @endif
+                </div>
+                <div class="mt-3 flex h-10 items-end gap-1.5" aria-label="Recent monthly entry volume">
+                    @foreach ($forecastData['series'] as $point)
+                        <div class="flex h-full min-w-5 flex-1 items-end" title="{{ $point['month'] }}: {{ $point['actual'] }} entries">
+                            <span class="w-full rounded-t-sm bg-[#800000]" style="height: {{ $point['actual'] > 0 ? max(8, ($point['actual'] / $forecastData['chart_max']) * 100) : 0 }}%"></span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+            <div class="mt-4 flex shrink-0 items-center gap-3 sm:mt-0">
+                @if ($forecastData['has_data'])
+                    <span class="rounded-full border px-3 py-1.5 text-xs font-semibold {{ $forecastLevelClasses }}">{{ ucfirst($forecastData['level']) }}</span>
+                @endif
+                <button type="button" @click="$dispatch('switch-tab', { tab: 'forecast' }); activeSection = 'forecast'" class="cursor-pointer rounded-xl border border-[#e4daca] px-3 py-2 text-xs font-semibold text-[#5b1725] transition hover:border-[#d9b451] hover:bg-[#fff9e8]">View full forecast</button>
+            </div>
+        </section>
     @endif
 
     {{-- 2. GATE ENTRY/EXIT LOGS --}}

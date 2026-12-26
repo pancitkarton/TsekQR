@@ -27,6 +27,7 @@ use App\Models\AcademicCutoff;
 use App\Services\SqlCrudService;
 use App\Services\VehicleStatusService;
 use App\Services\EligibilityStatusService;
+use App\Services\VehicleEntryForecastService;
 use App\Enums\RenewalReason;
 use App\Enums\RenewalStatus;
 use App\Models\VehicleRenewalApplication;
@@ -39,6 +40,7 @@ class AdminDashboard extends Component
     use WithFileUploads;
 
     public string $activeTab = 'overview';
+    public bool $showForecastSample = false;
     public string $search = '';
     public string $statusFilter = 'ALL';
     public ?int $reviewingId = null;
@@ -2011,6 +2013,33 @@ class AdminDashboard extends Component
         }, 'tsekqr-' . str_replace(' ', '-', strtolower($report['title'])) . '-' . now()->format('Ymd-His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
+    public function exportTrafficForecast()
+    {
+        $forecast = $this->trafficForecast;
+
+        return response()->streamDownload(function () use ($forecast): void {
+            $output = fopen('php://output', 'w');
+            fputcsv($output, ['Month', 'Actual', 'Forecast', 'Error']);
+
+            foreach ($forecast['series'] as $point) {
+                fputcsv($output, [
+                    $point['month'],
+                    $point['actual'],
+                    $point['forecast'],
+                    $point['error'],
+                ]);
+            }
+
+            fputcsv($output, ['Next month', '', $forecast['next_prediction'], '']);
+            fclose($output);
+        }, 'tsekqr-vehicle-entry-forecast'.($this->showForecastSample ? '-presentation-sample' : '').'-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function toggleForecastSample(): void
+    {
+        $this->showForecastSample = ! $this->showForecastSample;
+    }
+
     protected function safeCsvValue(string $value, bool $forceText = false): string
     {
         if ($forceText || preg_match('/^[=+@\-\t\r]/u', $value)) {
@@ -2106,48 +2135,14 @@ class AdminDashboard extends Component
 
     public function getTrafficForecastProperty(): array
     {
-        $alpha = 0.3;
-        $monthlyData = [
-            ['month' => 'Aug (Baseline)', 'actual' => 420],
-            ['month' => 'Sep (Baseline)', 'actual' => 460],
-            ['month' => 'Oct (Baseline)', 'actual' => 450],
-            ['month' => 'Nov (Baseline)', 'actual' => 430],
-            ['month' => 'Dec (Baseline)', 'actual' => 210],
-        ];
-
-        $series = [];
-        $forecast = (float) $monthlyData[0]['actual'];
-
-        foreach ($monthlyData as $row) {
-            $actual = (float) $row['actual'];
-            $series[] = [
-                'month' => $row['month'],
-                'actual' => (int) $actual,
-                'forecast' => round($forecast, 1),
-            ];
-            $forecast = ($alpha * $actual) + ((1 - $alpha) * $forecast);
-        }
-
-        $nextPrediction = (int) round($forecast);
-        $average = array_sum(array_column($monthlyData, 'actual')) / count($monthlyData);
-
-        if ($nextPrediction < ($average * 0.7)) {
-            $advisory = 'Low campus vehicle traffic projected: Suitable window for facility maintenance or campus events.';
-        } elseif ($nextPrediction > ($average * 1.15)) {
-            $advisory = 'High campus vehicle traffic projected: Recommend assigning extra security personnel at the gate.';
-        } else {
-            $advisory = 'Normal campus vehicle volume projected: Standard gate monitoring operations are sufficient.';
-        }
+        $service = app(VehicleEntryForecastService::class);
+        $counts = $this->showForecastSample
+            ? $service->presentationSampleCounts()
+            : $service->monthlyEntryCounts();
 
         return [
-            'series' => $series,
-            'next_prediction' => $nextPrediction,
-            'alpha' => $alpha,
-            'chart_max' => max(array_map(
-                fn (array $point): float => max($point['actual'], $point['forecast']),
-                $series,
-            )),
-            'advisory' => $advisory,
+            ...$service->forecast($counts),
+            'is_sample' => $this->showForecastSample,
         ];
     }
 

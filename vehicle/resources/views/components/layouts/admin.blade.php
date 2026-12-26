@@ -352,13 +352,13 @@
                         </li>
                         <li>
                             <button type="button"
-                                    @click="$dispatch('switch-tab', { tab: 'scenarios' }); activeSection = 'scenarios'; mobileSidebarOpen = false"
-                                    :class="activeSection === 'scenarios' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
+                                    @click="$dispatch('switch-tab', { tab: 'forecast' }); activeSection = 'forecast'; mobileSidebarOpen = false"
+                                    :class="activeSection === 'forecast' ? 'bg-white/12 text-white font-semibold border-l-3 border-[#d9b451]' : 'text-[#f3ead3]/80 hover:bg-white/8 hover:text-white border-l-3 border-transparent'"
                                     class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition">
-                                <svg class="h-4 w-4 shrink-0" :class="activeSection === 'scenarios' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.75h4.5l.75 2.25h2.25A1.5 1.5 0 0118.75 7.5v10.75a2 2 0 01-2 2H7.25a2 2 0 01-2-2V7.5a1.5 1.5 0 011.5-1.5H9l.75-2.25zM9 11.25h6M9 15h4.5" />
+                                <svg class="h-4 w-4 shrink-0" :class="activeSection === 'forecast' ? 'text-[#f4df9c]' : 'text-[#f3ead3]/65'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 14l4-4 4 3 6-7M17 6h4v4" />
                                 </svg>
-                                <span x-show="!desktopSidebarCollapsed" class="truncate">Test Scenarios</span>
+                                <span x-show="!desktopSidebarCollapsed" class="truncate">Vehicle Entry Forecast</span>
                             </button>
                         </li>
                         <li>
@@ -509,13 +509,6 @@
     </div>
 
     @livewireScripts
-<script>
-    document.querySelectorAll('nav button').forEach((button) => {
-        if (button.textContent.trim() === 'Test Scenarios') {
-            button.closest('li')?.remove();
-        }
-    });
-</script>
 </body>
 </html>
 
